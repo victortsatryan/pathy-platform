@@ -2307,7 +2307,7 @@
   font-size: 14px;
   font-weight: 500;
 }
-.pathy-next-card__content { min-width: 0; }
+.pathy-next-card__content { min-width: 0; overflow-wrap: anywhere; }
 .pathy-next-card__meta {
   margin: 0 0 8px;
   color: var(--pathy-text-secondary);
@@ -2464,6 +2464,7 @@
   width: 1px;
   background: var(--pathy-color-gray);
 }
+.pathy-route-list--single::before { display: none; }
 .pathy-route-item {
   position: relative;
   display: grid;
@@ -2522,8 +2523,8 @@
   color: var(--pathy-color-ochre-deep);
   padding-left: 6px;
 }
-.pathy-route-item__title { margin: 0; font-size: clamp(16px, 1.8vw, 20px); font-weight: 500; line-height: 1.35; }
-.pathy-route-item__description { margin: 9px 0 0; font-size: 13px; color: var(--pathy-text-secondary); line-height: 1.5; }
+.pathy-route-item__title { margin: 0; font-size: clamp(16px, 1.8vw, 20px); font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+.pathy-route-item__description { margin: 9px 0 0; font-size: 13px; color: var(--pathy-text-secondary); line-height: 1.5; overflow-wrap: anywhere; }
 .pathy-route-item__date { margin-top: 6px; color: var(--pathy-text-secondary); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pathy-route-item__action {
   display: inline-flex;
