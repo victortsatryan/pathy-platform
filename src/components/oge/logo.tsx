@@ -1,41 +1,23 @@
-import logoAsset from "@/assets/pathy-logo.png.asset.json";
-
-/**
- * Pathy wordmark: uploaded icon + "Path" ink + "y" mustard.
- * Sizes tuned for compact (rail) and default (hero-adjacent) use.
- */
+/** Approved Stone & Ochre wordmark (Stage 1). Keep the SVG paths and mark colors intact. */
 export function PathyLogo({
   size = "sm",
   className,
+  markOnly = false,
 }: {
   size?: "sm" | "md" | "lg";
   className?: string;
+  markOnly?: boolean;
 }) {
-  const px = size === "lg" ? 40 : size === "md" ? 28 : 22;
-  const fontSize = size === "lg" ? 22 : size === "md" ? 18 : 14;
+  const height = size === "lg" ? 54 : size === "md" ? 42 : 32;
+  const width = markOnly ? height : Math.round(height * (388.396 / 120));
   return (
-    <span className={"inline-flex items-center gap-2 " + (className ?? "")}>
-      <img
-        src={logoAsset.url}
-        alt=""
-        aria-hidden
-        width={px}
-        height={px}
-        style={{ display: "block" }}
-      />
-      <span
-        style={{
-          fontFamily: "var(--font-mono)",
-          fontWeight: 500,
-          fontSize,
-          letterSpacing: size === "sm" ? "0.22em" : "0.14em",
-          textTransform: size === "sm" ? "uppercase" : "none",
-          color: "var(--pf-ink)",
-          lineHeight: 1,
-        }}
-      >
-        Path<span style={{ color: "var(--pf-mustard)" }}>y</span>
-      </span>
-    </span>
+    <img
+      src={markOnly ? "/brand/pathy-mark.svg" : "/brand/pathy-logo.svg"}
+      alt="Pathy"
+      className={className}
+      width={width}
+      height={height}
+      style={{ display: "block", width, height, maxWidth: "100%", objectFit: "contain" }}
+    />
   );
 }
