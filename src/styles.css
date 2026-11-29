@@ -2506,7 +2506,7 @@
 }
 .pathy-route-item--next .pathy-route-item__body {
   border-color: var(--pathy-color-ochre-deep);
-  background: color-mix(in srgb, var(--pathy-color-ochre-wash) 24%, var(--pathy-surface));
+  background: color-mix(in srgb, var(--pathy-accent-warm-soft) 24%, var(--pathy-surface));
 }
 .pathy-route-item__meta {
   display: flex;
