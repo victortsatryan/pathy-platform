@@ -11,7 +11,7 @@ async function expectStudentHomeStable(page: import("@playwright/test").Page) {
   page.on("pageerror", (error) => runtimeErrors.push(error.message));
 
   await page.goto("/student", { waitUntil: "networkidle" });
-  await expect(page.getByRole("heading", { name: /Что делать/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Следующий шаг — за вами" })).toBeVisible();
 
   for (const text of forbiddenTexts) {
     await expect(page.locator("body")).not.toContainText(text);
