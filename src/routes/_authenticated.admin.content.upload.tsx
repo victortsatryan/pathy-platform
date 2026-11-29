@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import {
   getExtractorJobs, publishExtractorJob, refreshExtractorJob, registerExtractorUpload,
-  getExtractorSourceLink, getExtractorEvidenceLink, getPublishedExtractorMaterials, addPublishedExtractorMaterialTopicLinks,
+  getExtractorSourceLink, getExtractorEvidenceLink, getPublishedExtractorMaterials, addPublishedExtractorMaterialTopicLinks, removePublishedExtractorMaterialTopicLinks,
   reopenSkippedUnits, reprocessExtractorJob, retryExtractorJob, resumeExtractorImport, saveExtractorUnitReview,
   publishApprovedExtractorCorrections,
   setExtractorUnitDecision, setPublishedExtractorMaterialsTopic,
@@ -377,6 +377,8 @@ function PublishedTopicLinker({ jobId, topics }: {
 }) {
   const query = useServerFn(getPublishedExtractorMaterials);
   const save = useServerFn(addPublishedExtractorMaterialTopicLinks);
+  const remove = useServerFn(removePublishedExtractorMaterialTopicLinks);
+  const setPrimary = useServerFn(setPublishedExtractorMaterialsTopic);
   const qc = useQueryClient();
   const [selected, setSelected] = useState<string[]>([]);
   const [target, setTarget] = useState("");
@@ -395,6 +397,22 @@ function PublishedTopicLinker({ jobId, topics }: {
       qc.invalidateQueries({ queryKey: ["extractor-jobs"] });
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Ошибка назначения темы"),
+  });
+  const removal = useMutation({
+    mutationFn: (topicId: string) => remove({ data: { job_id: jobId, material_ids: selected, topic_id: topicId } }),
+    onSuccess: (result) => {
+      toast.success(`Удалено дополнительных связей: ${result.removed}`);
+      setSelected([]); q.refetch(); qc.invalidateQueries({ queryKey: ["extractor-jobs"] });
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Ошибка удаления связи"),
+  });
+  const primaryMutation = useMutation({
+    mutationFn: (topicId: string | null) => setPrimary({ data: { job_id: jobId, material_ids: selected, topic_id: topicId } }),
+    onSuccess: (result) => {
+      toast.success(`Основная тема изменена у ${result.updated} материалов`);
+      setSelected([]); q.refetch(); qc.invalidateQueries({ queryKey: ["extractor-jobs"] });
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Ошибка изменения основной темы"),
   });
   const materials = q.data?.materials ?? [];
   const shown = materials.filter((m) =>
@@ -429,10 +447,11 @@ function PublishedTopicLinker({ jobId, topics }: {
         </div>
         <div className="max-h-80 space-y-2 overflow-y-auto rounded-md border p-2">
           {shown.map((m) => (
-            <label key={m.id} className="flex items-start gap-2 border-b pb-2 text-sm">
+            <div key={m.id} className="border-b pb-2">
+            <label className="flex items-start gap-2 text-sm">
               <input aria-label={`Выбрать ${m.title}`} type="checkbox"
                 className="mt-1" checked={selected.includes(m.id)}
-                disabled={mutation.isPending || (!selected.includes(m.id) && selected.length >= 25)}
+                disabled={mutation.isPending || removal.isPending || primaryMutation.isPending || (!selected.includes(m.id) && selected.length >= 25)}
                 onChange={(e) => setSelected((current) =>
                   e.target.checked ? [...current, m.id] : current.filter((id) => id !== m.id))} />
               <span className="min-w-0 flex-1">
@@ -445,6 +464,16 @@ function PublishedTopicLinker({ jobId, topics }: {
                 <span className="block truncate text-xs text-muted-foreground">{m.preview}</span>
               </span>
             </label>
+            {!!m.topic_history.length && <details className="ml-6 text-xs text-muted-foreground">
+              <summary>История тематических связей</summary>
+              {m.topic_history.map((h: {topic_id:string|null;old_topic_id:string|null;new_topic_id:string|null;action:string;at:string|null;by:string|null}, index:number) => <div key={index}>
+                {h.action === "add" ? "Добавлена" : h.action === "remove" ? "Удалена" : h.action === "restore" ? "Восстановлена" : h.action === "set_primary" ? "Изменена основная тема" : "Предыдущее решение"}
+                {" · "}{h.action === "set_primary" ?
+                  `${allowedTopics.find((t) => t.id === h.old_topic_id)?.title ?? (h.old_topic_id ? "Тема недоступна" : "Без темы")} → ${allowedTopics.find((t) => t.id === h.new_topic_id)?.title ?? (h.new_topic_id ? "Тема недоступна" : "Без темы")}` :
+                  allowedTopics.find((t) => t.id === h.topic_id)?.title ?? (h.topic_id ? "Тема недоступна" : "Тема снята")}{h.at ? ` · ${h.at}` : ""}{h.by ? ` · редактор ${h.by}` : ""}
+              </div>)}
+            </details>}
+            </div>
           ))}
           {!shown.length && <p className="text-sm text-muted-foreground">Ничего не найдено.</p>}
         </div>
@@ -454,9 +483,19 @@ function PublishedTopicLinker({ jobId, topics }: {
             <option value="">Выберите тему</option>
             {allowedTopics.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
           </select>
-          <Button size="sm" disabled={!selected.length || !target || mutation.isPending} onClick={() => mutation.mutate(target)}>
+          <Button size="sm" disabled={!selected.length || !target || mutation.isPending || removal.isPending || primaryMutation.isPending} onClick={() => mutation.mutate(target)}>
             Добавить тематическую связь
           </Button>
+          <Button size="sm" variant="outline" disabled={!selected.length || !target || removal.isPending || mutation.isPending || primaryMutation.isPending} onClick={() => removal.mutate(target)}>
+            Удалить мою связь с темой
+          </Button>
+          <Button size="sm" variant="outline" disabled={!selected.length || !target || primaryMutation.isPending || mutation.isPending || removal.isPending} onClick={() => primaryMutation.mutate(target)}>
+            Сделать основной темой
+          </Button>
+          <Button size="sm" variant="outline" disabled={!selected.length || primaryMutation.isPending || mutation.isPending || removal.isPending} onClick={() => primaryMutation.mutate(null)}>
+            Снять основную тему
+          </Button>
+          <span className="text-xs text-muted-foreground">Удаляется только ваша дополнительная связь. Основную тему сначала нужно изменить отдельно. Материалы в уроках защищены.</span>
         </div>
       </>}
     </section>

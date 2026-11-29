@@ -635,7 +635,7 @@ export const getPublishedExtractorMaterials = createServerFn({ method: "POST" })
     await assertAdmin(sb, context.userId);
     const job = await loadJob(sb, data.job_id);
     const res = await sb.from("materials")
-      .select("id,title,material_type,topic_id,subject_id,content_text")
+      .select("id,title,material_type,topic_id,subject_id,content_text,extractor_metadata")
       .eq("extractor_metadata->>job_id", job.id)
       .eq("status", "published").eq("is_public", true)
       .order("created_at", { ascending: true }).limit(500);
@@ -659,6 +659,13 @@ export const getPublishedExtractorMaterials = createServerFn({ method: "POST" })
         topic_id: m.topic_id, characters: (m.content_text ?? "").trim().length,
         preview: (m.content_text ?? "").trim().slice(0, 150),
         needs_content_review: needsContentReview(m.title, m.content_text),
+        topic_history: (Array.isArray((m.extractor_metadata as any)?.topic_assignment_history) ? (m.extractor_metadata as any).topic_assignment_history : [])
+          .filter((h: any) => h && typeof h === "object")
+          .map((h: any) => ({ topic_id: typeof h.topic_id === "string" ? h.topic_id : null,
+            action: ["add", "remove", "restore", "set_primary"].includes(h.action) ? h.action : "legacy",
+            old_topic_id: typeof h.old_topic_id === "string" ? h.old_topic_id : null,
+            new_topic_id: typeof h.new_topic_id === "string" ? h.new_topic_id : null,
+            at: typeof h.at === "string" ? h.at : null, by: typeof h.by === "string" ? h.by : null })),
       })),
     };
   });
@@ -679,63 +686,11 @@ export const setPublishedExtractorMaterialsTopic = createServerFn({ method: "POS
   .handler(async ({ data, context }) => {
     const sb = context.supabase;
     await assertAdmin(sb, context.userId);
-    const job = await loadJob(sb, data.job_id);
-    if (job.status !== "published" || !job.subject_id) {
-      throw new Error("Назначение тем доступно только после публикации с выбранным предметом");
-    }
-    if (data.topic_id) {
-      const t = await sb.from("topics").select("id,subject_id").eq("id", data.topic_id).maybeSingle();
-      if (t.error) throw new Error(t.error.message);
-      if (!t.data || !topicBelongsToSubject(job.subject_id, t.data.subject_id)) {
-        throw new Error("Тема не найдена или принадлежит другому предмету");
-      }
-      await assertApprovedAssignmentTopic(sb,data.topic_id);
-    }
-    const selected = await sb.from("materials")
-      .select("id,subject_id,topic_id,content_text,extractor_metadata,status,is_public")
-      .in("id", data.material_ids)
-      .eq("extractor_metadata->>job_id", job.id);
-    if (selected.error) throw new Error(selected.error.message);
-    if ((selected.data ?? []).length !== data.material_ids.length) {
-      throw new Error("Не все выбранные материалы принадлежат этой обработке");
-    }
-    const rows = selected.data ?? [];
-    for (const m of rows) {
-      const meta = m.extractor_metadata as Record<string, any> | null;
-      if (m.subject_id !== job.subject_id || m.status !== "published" || !m.is_public ||
-          meta?.source_sha256 !== job.file_sha256) {
-        throw new Error("Материал не прошёл проверку происхождения, предмета или статуса");
-      }
-    }
-    // Clearing the primary assignment remains possible; it does not create a
-    // link. Secondary links are deliberately left untouched.
-    if (data.topic_id) await assertReviewedAssignmentSources(sb,job,rows);
-    const changed = rows.filter((m) => m.topic_id !== data.topic_id);
-    if (!changed.length) return { updated: 0, unchanged: rows.length };
-    // Avoid leaving stale links when an existing lesson already uses the material.
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const linked = await supabaseAdmin.from("lesson_materials")
-      .select("material_id").in("material_id", changed.map((m) => m.id)).limit(1);
-    if (linked.error) throw new Error(linked.error.message);
-    if ((linked.data ?? []).length) {
-      throw new Error("Один из материалов уже включён в урок. Сначала нужно проверить его существующую привязку.");
-    }
-    const at = new Date().toISOString();
-    for (const m of changed) {
-      const meta = m.extractor_metadata as Record<string, any>;
-      const record = { topic_id: data.topic_id, by: context.userId, at, mode: "explicit_admin_material" };
-      const history = Array.isArray(meta.topic_assignment_history) ? meta.topic_assignment_history : [];
-      const next = {
-        ...meta, topic_assignment: data.topic_id ? record : null,
-        topic_assignment_history: [...history, record],
-      };
-      const updated = await sb.from("materials")
-        .update({ topic_id: data.topic_id, extractor_metadata: next as Json })
-        .eq("id", m.id).eq("subject_id", job.subject_id)
-        .select("id").single();
-      if (updated.error) throw new Error(updated.error.message);
-    }
-    return { updated: changed.length, unchanged: rows.length - changed.length };
+    const result = await (sb as any).rpc("lib02_change_material_topic_links", {
+      p_job: data.job_id, p_material_ids: data.material_ids, p_topic: data.topic_id, p_action: "set_primary",
+    });
+    if (result.error) throw new Error(result.error.message);
+    return { updated: Number(result.data?.changed ?? 0), unchanged: Number(result.data?.unchanged ?? 0) };
   });
 
 /** Add a second (or third) topic without replacing the legacy primary association. */
@@ -769,28 +724,25 @@ export const addPublishedExtractorMaterialTopicLinks = createServerFn({ method: 
       }
     }
     await assertReviewedAssignmentSources(sb,job,source.data ?? []);
-    const links = data.material_ids.map((id) => ({
-      material_id: id, topic_id: data.topic_id, link_type: "explains",
-      link_source: "explicit_admin", linked_by: context.userId,
-    }));
-    const ins = await (sb as any).from("material_topic_links").upsert(links, {
-      onConflict: "material_id,topic_id", ignoreDuplicates: true,
+    const result = await (sb as any).rpc("lib02_change_material_topic_links", {
+      p_job: job.id, p_material_ids: data.material_ids, p_topic: data.topic_id, p_action: "add",
     });
-    if (ins.error) throw new Error(ins.error.message);
-    // Preserve the first association for older screens, but never replace a different topic.
-    let firstAssignments = 0;
-    for (const m of source.data ?? []) {
-      if (m.topic_id) continue;
-      const meta = m.extractor_metadata as Record<string, any>;
-      const at = new Date().toISOString();
-      const record = { topic_id: data.topic_id, by: context.userId, at, mode: "explicit_admin_first_topic" };
-      const history = Array.isArray(meta.topic_assignment_history) ? meta.topic_assignment_history : [];
-      const update = await sb.from("materials").update({
-        topic_id: data.topic_id,
-        extractor_metadata: { ...meta, topic_assignment: record, topic_assignment_history: [...history, record] } as Json,
-      }).eq("id", m.id).is("topic_id", null).select("id");
-      if (update.error) throw new Error(update.error.message);
-      firstAssignments += update.data?.length ?? 0;
-    }
-    return { linked: data.material_ids.length, primary_topics_added: firstAssignments };
+    if (result.error) throw new Error(result.error.message);
+    return { linked: Number(result.data?.changed ?? 0), primary_topics_added: Number(result.data?.primary_changed ?? 0), unchanged: Number(result.data?.unchanged ?? 0) };
+  });
+
+/** Remove only the caller's own explicit links; the database owns the transaction. */
+export const removePublishedExtractorMaterialTopicLinks = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: unknown) => z.object({
+    job_id: z.string().uuid(), material_ids: z.array(z.string().uuid()).min(1).max(25)
+      .refine((ids) => new Set(ids).size === ids.length, "Повторяющиеся ID"), topic_id: z.string().uuid(),
+  }).parse(v))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const result = await (context.supabase as any).rpc("lib02_change_material_topic_links", {
+      p_job: data.job_id, p_material_ids: data.material_ids, p_topic: data.topic_id, p_action: "remove",
+    });
+    if (result.error) throw new Error(result.error.message);
+    return { removed: Number(result.data?.changed ?? 0), primary_removed: Number(result.data?.primary_changed ?? 0), unchanged: Number(result.data?.unchanged ?? 0) };
   });
