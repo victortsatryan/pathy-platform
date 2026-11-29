@@ -16,6 +16,11 @@ before scheduling; if any cannot be established, stop and do not release.
    establish how to identify the corresponding deployed revision after publish.
    Confirm an independently verified backup and restore plan, and how to keep
    clients out during maintenance. Editor revision alone is not evidence.
+   Run the read-only DAT-06 migration gate for each next version against the
+   same verified target and repository revision; see `docs/dat06-migration-gate.md`.
+   If no supported read-only connection or atomic apply-and-register mechanism
+   is available, stop. A green snapshot cannot lock out unrelated UI actions
+   or authorize application of SQL.
 2. Rehearse the steps on an isolated database with representative migration
    history and data; preview must be proven to use that database, not the live
    one. Verify access with learner, linked-teacher and admin identities. The
