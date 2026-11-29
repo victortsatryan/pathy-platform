@@ -25,6 +25,17 @@ const PRIORITY_LABEL: Record<number, string> = {
   1: "низкий",
 };
 
+function stepCountLabel(count: number): string {
+  const lastTwo = count % 100;
+  const last = count % 10;
+  const suffix =
+    lastTwo >= 11 && lastTwo <= 14 ? "шагов"
+      : last === 1 ? "шаг"
+      : last >= 2 && last <= 4 ? "шага"
+      : "шагов";
+  return String(count) + " " + suffix;
+}
+
 function stageStatus(item: LearningPathItem, nextId?: string) {
   if (item.lessons?.status === "completed") return "Завершён";
   if (item.id === nextId) return "Следующий шаг";
@@ -165,7 +176,7 @@ function PathPage() {
         <SectionEyebrow
           section={detail.data?.path?.title || "Шаги маршрута"}
           mark="mustard"
-          sub={detail.data ? String(items.length) + " шагов" : undefined}
+          sub={detail.data ? stepCountLabel(items.length) : undefined}
           right={
             detail.data?.path?.start_date || detail.data?.path?.end_date ? (
               <span className="pathy-section__hint">
@@ -198,7 +209,7 @@ function PathPage() {
             description="Попробуйте пересобрать маршрут или выберите тему для самостоятельного изучения."
           />
         ) : (
-          <ol className="pathy-route-list">
+          <ol className={items.length > 1 ? "pathy-route-list" : "pathy-route-list pathy-route-list--single"}>
             {items.map((it, index) => {
               const isNext = nextItem?.id === it.id;
               const isDone = it.lessons?.status === "completed";
