@@ -1271,6 +1271,7 @@
   --pathy-color-brand-mark-blue: #3E5161;
   --pathy-color-brand-mark-ochre: #B66C34;
   --pathy-color-border: #CFC7BC;
+  --pathy-color-control-border: #8D877C; /* >=3:1 on Paper and Card */
   --pathy-color-blue-deep: #365566;
   --pathy-color-ochre-deep: #7C5A30;
   --pathy-color-blue-wash: #DAE4E7;
@@ -1337,7 +1338,7 @@
   --destructive: var(--pathy-error);
   --destructive-foreground: #FFFFFF;
   --border: var(--pathy-border);
-  --input: var(--pathy-border);
+  --input: var(--pathy-color-control-border);
   --ring: var(--pathy-focus);
   --surface-strong: var(--pathy-surface);
   --surface-soft: var(--pathy-surface-alt);
