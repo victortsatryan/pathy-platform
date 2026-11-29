@@ -78,6 +78,18 @@ beforeEach(() => {
 });
 
 describe("isolated actual extractor handlers (mock DB + worker, not LIVE E2E)", () => {
+  it.skipIf(!process.env.PATHY_MATCHER_EGE_FIXTURE)("shows a real contextual topic suggestion without changing a review or link", async () => {
+    const input=JSON.parse(readFileSync(process.env.PATHY_MATCHER_EGE_FIXTURE!, 'utf8'));
+    const raw=input.units.find((x:Row)=>x.unit_id.endsWith('0205'));
+    const db=memoryDatabase(),job=db.tables.extractor_jobs[0];
+    job.file_sha256=input.source.sha256;job.subject_id=subjectId;job.worker_rule_version='pathy-batch-v1';job.result={pipeline_context:input.pipeline_context};
+    db.tables.topics=[{id:'topic',title:'Гласные после шипящих и ц',subject_id:subjectId}];
+    db.tables.curriculum_topic_meta=[{topic_id:'topic',review_status:'approved'}];db.tables.curriculum_topic_aliases=[];
+    db.tables.extractor_job_units=[{id:'unit',job_id:jobId,unit_id:raw.unit_id,raw,publish_state:'pending'}];
+    const result=await invoke(refreshExtractorJob,db,{id:jobId});
+    expect(result.units[0].topic_recommendation).toMatchObject({status:'recommendation',candidates:[{topic_id:'topic'}]});
+    expect(result.units[0].publish).toBe(false);expect(db.writes()).toBe(0);
+  });
   it.each(["student", "teacher"])("denies %s before reading or writing job data", async () => {
     const db = memoryDatabase(false);
     await expect(invoke(publishExtractorJob, db, publishInput)).rejects.toThrow("администратору");
