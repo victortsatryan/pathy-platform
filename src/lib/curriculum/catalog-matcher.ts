@@ -87,7 +87,7 @@ export function suggestCurriculumContent(
         evidence = paragraph; explanation = "Правило написания гласных после шипящих; упоминание звуков служит объяснением букв, а не признаком темы фонетики."; break;
       }
       if (checkedRootVowels && /(безудар|неударя)/u.test(p) && /корн/u.test(p) && /гласн/u.test(p)
-          && /удар/u.test(p) && /(провер|однокор|та\s+же)/u.test(p)) {
+          && (/(^|[^а-я])удар(?:я|н)/u.test(p) || /однокор/u.test(p)) && /(провер|однокор|та\s+же)/u.test(p)) {
         evidence = paragraph; explanation = "Правило проверяет гласную в корне ударным слогом или однокоренным словом."; break;
       }
     }
