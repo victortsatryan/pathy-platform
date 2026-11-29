@@ -1,0 +1,73 @@
+"""Exercise the read-only gate against synthetic objects in a disposable local DB."""
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+socket=os.environ['PATHY_TEST_PG_SOCKET']; port=os.environ['PATHY_TEST_PG_PORT']; db=os.environ['PATHY_TEST_PG_DATABASE']; psql=os.environ['PATHY_TEST_PSQL']
+if not socket.startswith('/tmp/') or not db.startswith('pathy_test_'):
+    raise SystemExit('Only a disposable pathy_test_ database on a /tmp Unix socket is permitted')
+base=[psql,'-X','-h',socket,'-p',port,'-d',db,'-At','-v','ON_ERROR_STOP=1','-c']
+def sql(statement):
+    out=subprocess.run(base+[statement],capture_output=True,text=True)
+    if out.returncode: raise RuntimeError(out.stderr)
+    return out.stdout.strip()
+assert sql('SELECT inet_server_addr() IS NULL')=='t'
+# This schema and journal are synthetic local fixtures; no real migration SQL is run.
+sql('''CREATE SCHEMA supabase_migrations; CREATE TABLE supabase_migrations.schema_migrations(version text PRIMARY KEY);
+CREATE SCHEMA auth; CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$SELECT NULL::uuid$$;
+CREATE FUNCTION public.has_role() RETURNS boolean LANGUAGE sql AS $$SELECT false$$;
+CREATE TABLE tasks(id int,correct_answer text,explanation text,is_published bool);
+CREATE TABLE lessons(id int,user_id int,status text); CREATE TABLE lesson_tasks(lesson_id int,task_id int);
+CREATE TABLE lesson_results(lesson_id int); CREATE TABLE task_attempts(lesson_id int,task_id int);
+CREATE TABLE student_topic_progress(student_profile_id int,topic_id int); CREATE TABLE diagnostic_sessions(id int);
+CREATE TABLE diagnostic_answers(diagnostic_session_id int);
+ALTER TABLE tasks ENABLE ROW LEVEL SECURITY; CREATE POLICY fixture ON tasks USING (false);
+ALTER TABLE lessons ENABLE ROW LEVEL SECURITY; CREATE POLICY fixture ON lessons USING (false);
+ALTER TABLE lesson_tasks ENABLE ROW LEVEL SECURITY; CREATE POLICY fixture ON lesson_tasks USING (false);
+ALTER TABLE task_attempts ENABLE ROW LEVEL SECURITY; CREATE POLICY fixture ON task_attempts USING (false);
+ALTER TABLE student_topic_progress ENABLE ROW LEVEL SECURITY; CREATE POLICY fixture ON student_topic_progress USING (false);''')
+history=['20261104120000','20261107180000','20261107230000','20261107233000','20261108002000','20261108004000','20261108005000','20261108005500','20261118060054']
+target='20261118131500'
+intermediate='20261118100000'
+for version in [*history,intermediate]: sql(f"INSERT INTO supabase_migrations.schema_migrations VALUES ('{version}')")
+env={**os.environ,'PGHOST':socket,'PGPORT':port,'PGDATABASE':db,'PGUSER':os.environ.get('USER','agent'),'PGSSLMODE':'disable'}
+with tempfile.TemporaryDirectory(prefix='pathy-dat06-fixture-') as directory:
+    for version in [*history,intermediate,target]: Path(directory,f'{version}_fixture.sql').write_text('-- never executed\n')
+    def gate(): return subprocess.run(['python3','scripts/dat06_migration_gate.py','--target',target,'--migrations',directory,'--psql',psql],env=env,capture_output=True,text=True)
+    before=sql('SELECT string_agg(version,\',\' ORDER BY version) FROM supabase_migrations.schema_migrations')
+    for _ in range(2):
+        p=gate(); assert p.returncode==0,(p.stdout,p.stderr)
+    assert sql('SELECT string_agg(version,\',\' ORDER BY version) FROM supabase_migrations.schema_migrations')==before
+    invalid=subprocess.run(['python3','scripts/dat06_migration_gate.py','--target','not-a-version','--migrations',directory,'--psql',psql],env=env,capture_output=True,text=True)
+    assert invalid.returncode and 'Недопустимая' in invalid.stderr
+    missing_env={k:v for k,v in env.items() if k!='PGHOST'}
+    unavailable=subprocess.run(['python3','scripts/dat06_migration_gate.py','--target',target,'--migrations',directory,'--psql',psql],env=missing_env,capture_output=True,text=True)
+    assert unavailable.returncode and 'Нет параметров' in unavailable.stderr
+    sql("DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='pathy_dat06_fixture_noread') THEN CREATE ROLE pathy_dat06_fixture_noread LOGIN; END IF; END $$")
+    limited_env={**env,'PGUSER':'pathy_dat06_fixture_noread'}
+    denied=subprocess.run(['python3','scripts/dat06_migration_gate.py','--target',target,'--migrations',directory,'--psql',psql],env=limited_env,capture_output=True,text=True)
+    assert denied.returncode and 'Недостаточно прав' in denied.stderr,denied.stderr
+    sql(f"DELETE FROM supabase_migrations.schema_migrations WHERE version='{history[2]}'")
+    p=gate(); assert p.returncode and history[2] in p.stderr,p.stderr
+    sql(f"INSERT INTO supabase_migrations.schema_migrations VALUES ('{history[2]}')")
+    sql(f"DELETE FROM supabase_migrations.schema_migrations WHERE version='{intermediate}'")
+    p=gate(); assert p.returncode and intermediate in p.stderr and 'Перед целевой' in p.stderr,p.stderr
+    sql(f"INSERT INTO supabase_migrations.schema_migrations VALUES ('{intermediate}')")
+    sql('ALTER TABLE tasks DROP COLUMN explanation')
+    p=gate(); assert p.returncode and 'tasks.explanation' in p.stderr,p.stderr
+    sql('ALTER TABLE tasks ADD COLUMN explanation text')
+    sql('ALTER TABLE lessons DISABLE ROW LEVEL SECURITY')
+    p=gate(); assert p.returncode and 'lessons' in p.stderr and 'RLS' in p.stderr,p.stderr
+    sql('ALTER TABLE lessons ENABLE ROW LEVEL SECURITY')
+    sql(f"INSERT INTO supabase_migrations.schema_migrations VALUES ('{target}')")
+    p=gate(); assert p.returncode and 'уже зарегистрирована' in p.stderr,p.stderr
+    sql(f"DELETE FROM supabase_migrations.schema_migrations WHERE version='{target}'")
+    sql("INSERT INTO supabase_migrations.schema_migrations VALUES ('20261110111111')")
+    p=gate(); assert p.returncode and '20261110111111' in p.stderr,p.stderr
+    sql("DELETE FROM supabase_migrations.schema_migrations WHERE version='20261110111111'")
+    p=gate(); assert p.returncode==0,(p.stdout,p.stderr)
+    attempted=subprocess.run(base+["BEGIN READ ONLY; INSERT INTO supabase_migrations.schema_migrations VALUES ('20261110111111'); COMMIT"],capture_output=True,text=True)
+    assert attempted.returncode and 'read-only' in attempted.stderr.lower()
+    assert sql('SELECT string_agg(version,\',\' ORDER BY version) FROM supabase_migrations.schema_migrations')==before
+print('PostgreSQL synthetic fixture: repeat read-only, partial execution, schema/RLS drift, already-applied target, unknown version and recovery passed')
