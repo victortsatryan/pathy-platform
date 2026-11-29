@@ -1287,7 +1287,17 @@
   --pathy-type-small: 14px;
   --pathy-type-caption: 12px;
   --pathy-type-heading: clamp(28px, 2.8vw, 36px);
+  --pathy-type-subheading: 24px;
   --pathy-leading-body: 1.5;
+  --pathy-weight-regular: 400;
+  --pathy-weight-medium: 500;
+  --pathy-weight-semibold: 600;
+  --pathy-space-1: 4px;
+  --pathy-space-2: 8px;
+  --pathy-space-3: 12px;
+  --pathy-space-4: 16px;
+  --pathy-space-6: 24px;
+  --pathy-space-8: 32px;
   --pathy-radius-input: 8px;
   --pathy-radius-panel: 10px;
   --pathy-focus-width: 2px;
@@ -2032,4 +2042,43 @@
   :root[data-screen-style="stone-ochre"] .pf-rail {
     background: var(--pathy-color-stone-light);
   }
+}
+
+/* Opt-in brand compositions: for spacious hero / route-introduction panels only.
+   Use semantic UI layers for text. These are abstract decorations, not route data. */
+.pathy-brand-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--pathy-surface);
+  border: 1px solid var(--pathy-border);
+  border-radius: var(--pathy-radius-panel);
+}
+.pathy-brand-panel::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 0 0 0 auto;
+  width: min(54%, 420px);
+  background: url("/brand/pathy-ui-corner.svg") center / cover no-repeat;
+  opacity: .72;
+}
+.pathy-brand-arc-field {
+  background-color: var(--pathy-background);
+  background-image: url("/brand/pathy-arc-field.svg");
+  background-size: cover;
+  background-position: center;
+}
+.pathy-brand-panel > :is(h1,h2,h3,p,nav,button,a) {
+  position: relative;
+}
+@media (max-width: 640px) {
+  .pathy-brand-panel::before {
+    width: 46%;
+    opacity: .38;
+  }
+}
+@media (prefers-contrast: more) {
+  .pathy-brand-panel::before { opacity: .15; }
 }
