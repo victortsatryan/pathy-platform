@@ -503,6 +503,7 @@ function PublishedTopicLinker({ jobId, topics }: {
 }
 
 type ReviewUnit = { unit_id: string; title: string; pages: number[]; reasons: string[]; content_text: string; reviewed_text: string | null; review_choice: string | null; reviewed_at: string | null; state: string;
+  topic_recommendation?: {status:string;reason:string;candidates:{topic_id:string;topic:string;evidence:string;explanation:string}[]} | null;
   source_evidence?: unknown;
   original_content_text?: string | null; machine_patch_count?: number; material_id?: string | null;
   machine_changes?: { before: string; after: string; page: number | null; reason: string; source_verified: boolean }[] };
@@ -557,6 +558,14 @@ function UnitReview({ jobId, unit, isRevision, canApplyRevision, onSaved }: {
         </div>
       </div>
       <ul className="text-xs text-destructive list-disc pl-4">{unit.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+      {unit.topic_recommendation && <details className="rounded border p-2 text-xs">
+        <summary>Возможные темы — требуется проверка методиста</summary>
+        <p>Это подсказка, она не создаёт связь и не подтверждает материал.</p>
+        {!unit.topic_recommendation.candidates.length && <p>{unit.topic_recommendation.reason}</p>}
+        {unit.topic_recommendation.candidates.map((c) => <div key={c.topic_id} className="mt-2 border-t pt-2">
+          <strong>{c.topic}</strong><p>{c.explanation}</p><blockquote>{c.evidence}</blockquote>
+        </div>)}
+      </details>}
       {!!unit.source_evidence && <details className="rounded border p-2 text-xs"><summary>Доступные сведения об источнике и привязке</summary><pre className="max-h-64 overflow-auto whitespace-pre-wrap">{JSON.stringify(unit.source_evidence, null, 2)}</pre></details>}
       {isRevision && !unit.material_id && <p className="text-xs text-muted-foreground">У этого блока нет соответствующего опубликованного материала исходной версии. Автоматическая замена не выполняется.</p>}
       {isRevision && unit.machine_patch_count && <>

@@ -13,6 +13,8 @@ import { dispatchBatch } from "./actions-dispatch.server";
 import { importStoredResult, ResultIntegrityError } from "./actions-large-result.server";
 import { verifySourceResponse } from "./source-verification.server";
 import { canonicalJson } from "./schema";
+import { suggestCurriculumContent } from "@/lib/curriculum/catalog-matcher";
+import { getCurriculumCatalog } from "./source-section.functions";
 import { hasReviewedSourceMaterial, needsContentReview, topicBelongsToSubject } from "./topic-linking";
 import { sourceUnitQuality } from "./source-sections";
 import {
@@ -269,6 +271,13 @@ export const refreshExtractorJob = createServerFn({ method: "POST" }).middleware
       if (expired.error) throw new Error("Не удалось проверить срок обработки");
     }
     const fresh = await loadJob(sb, data.id);
+    // Advisory only: failure to load the approved catalog never changes review
+    // or publication. No topic mutation is performed by this read path.
+    let recommendationCatalog: Awaited<ReturnType<typeof getCurriculumCatalog>> | null = null;
+    if (fresh.subject_id) {
+      try { recommendationCatalog = await getCurriculumCatalog(sb, fresh.subject_id); }
+      catch { recommendationCatalog = null; }
+    }
     const linkageReview = needsSourceLinkageReview(fresh);
     const decisions = (fresh.unit_decisions ?? {}) as Record<string, "accept" | "reject">;
     const unitRows: any[] = [];
@@ -295,13 +304,16 @@ export const refreshExtractorJob = createServerFn({ method: "POST" }).middleware
     const units = unitRows.map((r) => {
       const raw = r.raw as Record<string, any>;
       const c = classifyUnit(raw?.source?.intake_mode === "manual_audit" || lineBoundReviewCandidate(fresh, raw) ? { ...raw, usable_for_learning: true } : raw, fresh.author);
+      const topic_recommendation = recommendationCatalog && fresh.subject_id && raw?.source?.sha256 === fresh.file_sha256
+        ? suggestCurriculumContent({unit_id:c.unit_id, subject_id:fresh.subject_id, role:c.role, content_text:c.content_text, source:raw.source}, recommendationCatalog.map(t=>({...t,subject_id:fresh.subject_id!})))
+        : null;
       const machine = fresh.revision > 1 && !!raw.machine_correction && c.decision !== "private" && c.decision !== "invalid";
       // A review-pending unit can be structurally ineligible for publication
       // but must still appear in the existing review UI with its explanation.
       const heldReview = c.decision === "invalid" && c.role === "student_material" && !!c.content_text && raw.requires_manual_review === true;
       const currentDecision = machine || heldReview || (fresh.worker_rule_version === "pathy-batch-v1" && c.decision === "confident") || (linkageReview && c.role === "student_material" && !!c.content_text) ? "review" as const : c.decision;
       const originalText = machine && typeof raw.original_presentation_text === "string" ? raw.original_presentation_text : null;
-      return { unit_id: c.unit_id, title: c.title, kind: c.kind, pages: c.pages, role: c.role,
+      return { unit_id: c.unit_id, title: c.title, kind: c.kind, pages: c.pages, role: c.role, topic_recommendation,
         decision: currentDecision, reasons: [...c.reasons, ...(heldReview ? ["Публикация заблокирована до устранения ограничений исходника или структуры"] : []), ...(machine ? ["Машинная коррекция — сверить с оригиналом"] : []), ...(linkageReview ? ["Неполная привязка к исходнику: требуется проверка полноты и сопоставления"] : []), ...((linkageReview || heldReview) && Array.isArray(raw.review_reasons) ? raw.review_reasons.map(String) : [])],
         source_evidence: linkageReview && c.role === "student_material" ? { source: raw.source, pipeline_stage: raw.pipeline_stage } : null,
         // Full text for review, including previously 'confident' machine edits.

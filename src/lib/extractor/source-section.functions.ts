@@ -56,7 +56,7 @@ async function getSourceSections(sb: any, jobId: string) {
   return { job, sections: parseSourceSections(units), blockedSources };
 }
 
-async function getCurriculumCatalog(sb: any, subjectId: string): Promise<CurriculumMatchTopic[]> {
+export async function getCurriculumCatalog(sb: any, subjectId: string): Promise<CurriculumMatchTopic[]> {
   const topicQuery = await sb.from("topics").select("id,title,is_public")
     .eq("subject_id", subjectId).limit(1500);
   if (topicQuery.error) throw new Error(topicQuery.error.message);
