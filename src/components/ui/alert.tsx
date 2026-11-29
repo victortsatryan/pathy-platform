@@ -11,6 +11,8 @@ const alertVariants = cva(
         default: "bg-card text-foreground",
         destructive:
           "border-destructive/50 text-destructive dark:border-destructive [&>svg]:text-destructive",
+        success:
+          "border-[color:var(--pathy-color-success)] text-[color:var(--pathy-color-success)] [&>svg]:text-[color:var(--pathy-color-success)]",
       },
     },
     defaultVariants: {
