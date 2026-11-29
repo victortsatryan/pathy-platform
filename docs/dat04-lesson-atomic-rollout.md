@@ -78,11 +78,20 @@ policies and a tested restoration, followed by validation before traffic. Do not
 blindly re-enable access or delete historical data. Preserve and investigate
 partial old diagnostic/lesson records; no automatic reconciliation is performed.
 
+Before scheduling, confirm that the deployed application includes the
+`archivePreviousPaths` completed-status guard: a route regeneration must not
+change a lesson that completed after the initial lookup back to `rescheduled`.
+Include route regeneration and lesson completion in the isolated concurrency
+rehearsal. If the deployed revision or traffic drain cannot be established,
+stop before applying the first migration. Never infer an object's state solely
+from a missing migration journal entry, and do not replay unrelated SQL.
+
 ## Local verification
 
 ```sh
 npx vitest run --config vitest.extractor.config.ts
 npx vitest run tests/security-pathy-lesson.test.ts
+npx vitest run --config vitest.extractor.config.ts tests/extractor-path-archive-race.test.ts
 node tests/security-sql-pglite.mjs
 node tests/atomic-lesson-pglite.mjs
 node tests/lesson-real-schema-pglite.mjs

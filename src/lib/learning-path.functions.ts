@@ -109,7 +109,9 @@ async function archivePreviousPaths(sb: any, userId: string, keepPathId?: string
       .from("lessons")
       .update({ status: "rescheduled" })
       .in("id", openIds)
-      .eq("user_id", userId);
+      .eq("user_id", userId)
+      // Completion may have committed since the earlier status lookup.
+      .neq("status", "completed");
     if (u.error) throw new Error(u.error.message);
   }
   const it = await sb
