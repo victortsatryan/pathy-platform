@@ -20,7 +20,7 @@ function AdvisorOverview() {
   if (isLoading)
     return (
       <div className="pf-reader-wide py-16 text-sm" style={{ color: "var(--pf-muted)" }}>
-        Загрузка…
+        Загружаем сведения…
       </div>
     );
 
@@ -40,9 +40,12 @@ function AdvisorOverview() {
     );
 
   const d = data as any;
+  if (!d || !Array.isArray(d.today) || !Array.isArray(d.attention) || !Array.isArray(d.recent_changes)) {
+    return <p role="alert" className="pathy-teacher-error">Данные советника имеют неожиданный формат.</p>;
+  }
 
   return (
-    <article className="pf-reader-wide pf-rise">
+    <article className="pf-reader-wide pf-rise pathy-teacher-page pathy-teacher-advisor">
       <div className="pf-section-eyebrow">
         <span className="pf-section-eyebrow__label">
           <b>Советник</b> / аналитика
@@ -50,8 +53,8 @@ function AdvisorOverview() {
         <span className="pf-section-eyebrow__label">рабочее место методиста</span>
       </div>
 
-      <header className="mb-14">
-        <p className="pf-eyebrow mb-4">аналитическая поддержка</p>
+      <header className="pathy-teacher-advisor__header mb-14">
+        <p className="pf-eyebrow mb-4">Преподаватель / советник</p>
         <h1 className="pf-h1" style={{ maxWidth: "20ch" }}>
           Советник
         </h1>
@@ -62,7 +65,7 @@ function AdvisorOverview() {
 
       {!d.has_students && (
         <p className="text-sm" style={{ color: "var(--pf-muted)" }}>
-          Советник начнёт работать после того, как вы привяжете хотя бы одного ученика.{" "}
+          Для обзора нужны связанные ученики.{" "}
           <Link to="/teacher/students" className="underline">
             Перейти к ученикам
           </Link>
@@ -71,7 +74,7 @@ function AdvisorOverview() {
       )}
 
       {d.has_students && (
-        <div className="grid gap-14">
+        <div className="pathy-teacher-advisor__sections grid gap-14">
           {/* Сегодня */}
           <section>
             <SectionEyebrow
@@ -124,7 +127,7 @@ function AdvisorOverview() {
             <SectionEyebrow
               section="02"
               sub="Можно обратить внимание"
-              mark="cinnabar"
+              mark="mustard"
               right={
                 <span className="pf-section-eyebrow__label">
                   {d.attention.length}
@@ -180,7 +183,7 @@ function AdvisorOverview() {
             <SectionEyebrow
               section="03"
               sub="Последние изменения"
-              mark="forest"
+              mark="ultra"
               right={<span className="pf-section-eyebrow__label">7 дней</span>}
             />
             {d.recent_changes.length === 0 ? (
