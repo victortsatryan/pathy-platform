@@ -1,8 +1,10 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { ArrowRight, CalendarDays, Compass, RefreshCw } from "lucide-react";
 
 import { SectionEyebrow } from "@/components/oge/section-eyebrow";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   generateLearningPath,
   generateCalendarFromLearningPath,
@@ -23,11 +25,21 @@ const PRIORITY_LABEL: Record<number, string> = {
   1: "низкий",
 };
 
-function nodeVariant(item: LearningPathItem, isNext: boolean): string {
-  if (item.lessons?.status === "completed") return "pf-timeline__node--done";
-  if (isNext) return "pf-timeline__node--next";
-  if (item.priority >= 4) return "pf-timeline__node--critical";
-  return "";
+function stepCountLabel(count: number): string {
+  const lastTwo = count % 100;
+  const last = count % 10;
+  const suffix =
+    lastTwo >= 11 && lastTwo <= 14 ? "шагов"
+      : last === 1 ? "шаг"
+      : last >= 2 && last <= 4 ? "шага"
+      : "шагов";
+  return String(count) + " " + suffix;
+}
+
+function stageStatus(item: LearningPathItem, nextId?: string) {
+  if (item.lessons?.status === "completed") return "Завершён";
+  if (item.id === nextId) return "Следующий шаг";
+  return "В маршруте";
 }
 
 function PathPage() {
@@ -72,7 +84,7 @@ function PathPage() {
   const generated = generate.data as { ok?: boolean; message?: string } | undefined;
   const generateNotice =
     generated && !generated.ok
-      ? (generated.message ?? null)
+      ? (generated.message ?? "Маршрут не удалось сформировать.")
       : generate.error
         ? (generate.error as Error).message
         : null;
@@ -81,134 +93,172 @@ function PathPage() {
   const nextItem = items.find((it) => it.lessons?.status !== "completed");
 
   return (
-    <article className="pf-reader-wide pf-rise">
-      <div className="pf-section-eyebrow">
-        <span className="pf-section-eyebrow__label">
-          <b>Маршрут</b> / план подготовки
-        </span>
-        <Link
-          to="/student/calendar"
-          className="pf-section-eyebrow__label hover:text-[color:var(--pf-ink)]"
-        >
-          Календарь →
+    <article className="pathy-screen pathy-screen--path">
+      <div className="pathy-screen__eyebrow">
+        <span>Обучение / маршрут</span>
+        <Link to="/student/calendar" className="pathy-section__link">
+          Календарь <ArrowRight size={15} aria-hidden />
         </Link>
       </div>
 
-      <header className="mb-12">
-        <p className="pf-eyebrow mb-4">учебная навигация</p>
-        <h1 className="pf-h1" style={{ maxWidth: "16ch" }}>
-          Учебный маршрут
-        </h1>
-        <p className="pf-lead">
-          План собран по слабым темам и текущему прогрессу. Каждый узел — шаг, который превращается в занятие.
-        </p>
+      <header className="pathy-hero pathy-hero--path">
+        <div className="pathy-hero__content">
+          <p className="pathy-hero__kicker">Ваш план обучения</p>
+          <h1 className="pathy-hero__title">Мой маршрут</h1>
+          <p className="pathy-hero__description">
+            Здесь собраны доступные шаги обучения. Вы можете продолжить с ближайшего или выбрать другую тему.
+          </p>
+          <div className="pathy-hero__actions">
+            <Link to="/student/subjects" className="pf-btn pf-btn--ghost">
+              Мои предметы <ArrowRight size={16} aria-hidden />
+            </Link>
+          </div>
+        </div>
+        <span className="pathy-hero__art" aria-hidden="true" />
       </header>
 
-      {/* Панель действий: набор ссылок, а не карточек */}
-      <div className="flex flex-wrap gap-4 items-baseline mb-12">
-        <button
-          onClick={() => generate.mutate()}
-          disabled={generate.isPending}
-          className={activeId ? "pf-btn pf-btn--ghost" : "pf-btn pf-btn--accent"}
-        >
-          {generate.isPending
-            ? "Собираю…"
-            : activeId
-              ? "Пересобрать маршрут"
-              : "Сформировать маршрут"}
-        </button>
-        {activeId && nextItem && (
+      <section className="pathy-route-actions" aria-label="Действия с маршрутом">
+        <div className="pathy-route-actions__heading">
+          <Compass size={22} aria-hidden />
+          <div>
+            <h2>Управление маршрутом</h2>
+            <p>Порядок действий можно пересматривать. Диагностика не обязательна для каждого сценария.</p>
+          </div>
+        </div>
+        <div className="pathy-route-actions__buttons">
           <button
             type="button"
-            onClick={() => openLesson.mutate(nextItem.id)}
-            disabled={openLesson.isPending}
-            className="pf-btn pf-btn--accent"
+            onClick={() => generate.mutate()}
+            disabled={generate.isPending}
+            className={activeId ? "pf-btn pf-btn--ghost" : "pf-btn"}
           >
-            {openLesson.isPending ? "Открываю…" : "Продолжить обучение →"}
+            {generate.isPending ? "Формируем…" : activeId ? "Пересобрать маршрут" : "Сформировать маршрут"}
+            {!generate.isPending && <RefreshCw size={16} aria-hidden />}
           </button>
-        )}
-        {activeId && !nextItem && (
-          <button
-            onClick={() => buildCalendar.mutate()}
-            disabled={buildCalendar.isPending}
-            className="pf-btn pf-btn--ghost"
-          >
-            {buildCalendar.isPending ? "Раскладываю…" : "Сгенерировать календарь"}
-          </button>
-        )}
-      </div>
+          {activeId && nextItem && (
+            <button
+              type="button"
+              onClick={() => openLesson.mutate(nextItem.id)}
+              disabled={openLesson.isPending}
+              className="pf-btn"
+            >
+              {openLesson.isPending ? "Открываем…" : "Продолжить"}
+              {!openLesson.isPending && <ArrowRight size={17} aria-hidden />}
+            </button>
+          )}
+          {activeId && !nextItem && (
+            <button
+              type="button"
+              onClick={() => buildCalendar.mutate()}
+              disabled={buildCalendar.isPending}
+              className="pf-btn pf-btn--ghost"
+            >
+              {buildCalendar.isPending ? "Формируем…" : "Сформировать календарь"}
+              <CalendarDays size={16} aria-hidden />
+            </button>
+          )}
+        </div>
+      </section>
 
-      {generateNotice && (
-        <p className="text-sm mb-8" style={{ color: "var(--pf-cinnabar)" }}>
-          {generateNotice}
+      {generateNotice && <p role="alert" className="pathy-inline-error">{generateNotice}</p>}
+      {openLesson.error && (
+        <p role="alert" className="pathy-inline-error">
+          Не удалось открыть занятие. Попробуйте ещё раз.
+        </p>
+      )}
+      {buildCalendar.error && (
+        <p role="alert" className="pathy-inline-error">
+          Не удалось сформировать календарь. Попробуйте ещё раз.
         </p>
       )}
 
-      {!activeId && !list.isLoading && (
-        <p className="text-sm" style={{ color: "var(--pf-muted)" }}>
-          Маршрут ещё не создан. Нажмите «Сформировать маршрут».
-        </p>
-      )}
-
-      {activeId && detail.data && (
-        <section>
-          <SectionEyebrow
-            section={detail.data.path?.title || "Маршрут"}
-            sub={`${items.length} шагов`}
-            mark="mustard"
-            right={
-              <span className="pf-section-eyebrow__label">
-                {detail.data.path?.start_date} → {detail.data.path?.end_date}
+      <section className="pathy-section pathy-section--route">
+        <SectionEyebrow
+          section={detail.data?.path?.title || "Шаги маршрута"}
+          mark="mustard"
+          sub={detail.data ? stepCountLabel(items.length) : undefined}
+          right={
+            detail.data?.path?.start_date || detail.data?.path?.end_date ? (
+              <span className="pathy-section__hint">
+                {detail.data.path.start_date ?? "—"} — {detail.data.path.end_date ?? "—"}
               </span>
-            }
-          />
+            ) : null
+          }
+        />
 
-          <ol className="pf-timeline">
-            {items.map((it) => {
+        {list.isError ? (
+          <p role="alert" className="pathy-inline-error">Не удалось загрузить маршрут.</p>
+        ) : list.isFetching && !activeId ? (
+          <p role="status" className="pathy-section__hint">Загружаем маршрут…</p>
+        ) : !activeId ? (
+          <EmptyState
+            icon={<Compass size={25} />}
+            title="Маршрут пока не создан"
+            description="Можно сформировать маршрут или сначала выбрать предмет. Диагностика — один из возможных способов начать."
+            action={<Link to="/student/subjects" className="pf-btn pf-btn--ghost">Выбрать предмет</Link>}
+          />
+        ) : detail.isError ? (
+          <p role="alert" className="pathy-inline-error">
+            Не удалось загрузить шаги маршрута. Попробуйте обновить страницу.
+          </p>
+        ) : detail.isFetching && !detail.data ? (
+          <p role="status" className="pathy-section__hint">Загружаем шаги маршрута…</p>
+        ) : items.length === 0 ? (
+          <EmptyState
+            title="В маршруте пока нет шагов"
+            description="Попробуйте пересобрать маршрут или выберите тему для самостоятельного изучения."
+          />
+        ) : (
+          <ol className={items.length > 1 ? "pathy-route-list" : "pathy-route-list pathy-route-list--single"}>
+            {items.map((it, index) => {
               const isNext = nextItem?.id === it.id;
+              const isDone = it.lessons?.status === "completed";
               return (
                 <li
                   key={it.id}
-                  className={`pf-timeline__node ${nodeVariant(it, isNext)}`}
+                  className={[
+                    "pathy-route-item",
+                    isNext ? "pathy-route-item--next" : "",
+                    isDone ? "pathy-route-item--done" : "",
+                    it.priority >= 4 ? "pathy-route-item--priority" : "",
+                  ].filter(Boolean).join(" ")}
                 >
-                  <div className="grid grid-cols-[1fr,auto] gap-6 items-baseline">
-                    <div>
-                      <div
-                        className="font-mono text-[11px] uppercase tracking-widest mb-1"
-                        style={{ color: "var(--pf-muted)" }}
-                      >
-                        {it.subjects?.name ?? ""} · приоритет{" "}
-                        {PRIORITY_LABEL[it.priority] ?? it.priority}
-                        {isNext ? " · следующий" : ""}
-                      </div>
-                      <div className="text-[17px] font-medium leading-snug">
-                        {it.title}
-                      </div>
-                    </div>
-                    <div
-                      className="font-mono text-[12px] whitespace-nowrap"
-                      style={{ color: "var(--pf-muted)" }}
-                    >
-                      {it.planned_date}
-                    </div>
+                  <div className="pathy-route-item__marker">
+                    <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
                   </div>
-
-                  <div className="mt-3">
+                  <div className="pathy-route-item__body">
+                    <div className="pathy-route-item__meta">
+                      <span>{it.subjects?.name || "Учебный шаг"}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{stageStatus(it, nextItem?.id)}</span>
+                      {it.priority >= 3 && (
+                        <span className="pathy-route-item__priority">
+                          {PRIORITY_LABEL[it.priority] || "высокий"} приоритет
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="pathy-route-item__title">{it.title}</h3>
+                    {it.description && <p className="pathy-route-item__description">{it.description}</p>}
                     <button
+                      type="button"
+                      className="pathy-route-item__action"
                       onClick={() => openLesson.mutate(it.id)}
                       disabled={openLesson.isPending}
-                      className="text-[12px] font-mono uppercase tracking-widest underline underline-offset-4 hover:no-underline"
-                      style={{ color: "var(--pf-ink)" }}
                     >
-                      → к занятию
+                      Открыть занятие <ArrowRight size={15} aria-hidden />
                     </button>
                   </div>
+                  {it.planned_date && (
+                    <time className="pathy-route-item__date" dateTime={it.planned_date}>
+                      {it.planned_date}
+                    </time>
+                  )}
                 </li>
               );
             })}
           </ol>
-        </section>
-      )}
+        )}
+      </section>
     </article>
   );
 }

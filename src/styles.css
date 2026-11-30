@@ -2083,3 +2083,566 @@
 @media (prefers-contrast: more) {
   .pathy-brand-panel::before { opacity: .15; }
 }
+
+/* ===== Stone & Ochre · Stage 3 reference screens (student / path / teacher) =====
+   Opt-in layout and factual data states. Artwork is decorative; path nodes are real items.
+   Scope intentionally limited to three pages until visual acceptance. */
+:root[data-screen-style="stone-ochre"] .pathy-screen {
+  width: 100%;
+  max-width: 1180px;
+  min-width: 0;
+  margin-inline: auto;
+  padding-bottom: 36px;
+  color: var(--pathy-text-primary);
+}
+.pathy-screen__eyebrow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding: 0 0 13px;
+  margin-bottom: 26px;
+  border-bottom: 1px solid var(--pathy-border);
+  color: var(--pathy-text-secondary);
+  font-family: var(--pathy-font-sans);
+  font-size: 12px;
+  letter-spacing: .025em;
+}
+.pathy-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 316px;
+  display: flex;
+  align-items: center;
+  margin-bottom: 28px;
+  padding: clamp(28px, 3.8vw, 52px);
+  border: 1px solid var(--pathy-border);
+  border-radius: var(--pathy-radius-panel);
+  background: var(--pathy-surface);
+}
+.pathy-hero__content {
+  position: relative;
+  z-index: 2;
+  width: min(62%, 630px);
+  min-width: 0;
+}
+.pathy-hero__kicker {
+  margin: 0 0 15px;
+  color: var(--pathy-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .035em;
+}
+.pathy-hero__title {
+  max-width: 16ch;
+  margin: 0;
+  color: var(--pathy-color-ink);
+  font-family: var(--pathy-font-sans);
+  font-size: clamp(34px, 4vw, 52px);
+  line-height: 1.09;
+  font-weight: 500;
+  letter-spacing: -.036em;
+  text-wrap: balance;
+}
+.pathy-hero__description {
+  max-width: 58ch;
+  margin: 19px 0 0;
+  color: var(--pathy-text-secondary);
+  font-size: clamp(14px, 1.4vw, 16px);
+  line-height: 1.56;
+}
+.pathy-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 27px;
+}
+.pathy-hero__actions .pf-btn {
+  display: inline-flex;
+  justify-content: center;
+  min-height: 44px;
+}
+.pathy-hero__art {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  top: -24%;
+  right: -11%;
+  bottom: -18%;
+  width: 62%;
+  background: url("/brand/pathy-arc-field.svg") center right / cover no-repeat;
+  opacity: .96;
+}
+.pathy-hero::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg,
+    var(--pathy-surface) 0%,
+    color-mix(in srgb, var(--pathy-surface) 96%, transparent) 38%,
+    transparent 74%);
+}
+.pathy-hero--path {
+  min-height: 252px;
+  background: color-mix(in srgb, var(--pathy-color-stone-light) 44%, var(--pathy-color-paper-light));
+}
+.pathy-hero--path::after {
+  background: linear-gradient(90deg, var(--pathy-surface) 0%, color-mix(in srgb, var(--pathy-surface) 92%, transparent) 30%, transparent 76%);
+}
+.pathy-hero--path .pathy-hero__art {
+  top: -28%;
+  right: -9%;
+  width: 55%;
+  opacity: .8;
+  background-image: url("/brand/pathy-ui-corner.svg");
+}
+.pathy-hero--teacher {
+  min-height: 260px;
+  background: var(--pathy-color-stone-light);
+}
+.pathy-hero--teacher::after {
+  background: linear-gradient(90deg, var(--pathy-color-stone-light) 0%, color-mix(in srgb, var(--pathy-color-stone-light) 93%, transparent) 40%, transparent 78%);
+}
+.pathy-hero--teacher .pathy-hero__art {
+  width: 55%;
+  top: -19%;
+  bottom: -12%;
+  right: -8%;
+  opacity: .75;
+  background-image: url("/brand/pathy-modular-accent.svg");
+}
+.pathy-hero--teacher .pathy-hero__title { max-width: 17ch; font-size: clamp(32px, 3.4vw, 46px); }
+
+.pathy-screen__summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: 0 0 40px;
+  border-top: 1px solid var(--pathy-border);
+  border-bottom: 1px solid var(--pathy-border);
+}
+.pathy-summary-item {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 13px;
+  padding: 21px 22px 23px;
+}
+.pathy-summary-item:first-child { padding-left: 0; }
+.pathy-summary-item + .pathy-summary-item { border-left: 1px solid var(--pathy-border); }
+.pathy-summary-item__label {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--pathy-text-secondary);
+}
+.pathy-summary-item__value {
+  font-size: clamp(17px, 1.85vw, 28px);
+  font-weight: 500;
+  line-height: 1.23;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.pathy-screen__columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(265px, .85fr);
+  gap: clamp(20px, 3vw, 38px);
+  align-items: start;
+}
+.pathy-screen__primary, .pathy-screen__secondary { min-width: 0; }
+.pathy-section { min-width: 0; margin-bottom: 39px; }
+.pathy-section .pf-section-eyebrow { margin-bottom: 20px; }
+.pathy-section__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--pathy-color-blue-deep);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.pathy-section__link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.pathy-section__hint {
+  margin: 0;
+  color: var(--pathy-text-secondary);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.pathy-inline-error {
+  margin: 14px 0;
+  color: var(--pathy-error);
+  font-size: 14px;
+  line-height: 1.5;
+  border-left: 3px solid var(--pathy-error);
+  padding: 10px 14px;
+  background: var(--pathy-surface);
+}
+.pathy-next-card {
+  display: grid;
+  grid-template-columns: 94px minmax(0, 1fr);
+  align-items: center;
+  gap: 17px 20px;
+  padding: 23px 24px;
+  background: var(--pathy-surface);
+  border: 1px solid var(--pathy-border);
+  border-radius: var(--pathy-radius-panel);
+}
+.pathy-next-card__date {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  min-height: 104px;
+  padding: 9px;
+  border-radius: 8px;
+  background: var(--pathy-accent-warm-soft);
+  color: var(--pathy-color-ochre-deep);
+  font-size: 14px;
+  font-weight: 500;
+}
+.pathy-next-card__content { min-width: 0; overflow-wrap: anywhere; }
+.pathy-next-card__meta {
+  margin: 0 0 8px;
+  color: var(--pathy-text-secondary);
+  font-size: 12px;
+}
+.pathy-next-card__title {
+  margin: 0;
+  color: var(--pathy-text-primary);
+  font-size: clamp(17px, 2vw, 22px);
+  font-weight: 500;
+  line-height: 1.29;
+  overflow-wrap: anywhere;
+}
+.pathy-next-card__footnote {
+  margin: 9px 0 0;
+  color: var(--pathy-text-secondary);
+  font-size: 12px;
+}
+.pathy-next-card > .pf-btn { grid-column: 2; justify-self: start; }
+.pathy-link-list, .pathy-recommendations, .pathy-teacher-list, .pathy-route-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pathy-link-list { border-top: 1px solid var(--pathy-border); }
+.pathy-link-list li { border-bottom: 1px solid var(--pathy-border); }
+.pathy-link-list__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 18px 14px;
+  color: var(--pathy-text-primary);
+  text-decoration: none;
+  border-radius: 6px;
+}
+.pathy-link-list__item:hover, .pathy-link-list__item:focus-visible { background: var(--pathy-accent-cool-soft); }
+.pathy-link-list__meta {
+  margin: 0 0 5px;
+  color: var(--pathy-text-secondary);
+  font-size: 12px;
+}
+.pathy-link-list__title { font-size: 15px; font-weight: 500; line-height: 1.4; }
+.pathy-link-list__arrow { flex: 0 0 auto; color: var(--pathy-color-blue-deep); }
+
+.pathy-side-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--pathy-border);
+  border-radius: var(--pathy-radius-panel);
+  padding: 26px 24px 25px;
+  margin-bottom: 38px;
+  background: var(--pathy-color-stone-light);
+}
+.pathy-side-panel::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 180px; height: 140px;
+  right: -58px; bottom: -70px;
+  background: url("/brand/pathy-ui-corner.svg") center / cover no-repeat;
+  opacity: .18;
+  pointer-events: none;
+}
+.pathy-side-panel__head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: var(--pathy-color-blue-deep);
+}
+.pathy-side-panel__head h2 { margin: 0; font-size: 17px; font-weight: 500; line-height: 1.3; }
+.pathy-side-panel p {
+  margin: 18px 0;
+  color: var(--pathy-text-secondary);
+  font-size: 14px;
+  line-height: 1.57;
+}
+.pathy-side-panel__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--pathy-color-blue-deep);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.pathy-side-panel__link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.pathy-recommendations li + li { border-top: 1px solid var(--pathy-border); }
+.pathy-recommendations__item {
+  display: grid;
+  grid-template-columns: 27px minmax(0, 1fr);
+  gap: 9px;
+  padding: 15px 4px;
+  color: var(--pathy-text-primary);
+  text-decoration: none;
+}
+.pathy-recommendations__item:hover { background: var(--pathy-accent-cool-soft); }
+.pathy-recommendations__number { color: var(--pathy-color-ochre-deep); font-size: 12px; font-weight: 500; }
+.pathy-recommendations strong { display: block; font-weight: 500; font-size: 14px; line-height: 1.4; }
+.pathy-recommendations small {
+  display: block;
+  margin-top: 5px;
+  color: var(--pathy-text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.pathy-side-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 0;
+  border-top: 1px solid var(--pathy-border);
+  color: var(--pathy-color-blue-deep);
+}
+.pathy-side-link a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: inherit;
+  text-decoration: none;
+}
+.pathy-side-link a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* Route: connectors are drawn only between actual list items, not invented nodes. */
+.pathy-route-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 0 0 32px;
+  padding: 20px 24px;
+  background: var(--pathy-surface);
+  border: 1px solid var(--pathy-border);
+  border-radius: var(--pathy-radius-panel);
+}
+.pathy-route-actions__heading { display: flex; align-items: flex-start; gap: 14px; min-width: 0; }
+.pathy-route-actions__heading > svg { flex: 0 0 auto; margin-top: 3px; color: var(--pathy-color-blue-deep); }
+.pathy-route-actions__heading h2 { margin: 0 0 4px; font-size: 16px; font-weight: 500; }
+.pathy-route-actions__heading p { margin: 0; max-width: 48ch; color: var(--pathy-text-secondary); font-size: 13px; line-height: 1.5; }
+.pathy-route-actions__buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.pathy-route-actions__buttons .pf-btn { min-height: 42px; }
+.pathy-section--route { margin-top: 25px; }
+.pathy-route-list { position: relative; }
+.pathy-route-list::before {
+  content: "";
+  position: absolute;
+  top: 25px;
+  bottom: 32px;
+  left: 21px;
+  width: 1px;
+  background: var(--pathy-color-gray);
+}
+.pathy-route-list--single::before { display: none; }
+.pathy-route-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 43px minmax(0, 1fr) auto;
+  gap: 17px;
+  padding: 15px 0;
+}
+.pathy-route-item__marker { position: relative; z-index: 1; }
+.pathy-route-item__marker > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 43px;
+  height: 43px;
+  border: 1px solid var(--pathy-color-control-border);
+  border-radius: 50%;
+  background: var(--pathy-surface);
+  color: var(--pathy-text-primary);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.pathy-route-item--done .pathy-route-item__marker > span {
+  background: var(--pathy-color-blue-deep);
+  border-color: var(--pathy-color-blue-deep);
+  color: white;
+}
+.pathy-route-item--next .pathy-route-item__marker > span {
+  background: var(--pathy-color-ochre);
+  border-color: var(--pathy-color-ochre-deep);
+  color: var(--pathy-color-ink);
+}
+.pathy-route-item__body {
+  min-width: 0;
+  margin-top: -4px;
+  padding: 13px 18px 15px;
+  border: 1px solid var(--pathy-border);
+  border-radius: var(--pathy-radius-panel);
+  background: var(--pathy-surface);
+}
+.pathy-route-item--next .pathy-route-item__body {
+  border-color: var(--pathy-color-ochre-deep);
+  background: color-mix(in srgb, var(--pathy-accent-warm-soft) 24%, var(--pathy-surface));
+}
+.pathy-route-item__meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 8px;
+  color: var(--pathy-text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.pathy-route-item__priority {
+  color: var(--pathy-color-ochre-deep);
+  padding-left: 6px;
+}
+.pathy-route-item__title { margin: 0; font-size: clamp(16px, 1.8vw, 20px); font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+.pathy-route-item__description { margin: 9px 0 0; font-size: 13px; color: var(--pathy-text-secondary); line-height: 1.5; overflow-wrap: anywhere; }
+.pathy-route-item__date { margin-top: 6px; color: var(--pathy-text-secondary); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pathy-route-item__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 14px;
+  padding: 7px 0;
+  border: 0;
+  background: transparent;
+  color: var(--pathy-color-blue-deep);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.pathy-route-item__action:hover { text-decoration: underline; text-underline-offset: 4px; }
+.pathy-route-item__action:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Compact teacher home: the same brand grammar, denser operational rows. */
+.pathy-screen__summary--teacher { margin-bottom: 32px; }
+.pathy-screen__columns--teacher { grid-template-columns: minmax(0, 1.65fr) minmax(260px, .8fr); }
+.pathy-teacher-list { border-top: 1px solid var(--pathy-border); }
+.pathy-teacher-list li { border-bottom: 1px solid var(--pathy-border); }
+.pathy-teacher-list__item {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) minmax(95px, auto) 18px;
+  align-items: center;
+  gap: 13px;
+  padding: 15px 8px;
+  color: var(--pathy-text-primary);
+  text-decoration: none;
+  border-radius: 6px;
+}
+a.pathy-teacher-list__item:hover { background: var(--pathy-accent-cool-soft); }
+.pathy-teacher-list__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px; height: 42px;
+  border-radius: 8px;
+  background: var(--pathy-color-stone);
+  color: var(--pathy-color-ink);
+  font-size: 15px;
+  font-weight: 500;
+}
+.pathy-teacher-list__identity { min-width: 0; }
+.pathy-teacher-list__identity strong { display: block; font-size: 15px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
+.pathy-teacher-list__identity small { display: block; margin-top: 4px; font-size: 12px; color: var(--pathy-text-secondary); line-height: 1.5; }
+.pathy-teacher-list__status { font-size: 12px; line-height: 1.4; color: var(--pathy-color-blue-deep); max-width: 118px; }
+.pathy-teacher-list__arrow { color: var(--pathy-color-blue-deep); }
+.pathy-side-panel--teacher { background: var(--pathy-color-stone-light); }
+.pathy-teacher-shortcuts { display: flex; flex-direction: column; }
+.pathy-teacher-shortcuts a {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 46px;
+  border-bottom: 1px solid var(--pathy-border);
+  color: var(--pathy-text-primary);
+  font-size: 14px;
+  text-decoration: none;
+}
+.pathy-teacher-shortcuts a > svg:first-child { color: var(--pathy-color-blue-deep); }
+.pathy-teacher-shortcuts a > svg:last-child { margin-left: auto; color: var(--pathy-color-blue-deep); }
+.pathy-teacher-shortcuts a:hover { color: var(--pathy-color-blue-deep); }
+
+@media (max-width: 1090px) {
+  .pathy-screen__columns, .pathy-screen__columns--teacher {
+    grid-template-columns: minmax(0, 1fr) minmax(245px, .85fr);
+    gap: 20px;
+  }
+  .pathy-next-card { grid-template-columns: 78px minmax(0,1fr); gap: 14px; padding: 20px; }
+}
+@media (max-width: 800px) {
+  .pathy-screen__columns, .pathy-screen__columns--teacher { grid-template-columns: 1fr; }
+  .pathy-screen__secondary { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; }
+  .pathy-screen__secondary > * { min-width: 0; margin-bottom: 0; }
+  .pathy-side-link { align-self: start; }
+  .pathy-hero__content { width: min(68%, 600px); }
+  .pathy-hero__art { width: 60%; opacity: .75; }
+}
+@media (max-width: 600px) {
+  .pathy-screen__eyebrow { font-size: 12px; }
+  .pathy-hero { padding: 28px 22px; min-height: 0; }
+  .pathy-hero__content { width: 100%; }
+  .pathy-hero__art { top: -13%; right: -42%; width: 105%; opacity: .26; }
+  .pathy-hero::after, .pathy-hero--path::after, .pathy-hero--teacher::after {
+    background: linear-gradient(90deg, var(--pathy-surface) 0%, color-mix(in srgb, var(--pathy-surface) 88%, transparent) 62%, transparent 100%);
+  }
+  .pathy-hero--teacher::after { background: linear-gradient(90deg, var(--pathy-color-stone-light) 0%, color-mix(in srgb, var(--pathy-color-stone-light) 91%, transparent) 70%, transparent); }
+  .pathy-hero__title { font-size: clamp(30px, 8vw, 40px); max-width: 17ch; }
+  .pathy-hero__actions { flex-direction: column; align-items: stretch; }
+  .pathy-hero__actions .pf-btn { width: 100%; }
+  .pathy-screen__summary { margin-bottom: 28px; grid-template-columns: 1fr; }
+  .pathy-summary-item { padding: 14px 0; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 10px; }
+  .pathy-summary-item + .pathy-summary-item { border-left: 0; border-top: 1px solid var(--pathy-border); }
+  .pathy-summary-item__value { font-size: 17px; text-align: right; }
+  .pathy-screen__secondary { display: block; }
+  .pathy-screen__secondary > * { margin-bottom: 26px; }
+  .pathy-next-card { grid-template-columns: 1fr; gap: 15px; }
+  .pathy-next-card__date { flex-direction: row; width: fit-content; min-height: auto; padding: 8px 13px; gap: 7px; }
+  .pathy-next-card > .pf-btn { grid-column: 1; justify-self: start; }
+  .pathy-route-actions { padding: 20px; }
+  .pathy-route-actions__buttons { width: 100%; }
+  .pathy-route-actions__buttons .pf-btn { flex: 1 1 auto; }
+  .pathy-route-item { grid-template-columns: 35px minmax(0,1fr); gap: 12px; }
+  .pathy-route-item__marker > span { width: 35px; height: 35px; }
+  .pathy-route-list::before { left: 17px; }
+  .pathy-route-item__date { grid-column: 2; margin: 0 0 0 10px; }
+  .pathy-route-item__body { padding: 14px 12px; }
+  .pathy-teacher-list__item { grid-template-columns: 38px minmax(0,1fr) 17px; gap: 10px; }
+  .pathy-teacher-list__avatar { width: 38px; height: 38px; }
+  .pathy-teacher-list__status { grid-column: 2; grid-row: 2; max-width: none; }
+  .pathy-teacher-list__arrow { grid-column: 3; grid-row: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pathy-hero__art { transition: none !important; }
+}
+@media (prefers-contrast: more) {
+  .pathy-hero__art, .pathy-side-panel::after { opacity: .08; }
+  .pathy-route-item__body, .pathy-next-card, .pathy-side-panel { border-color: var(--pathy-color-control-border); }
+}
