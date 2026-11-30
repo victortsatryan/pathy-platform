@@ -28,8 +28,11 @@ export const Route = createFileRoute("/_authenticated/student/report")({
 
 function ReportPage() {
   const results = useQueries({ queries: Object.values(qos) });
+  if (results.some((r) => r.isError)) {
+    return <div role="alert" className="pathy-student-error">Не удалось собрать отчёт. Попробуйте обновить страницу.</div>;
+  }
   if (results.some((r) => r.isLoading)) {
-    return <div className="pf-block text-[14px] text-[color:var(--pf-muted)]">Загружаем отчёт…</div>;
+    return <div role="status" className="pathy-student-muted">Загружаем отчёт…</div>;
   }
   const [overviewQ, subjectsQ, weakQ, mistakesQ, forecastQ, recsQ] = results;
   const overview = overviewQ.data as any;
@@ -53,8 +56,8 @@ function ReportPage() {
     .slice(0, 5);
 
   return (
-    <>
-      <PageHeader title="Отчёт о прогрессе" lead="Текущая картина обучения и ключевые рекомендации." />
+    <article className="pathy-student-content">
+      <PageHeader title="Отчёт о прогрессе" lead="Сведения о занятиях, освоении тем и рекомендации на основе доступных результатов." />
 
       <section className="pf-block mb-8">
         <p className="pf-eyebrow mb-3">Цель</p>
@@ -62,7 +65,7 @@ function ReportPage() {
         <div className="text-[13px] text-[color:var(--pf-muted)] mt-1">
           Целевой балл: {overview.profile.target_score ?? "—"} · Класс: {overview.profile.grade ?? "—"}
         </div>
-        {forecast && (
+        {forecast && overview.total_topics > 0 && (
           <div className="mt-4 text-[14px]">
             Текущий средний уровень: <b>{forecast.current_score}%</b> · до цели: <b>{Math.max(0, forecast.gap)}%</b> ·
             Вероятность: <b>{forecast.likelihood === "high" ? "высокая" : forecast.likelihood === "medium" ? "средняя" : "низкая"}</b>
@@ -70,24 +73,24 @@ function ReportPage() {
         )}
       </section>
 
-      <section className="grid sm:grid-cols-3 gap-px bg-[color:var(--pf-line-strong)] border border-[color:var(--pf-line-strong)] rounded mb-8">
+      <section className="pathy-student-meta-grid mb-8">
         <div className="bg-[color:var(--pf-paper)] p-5">
           <div className="pf-eyebrow mb-2">Освоено</div>
-          <div className="pf-h2" style={{ fontFamily: "var(--font-mono)" }}>{overview.mastered_topics}</div>
+          <div className="pf-h2">{overview.total_topics > 0 ? overview.mastered_topics : "Нет данных"}</div>
         </div>
         <div className="bg-[color:var(--pf-paper)] p-5">
           <div className="pf-eyebrow mb-2">В работе</div>
-          <div className="pf-h2" style={{ fontFamily: "var(--font-mono)" }}>{overview.learning_topics}</div>
+          <div className="pf-h2">{overview.total_topics > 0 ? overview.learning_topics : "Нет данных"}</div>
         </div>
         <div className="bg-[color:var(--pf-paper)] p-5">
           <div className="pf-eyebrow mb-2">Слабые</div>
-          <div className="pf-h2" style={{ fontFamily: "var(--font-mono)" }}>{overview.weak_topics}</div>
+          <div className="pf-h2">{overview.total_topics > 0 ? overview.weak_topics : "Нет данных"}</div>
         </div>
       </section>
 
       <section className="grid lg:grid-cols-2 gap-8 mb-8">
         <div>
-          <p className="pf-eyebrow mb-3">Сильные стороны</p>
+          <p className="pf-eyebrow mb-3">Темы в работе</p>
           <div className="pf-block">
             {strong.length === 0 && <div className="text-[13px] text-[color:var(--pf-muted)]">Пока недостаточно данных.</div>}
             {strong.map((t, i) => (
@@ -143,6 +146,6 @@ function ReportPage() {
         <Link to="/student/analytics" className="pf-btn">Полная аналитика</Link>
         <Link to="/student/path" className="pf-btn pf-btn--ghost">Учебный маршрут</Link>
       </div>
-    </>
+    </article>
   );
 }
