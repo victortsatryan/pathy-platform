@@ -1,289 +1,152 @@
-import { useEffect, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
-
+import { useEffect, useState, type FormEvent } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowLeft, ArrowRight, Mail } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { PathyLogo } from "@/components/oge/logo";
+import { landingLanguage, landingIntent, type LandingLanguage, type LandingIntent } from "@/lib/landing-intent";
 
-type AuthSearch = { redirect?: string };
-
+type AuthSearch = { redirect?: string; lang: LandingLanguage; intent: LandingIntent };
 export const Route = createFileRoute("/auth/")({
-  validateSearch: (search: Record<string, unknown>): AuthSearch => ({
-    redirect: typeof search.redirect === "string" ? search.redirect : undefined,
+  validateSearch: (s: Record<string, unknown>): AuthSearch => ({
+    redirect: typeof s.redirect === "string" ? s.redirect : undefined,
+    lang: landingLanguage(s.lang),
+    intent: landingIntent(s.intent),
   }),
   component: AuthPage,
 });
 
-const RESEND_COOLDOWN_SEC = 60;
+const words = {
+  ru: {
+    back:"На главную", heading:"Вход и регистрация",
+    note:"Для входа используем одноразовую ссылку из письма. Пароли и Google пока не подключены.",
+    label:"Электронная почта",submit:"Получить ссылку",sending:"Отправляем…",
+    sent:"Проверьте почту",sentInfo:"Ссылка отправлена на",sentEnd:"Откройте письмо и перейдите по ссылке.",
+    spam:"Если письма нет, проверьте папку «Спам».",resend:"Отправить ещё раз",other:"Другой адрес",
+    again:"Повтор через",invalid:"Введите корректный email.",
+    rate:"Слишком много попыток. Попробуйте позже.",fail:"Не удалось отправить письмо. Повторите попытку.",
+    step:"Одноразовая ссылка на почту",
+    roles:{student:"Ученик",teacher:"Преподаватель",admin:"Администратор"},
+    hint:"Направление будет предложено после входа. Права администратора предоставляются отдельно.",
+  },
+  en: {
+    back:"Back to home",heading:"Sign in or register",
+    note:"We currently use a one-time email link. Passwords and Google sign-in are not yet available.",
+    label:"Email address",submit:"Send sign-in link",sending:"Sending…",
+    sent:"Check your inbox",sentInfo:"We sent a link to",sentEnd:"Open the message and follow the link.",
+    spam:"Check your spam folder if you don't see the email.",resend:"Send another link",other:"Use another address",
+    again:"Try again in",invalid:"Enter a valid email address.",
+    rate:"Too many attempts. Please try later.",fail:"Couldn't send the email. Please try again.",
+    step:"One-time email link",
+    roles:{student:"Student",teacher:"Teacher",admin:"Administrator"},
+    hint:"Your choice is suggested after sign-in. Administrator rights are assigned separately.",
+  },
+} as const;
+const COOLDOWN = 60;
 
 function AuthPage() {
-  const { redirect: redirectTo } = Route.useSearch();
-  const [email, setEmail] = useState("");
-  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
-  const [error, setError] = useState<string | null>(null);
-  const [cooldown, setCooldown] = useState(0);
+  const {redirect: redirectTo,lang,intent}=Route.useSearch();
+  const c=words[lang];
+  const [email,setEmail]=useState("");
+  const [status,setStatus]=useState<"idle"|"sending"|"sent"|"error">("idle");
+  const [error,setError]=useState<string|null>(null);
+  const [cooldown,setCooldown]=useState(0);
 
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const t = setTimeout(() => setCooldown((s) => s - 1), 1000);
-    return () => clearTimeout(t);
-  }, [cooldown]);
+  useEffect(()=>{
+    const prev=document.documentElement.lang;
+    document.documentElement.lang=lang;
+    return ()=>{document.documentElement.lang=prev;};
+  },[lang]);
+  useEffect(()=>{
+    if(cooldown<=0)return;
+    const t=setTimeout(()=>setCooldown(s=>s-1),1000);
+    return ()=>clearTimeout(t);
+  },[cooldown]);
 
-  const callbackUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/auth/callback${
-          redirectTo ? `?redirect=${encodeURIComponent(redirectTo)}` : ""
-        }`
-      : undefined;
+  const callbackUrl=typeof window==="undefined"?undefined:(()=>{
+    const url=new URL("/auth/callback",window.location.origin);
+    url.searchParams.set("lang",lang);
+    url.searchParams.set("intent",intent);
+    if(redirectTo)url.searchParams.set("redirect",redirectTo);
+    return url.toString();
+  })();
 
-  function validateEmail(value: string) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-  }
-
-  async function sendLink(targetEmail: string) {
-    setError(null);
-    setStatus("sending");
-    const { error: signInError } = await supabase.auth.signInWithOtp({
-      email: targetEmail,
-      options: { emailRedirectTo: callbackUrl },
+  async function sendLink(value:string) {
+    setStatus("sending");setError(null);
+    const {error:authError}=await supabase.auth.signInWithOtp({
+      email:value,
+      options:{emailRedirectTo:callbackUrl},
     });
-    if (signInError) {
+    if(authError){
       setStatus("error");
-      const msg = signInError.message?.toLowerCase() ?? "";
-      if (msg.includes("rate") || msg.includes("limit")) {
-        setError("Слишком часто. Подождите минуту и попробуйте снова.");
-      } else if (msg.includes("invalid") && msg.includes("email")) {
-        setError("Проверьте адрес — похоже, он введён с ошибкой.");
-      } else {
-        setError("Не удалось отправить письмо. Попробуйте ещё раз через минуту.");
-      }
+      const msg=authError.message?.toLowerCase()??"";
+      setError(msg.includes("rate")||msg.includes("limit")?c.rate:c.fail);
       return;
     }
     setStatus("sent");
-    setCooldown(RESEND_COOLDOWN_SEC);
+    setCooldown(COOLDOWN);
   }
-
-  async function handleEmail(event: React.FormEvent) {
-    event.preventDefault();
-    const trimmed = email.trim();
-    if (!trimmed) return;
-    if (!validateEmail(trimmed)) {
-      setStatus("error");
-      setError("Введите корректный email.");
-      return;
+  async function submit(e:FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const value=email.trim();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)){
+      setStatus("error");setError(c.invalid);return;
     }
-    await sendLink(trimmed);
-  }
-
-  async function handleResend() {
-    if (cooldown > 0 || !email.trim()) return;
-    await sendLink(email.trim());
+    await sendLink(value);
   }
 
   return (
-    <main
-      className="min-h-screen w-full flex items-center justify-center p-6 sm:p-12 relative"
-      style={{ background: "var(--pf-paper)", color: "var(--pf-ink)" }}
-    >
-      {/* тонкая рамка-каре по краям экрана */}
-      <div
-        aria-hidden
-        className="fixed inset-0 pointer-events-none m-8 opacity-30"
-        style={{ border: "1px solid var(--pf-line-strong)" }}
-      />
-
-      <div
-        className="w-full max-w-[440px] flex flex-col relative"
-        style={{
-          background: "var(--pf-paper)",
-          border: "1px solid var(--pf-line-strong)",
-        }}
-      >
-        {/* Header / Eyebrow */}
-        <div
-          className="p-6 flex justify-between items-baseline"
-          style={{ borderBottom: "1px solid var(--pf-line-strong)" }}
-        >
-          <span className="inline-flex items-center gap-3" style={{ color: "var(--pf-muted)" }}>
-            <PathyLogo size="sm" />
-            <span
-              className="uppercase text-[10px]"
-              style={{ fontFamily: "'IBM Plex Mono', monospace", letterSpacing: "0.2em" }}
-            >
-              / auth
-            </span>
-          </span>
-          <div
-            className="w-2 h-2"
-            style={{ background: "var(--pf-mustard)" }}
-            aria-hidden
-          />
-        </div>
-
-        {/* Main Content */}
-        <div className="p-8 sm:p-12 space-y-10">
-          {status === "sent" ? (
-            <div className="space-y-8">
-              <div className="space-y-4">
-                <h1
-                  className="text-4xl font-medium tracking-tight"
-                  style={{ color: "var(--pf-ink)" }}
-                >
-                  Проверьте почту
-                </h1>
-                <p
-                  className="leading-relaxed max-w-[320px]"
-                  style={{ color: "var(--pf-muted)" }}
-                >
-                  Ссылка отправлена на <b style={{ color: "var(--pf-ink)" }}>{email}</b>.
-                  Откройте письмо и перейдите по ней, чтобы войти.
-                </p>
-                <p className="text-xs" style={{ color: "var(--pf-muted)" }}>
-                  Не забудьте проверить папку «Спам».
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between text-sm">
-                <button
-                  type="button"
-                  className="underline disabled:opacity-40 disabled:no-underline"
-                  disabled={cooldown > 0}
-                  onClick={handleResend}
-                  style={{ color: "var(--pf-ink)" }}
-                >
-                  {cooldown > 0 ? `Отправить ещё раз через ${cooldown}с` : "Отправить ещё раз"}
-                </button>
-                <button
-                  type="button"
-                  className="underline"
-                  style={{ color: "var(--pf-muted)" }}
-                  onClick={() => {
-                    setStatus("idle");
-                    setError(null);
-                  }}
-                >
-                  Другой email
-                </button>
-              </div>
-
-              {error ? (
-                <p className="text-sm" style={{ color: "var(--pf-cinnabar)" }} role="alert">
-                  {error}
-                </p>
-              ) : null}
-            </div>
-          ) : (
+    <main lang={lang} className="pathy-signin">
+      <header className="pathy-signin__header">
+        <Link to="/" search={{lang,role:intent}} aria-label="Pathy home"><PathyLogo size="md"/></Link>
+        <Link to="/" search={{lang,role:intent}} className="pathy-signin__back"><ArrowLeft size={16} aria-hidden="true"/>{c.back}</Link>
+      </header>
+      <div className="pathy-signin__layout">
+        <aside className="pathy-signin__aside">
+          <div>
+            <p className="pathy-public__eyebrow">PATHY / {lang.toUpperCase()}</p>
+            <h2>{c.step}</h2>
+            <p>{c.hint}</p>
+          </div>
+          <div className="pathy-signin__role"><span>{c.roles[intent]}</span><Mail size={19} aria-hidden="true"/></div>
+        </aside>
+        <section className="pathy-signin__panel" aria-labelledby="pathy-auth-title">
+          {status==="sent"?(
             <>
-              <div className="space-y-4">
-                <h1
-                  className="text-5xl font-medium tracking-tight"
-                  style={{ color: "var(--pf-ink)" }}
-                >
-                  Войти
-                </h1>
-                <p
-                  className="leading-relaxed max-w-[280px]"
-                  style={{ color: "var(--pf-muted)" }}
-                >
-                  Введите почту, чтобы получить одноразовую ссылку для входа.
-                </p>
-              </div>
-
-              <form onSubmit={handleEmail} className="space-y-8">
-                <div className="space-y-2">
-                  <label
-                    htmlFor="email"
-                    className="block text-[11px] uppercase"
-                    style={{
-                      fontFamily: "'IBM Plex Mono', monospace",
-                      letterSpacing: "0.12em",
-                      color: "var(--pf-muted)",
-                    }}
-                  >
-                    Электронная почта
-                  </label>
-                  <input
-                    id="email"
-                    type="email"
-                    autoComplete="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@example.com"
-                    className="w-full bg-transparent py-3 focus:outline-none transition-colors text-base"
-                    style={{
-                      borderBottom: "1px solid var(--pf-line-strong)",
-                      color: "var(--pf-ink)",
-                    }}
-                    onFocus={(e) =>
-                      (e.currentTarget.style.borderBottomColor = "var(--pf-mustard)")
-                    }
-                    onBlur={(e) =>
-                      (e.currentTarget.style.borderBottomColor = "var(--pf-line-strong)")
-                    }
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={status === "sending"}
-                  className="w-full font-medium py-4 px-6 transition-colors duration-200 flex items-center justify-center gap-3 disabled:opacity-60"
-                  style={{
-                    background: "var(--pf-mustard)",
-                    color: "var(--pf-ink)",
-                  }}
-                >
-                  <span>
-                    {status === "sending" ? "Отправляем…" : "Получить ссылку"}
-                  </span>
-                  {status !== "sending" ? (
-                    <svg
-                      width="18"
-                      height="12"
-                      viewBox="0 0 18 12"
-                      fill="none"
-                      aria-hidden
-                    >
-                      <path
-                        d="M12 1L17 6M17 6L12 11M17 6H1"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  ) : null}
+              <div className="pathy-signin__icon"><Mail size={26} aria-hidden="true"/></div>
+              <h1 id="pathy-auth-title">{c.sent}</h1>
+              <p>{c.sentInfo} <strong>{email}</strong>. {c.sentEnd}</p>
+              <p className="pathy-signin__hint">{c.spam}</p>
+              <div className="pathy-signin__actions">
+                <button type="button" disabled={cooldown>0} onClick={()=>{if(cooldown===0)void sendLink(email.trim());}}>
+                  {cooldown>0?c.again+" "+cooldown+"s":c.resend}
                 </button>
-
-                {error ? (
-                  <p
-                    className="text-sm"
-                    style={{ color: "var(--pf-cinnabar)" }}
-                    role="alert"
-                  >
-                    {error}
-                  </p>
-                ) : null}
+                <button type="button" onClick={()=>{setStatus("idle");setError(null);}}>{c.other}</button>
+              </div>
+              {error&&<p role="alert" className="pathy-signin__error">{error}</p>}
+            </>
+          ):(
+            <>
+              <p className="pathy-public__eyebrow">PATHY / ACCESS</p>
+              <h1 id="pathy-auth-title">{c.heading}</h1>
+              <p>{c.note}</p>
+              <form onSubmit={submit} className="pathy-signin__form">
+                <label htmlFor="email">{c.label}</label>
+                <input id="email" type="email" autoComplete="email" required value={email}
+                  onChange={e=>setEmail(e.target.value)} placeholder="name@example.com"
+                  aria-invalid={Boolean(error)} aria-describedby={error?"email-error":undefined} />
+                {error&&<p id="email-error" role="alert" className="pathy-signin__error">{error}</p>}
+                <button type="submit" disabled={status==="sending"}>
+                  {status==="sending"?c.sending:c.submit}<ArrowRight size={17} aria-hidden="true"/>
+                </button>
               </form>
             </>
           )}
-        </div>
-
-        {/* Footer / Legal */}
-        <div
-          className="mt-auto p-6"
-          style={{ borderTop: "1px solid var(--pf-line-strong)" }}
-        >
-          <p
-            className="text-[11px] leading-relaxed"
-            style={{
-              fontFamily: "'IBM Plex Mono', monospace",
-              color: "var(--pf-muted)",
-            }}
-          >
-            * Мы пока не используем пароли.{"\u00a0"}<br />
-            Войти в PATHY вы можете по одноразовой ссылке из письма.
-          </p>
-        </div>
+          <div className="pathy-signin__languages" aria-label="Language">
+            <Link to="/auth" search={{lang:"ru",intent,redirect:redirectTo}} aria-current={lang==="ru"?"page":undefined}>RU</Link>
+            <span aria-hidden="true">/</span>
+            <Link to="/auth" search={{lang:"en",intent,redirect:redirectTo}} aria-current={lang==="en"?"page":undefined}>EN</Link>
+          </div>
+        </section>
       </div>
     </main>
   );

@@ -4,19 +4,22 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { getMyAccessOptional } from "@/lib/role.functions";
 import { destinationForAccess } from "@/lib/post-login-route";
+import { landingLanguage, onboardingIntent } from "@/lib/landing-intent";
 
-type CallbackSearch = { redirect?: string };
+type CallbackSearch = { redirect?: string; lang: "ru" | "en"; intent: "student" | "teacher" | null };
 
 export const Route = createFileRoute("/auth/callback")({
   ssr: false,
   validateSearch: (search: Record<string, unknown>): CallbackSearch => ({
     redirect: typeof search.redirect === "string" ? search.redirect : undefined,
+    lang: landingLanguage(search.lang),
+    intent: onboardingIntent(search.intent),
   }),
   component: AuthCallback,
 });
 
 function AuthCallback() {
-  const { redirect: redirectTo } = Route.useSearch();
+  const { redirect: redirectTo, lang, intent } = Route.useSearch();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
 
@@ -48,7 +51,7 @@ function AuthCallback() {
         if (cancelled) return;
 
         // If the callback carried an explicit safe redirect, honor it.
-        if (redirectTo && redirectTo.startsWith("/") && !redirectTo.startsWith("/auth")) {
+        if (redirectTo && redirectTo.startsWith("/") && !redirectTo.startsWith("//") && !redirectTo.startsWith("/auth")) {
           navigate({ to: redirectTo, replace: true });
           return;
         }
@@ -57,11 +60,15 @@ function AuthCallback() {
         try {
           const access = await getMyAccessOptional();
           if (!access) throw new Error("no session");
+          if (access.roles.length === 0 && intent) {
+            navigate({ to: "/onboarding", search: { intent }, replace: true });
+            return;
+          }
           const dest = destinationForAccess(access);
           navigate({ to: dest, replace: true });
         } catch {
           // If role lookup fails, default to onboarding — user is signed in.
-          navigate({ to: "/onboarding", replace: true });
+          navigate({ to: "/onboarding", search: { intent }, replace: true });
         }
       } catch (e: unknown) {
         if (cancelled) return;
@@ -74,7 +81,7 @@ function AuthCallback() {
     return () => {
       cancelled = true;
     };
-  }, [navigate, redirectTo]);
+  }, [navigate, redirectTo, intent]);
 
   return (
     <main
@@ -84,17 +91,17 @@ function AuthCallback() {
       <div className="max-w-md text-center space-y-4">
         {error ? (
           <>
-            <h1 className="pf-h2">Не удалось войти</h1>
+            <h1 className="pf-h2">{lang === "ru" ? "Не удалось войти" : "Sign-in failed"}</h1>
             <p className="text-sm text-destructive">{error}</p>
             <button
               className="text-sm underline"
               onClick={() => navigate({ to: "/auth", replace: true })}
             >
-              Вернуться ко входу
+              {lang === "ru" ? "Вернуться ко входу" : "Back to sign-in"}
             </button>
           </>
         ) : (
-          <p className="pf-lead">Проверяем вход…</p>
+          <p className="pf-lead">{lang === "ru" ? "Проверяем вход…" : "Checking your session…"}</p>
         )}
       </div>
     </main>
