@@ -12,7 +12,7 @@ import {
 export const Route = createFileRoute("/_authenticated/student/topics/$topicId")({
   component: TopicPage,
   errorComponent: ({ error }) => (
-    <div className="p-10">Ошибка: {String((error as any)?.message ?? error)}</div>
+    <div role="alert" className="pathy-student-error">Ошибка: {String((error as any)?.message ?? error)}</div>
   ),
 });
 
@@ -69,7 +69,7 @@ function TopicPage() {
 
   return (
     <main className="min-h-screen" style={{ background: "var(--pf-paper)" }}>
-      <div className="max-w-5xl mx-auto px-10 py-10">
+      <div className="max-w-5xl mx-auto px-10 py-10 pathy-student-content">
         <div className="pf-topbar">
           {topic?.subject_id ? (
             <Link
@@ -93,22 +93,27 @@ function TopicPage() {
           lead={topic?.description ?? "Материалы, упражнения и тесты по теме."}
         />
 
+        {overview.isError && <p role="alert" className="pathy-student-error">Не удалось загрузить материалы и задания темы.</p>}
+        {overview.isPending && <p role="status" className="pathy-student-muted">Загружаем содержание темы…</p>}
+
         {/* Recommended */}
         <section className="pf-block mt-8">
           <h2 className="pf-h2 flex items-center gap-2">
             <Sparkles className="h-4 w-4" /> Рекомендовано для вас
           </h2>
-          {recommended.isLoading ? (
+          {recommended.isError ? (
+            <p role="alert" className="pathy-student-error">Рекомендации сейчас недоступны.</p>
+          ) : recommended.isPending ? (
             <p className="text-sm text-[color:var(--pf-muted)] mt-2">Подбираем…</p>
           ) : (recommended.data?.materials ?? []).length === 0 ? (
             <p className="text-sm text-[color:var(--pf-muted)] mt-2">
-              Подходящие материалы пока не загружены. Текущий уровень: {recommended.data?.mastery ?? 0}%.
+              Подходящие материалы пока не найдены. {typeof recommended.data?.mastery === "number" ? "Текущий уровень: " + recommended.data.mastery + "%." : "Пока недостаточно данных для оценки уровня."}
             </p>
           ) : (
             <>
               <p className="text-xs text-[color:var(--pf-muted)] font-mono mt-2 mb-3">
-                уровень {recommended.data?.mastery}% · стратегия:{" "}
-                {recommended.data?.strategy.preferredTypes.map((t) => TYPE_LABEL[t] ?? t).join(" · ")}
+                {typeof recommended.data?.mastery === "number" ? "Уровень " + recommended.data.mastery + "% · " : ""}Подбор:{" "}
+                {recommended.data?.strategy?.preferredTypes?.map((t) => TYPE_LABEL[t] ?? t).join(" · ") || "материалы по теме"}
               </p>
               <div className="grid gap-2">
                 {recommended.data!.materials.map((m: any) => (
@@ -120,7 +125,7 @@ function TopicPage() {
         </section>
 
         {/* Materials by type */}
-        {Object.entries(grouped).map(([type, items]) => (
+        {!overview.isError && Object.entries(grouped).map(([type, items]) => (
           <section key={type} className="pf-block mt-6">
             <h2 className="pf-h2">{TYPE_LABEL[type] ?? type}</h2>
             <div className="grid gap-2 mt-3">
@@ -132,7 +137,7 @@ function TopicPage() {
         ))}
 
         {/* Tasks */}
-        {tasks.length > 0 && (
+        {!overview.isError && tasks.length > 0 && (
           <section className="pf-block mt-6">
             <h2 className="pf-h2">Задания</h2>
             <ul className="grid gap-2 mt-3">
@@ -150,7 +155,7 @@ function TopicPage() {
         )}
 
         {/* Tests */}
-        {tests.length > 0 && (
+        {!overview.isError && tests.length > 0 && (
           <section className="pf-block mt-6">
             <h2 className="pf-h2">Тесты</h2>
             <ul className="grid gap-2 mt-3">
@@ -166,7 +171,7 @@ function TopicPage() {
           </section>
         )}
 
-        {materials.length === 0 && tasks.length === 0 && tests.length === 0 && !overview.isLoading && (
+        {materials.length === 0 && tasks.length === 0 && tests.length === 0 && !overview.isPending && !overview.isError && (
           <p className="text-sm text-[color:var(--pf-muted)] mt-6">
             По теме пока нет материалов. Они появятся по мере наполнения библиотеки.
           </p>
@@ -179,7 +184,7 @@ function TopicPage() {
 function MaterialRow({ m }: { m: any }) {
   const Icon = TYPE_ICON[m.material_type] ?? FileText;
   return (
-    <div className="grid grid-cols-[20px,1fr,auto] items-start gap-3 py-2 border-b border-[color:var(--pf-divider)]">
+    <div className="pathy-student-material-row items-start gap-3 py-4 border-b border-[color:var(--pathy-border)]">
       <Icon className="h-4 w-4 mt-1 text-[color:var(--pf-muted)]" />
       <div>
         <div className="text-sm font-medium">
@@ -201,7 +206,7 @@ function MaterialRow({ m }: { m: any }) {
         </div>
       </div>
       <div className="font-mono text-[11px] text-[color:var(--pf-muted)] whitespace-nowrap">
-        ур. {m.difficulty}
+        {m.difficulty != null ? "Уровень " + m.difficulty : ""}
       </div>
     </div>
   );
