@@ -1254,54 +1254,120 @@
   }
 }
 
-/* ============================================
-   PATHFINDER — навигатор по знаниям
-   Конструктивизм / Bauhaus / De Stijl
-   ============================================ */
+/* Stone & Ochre · approved Stage 1 / 29.11.2026
+   Semantic tokens are authoritative; --pf-* remain compatibility aliases until
+   each existing screen is visually migrated. Do not conflate brand accents with status. */
+:root[data-screen-style="stone-ochre"] {
+  color-scheme: light;
+  --pathy-color-paper: #F6F2E8;
+  --pathy-color-paper-light: #FCFAF6;
+  --pathy-color-stone: #E0D9CE;
+  --pathy-color-stone-light: #EEE8DE;
+  --pathy-color-gray: #B2ADA3;
+  --pathy-color-ochre: #C2A26A;
+  --pathy-color-blue: #6F8896;
+  --pathy-color-ink: #292927;
+  --pathy-color-muted-ink: #57544E;
+  --pathy-color-brand-mark-blue: #3E5161;
+  --pathy-color-brand-mark-ochre: #B66C34;
+  --pathy-color-border: #CFC7BC;
+  --pathy-color-control-border: #8D877C; /* >=3:1 on Paper and Card */
+  --pathy-color-blue-deep: #365566;
+  --pathy-color-ochre-deep: #7C5A30;
+  --pathy-color-blue-wash: #DAE4E7;
+  --pathy-color-ochre-wash: #EFE1C8;
+  --pathy-color-error: #9B3F38;
+  --pathy-color-success: #386A56;
 
-:root[data-screen-style="pathfinder"] {
-  --radius: 6px;
-  --font-sans: "IBM Plex Sans", "Inter", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --pathy-font-sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --pathy-font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-sans: var(--pathy-font-sans);
+  --font-display: var(--pathy-font-sans);
+  --font-mono: var(--pathy-font-mono);
+  --pathy-type-body: 16px;
+  --pathy-type-small: 14px;
+  --pathy-type-caption: 12px;
+  --pathy-type-heading: clamp(28px, 2.8vw, 36px);
+  --pathy-type-subheading: 24px;
+  --pathy-leading-body: 1.5;
+  --pathy-weight-regular: 400;
+  --pathy-weight-medium: 500;
+  --pathy-weight-semibold: 600;
+  --pathy-space-1: 4px;
+  --pathy-space-2: 8px;
+  --pathy-space-3: 12px;
+  --pathy-space-4: 16px;
+  --pathy-space-6: 24px;
+  --pathy-space-8: 32px;
+  --pathy-radius-input: 8px;
+  --pathy-radius-panel: 10px;
+  --pathy-focus-width: 2px;
+  --radius: var(--pathy-radius-panel);
 
-  /* основа */
-  --pf-paper: #F7F4EE;
-  --pf-ink: #202124;
-  --pf-line: #E5E2DB;
-  --pf-line-strong: #C9C5BB;
-  --pf-muted: #6E6B63;
+  --pathy-background: var(--pathy-color-paper);
+  --pathy-surface: var(--pathy-color-paper-light);
+  --pathy-surface-alt: var(--pathy-color-stone-light);
+  --pathy-text-primary: var(--pathy-color-ink);
+  --pathy-text-secondary: var(--pathy-color-muted-ink);
+  --pathy-border: var(--pathy-color-border);
+  --pathy-focus: var(--pathy-color-blue-deep);
+  --pathy-accent-warm: var(--pathy-color-ochre);
+  --pathy-accent-cool: var(--pathy-color-blue);
+  --pathy-accent-warm-strong: var(--pathy-color-ochre-deep);
+  --pathy-accent-cool-strong: var(--pathy-color-blue-deep);
+  --pathy-accent-warm-soft: var(--pathy-color-ochre-wash);
+  --pathy-accent-cool-soft: var(--pathy-color-blue-wash);
+  --pathy-error: var(--pathy-color-error);
+  --pathy-success: var(--pathy-color-success);
 
-  /* акценты — на экране только один */
-  --pf-cinnabar: #D6452F;
-  --pf-ultramarine: #3559C7;
-  --pf-mustard: #D7A52A;
-  --pf-forest: #3D6A4A;
+  /* Shadcn / Tailwind semantic layer. */
+  --background: var(--pathy-background);
+  --foreground: var(--pathy-text-primary);
+  --card: var(--pathy-surface);
+  --card-foreground: var(--pathy-text-primary);
+  --popover: var(--pathy-surface);
+  --popover-foreground: var(--pathy-text-primary);
+  --primary: var(--pathy-color-ink);
+  --primary-foreground: var(--pathy-color-paper-light);
+  --secondary: var(--pathy-surface-alt);
+  --secondary-foreground: var(--pathy-text-primary);
+  --muted: var(--pathy-surface-alt);
+  --muted-foreground: var(--pathy-text-secondary);
+  --accent: var(--pathy-accent-cool-soft);
+  --accent-foreground: var(--pathy-text-primary);
+  --destructive: var(--pathy-error);
+  --destructive-foreground: #FFFFFF;
+  --border: var(--pathy-border);
+  --input: var(--pathy-color-control-border);
+  --ring: var(--pathy-focus);
+  --surface-strong: var(--pathy-surface);
+  --surface-soft: var(--pathy-surface-alt);
+  --surface-tint: var(--pathy-accent-cool-soft);
+  --shadow-soft: 0 12px 32px -25px rgb(41 41 39 / 22%);
+  --shadow-line: inset 0 1px 0 rgb(255 255 255 / 55%);
+  --chart-1: var(--pathy-color-blue-deep);
+  --chart-2: var(--pathy-color-ochre-deep);
+  --chart-3: var(--pathy-color-success);
+  --chart-4: var(--pathy-color-blue);
+  --chart-5: var(--pathy-color-error);
 
-  --background: var(--pf-paper);
-  --foreground: var(--pf-ink);
-  --card: var(--pf-paper);
-  --card-foreground: var(--pf-ink);
-  --popover: var(--pf-paper);
-  --popover-foreground: var(--pf-ink);
-  --primary: var(--pf-ink);
-  --primary-foreground: var(--pf-paper);
-  --secondary: var(--pf-line);
-  --secondary-foreground: var(--pf-ink);
-  --muted: var(--pf-line);
-  --muted-foreground: var(--pf-muted);
-  --accent: var(--pf-line);
-  --accent-foreground: var(--pf-ink);
-  --destructive: var(--pf-cinnabar);
-  --destructive-foreground: var(--pf-paper);
-  --border: var(--pf-line-strong);
-  --input: var(--pf-line-strong);
-  --ring: var(--pf-ink);
+  /* Existing PF visual classes retained for backward compatibility. */
+  --pf-paper: var(--pathy-color-paper);
+  --pf-ink: var(--pathy-color-ink);
+  --pf-line: var(--pathy-color-stone-light);
+  --pf-line-strong: var(--pathy-color-border);
+  --pf-muted: var(--pathy-color-muted-ink);
+  --pf-cinnabar: var(--pathy-error); /* only actual error/critical states */
+  --pf-ultramarine: var(--pathy-color-blue-deep);
+  --pf-mustard: var(--pathy-color-ochre);
+  --pf-forest: var(--pathy-success);
 }
 
-:root[data-screen-style="pathfinder"] body {
-  background: var(--pf-paper);
-  color: var(--pf-ink);
-  font-family: var(--font-sans);
+:root[data-screen-style="stone-ochre"] body {
+  background: var(--pathy-background);
+  color: var(--pathy-text-primary);
+  font-family: var(--pathy-font-sans);
+  line-height: var(--pathy-leading-body);
   font-feature-settings: "ss01", "cv11";
 }
 
@@ -1815,4 +1881,205 @@
   border: 0;
   border-top: 1px solid var(--pf-line);
   margin: 1em 0;
+}
+
+/* Stone & Ochre shared visual grammar. App behavior and route state remain unchanged. */
+:root[data-screen-style="stone-ochre"] .pf-rail {
+  background: var(--pathy-color-stone-light);
+  border-color: var(--pathy-border);
+  gap: 24px;
+}
+:root[data-screen-style="stone-ochre"] .pf-rail__logo {
+  font-family: var(--pathy-font-sans);
+  letter-spacing: normal;
+  text-transform: none;
+}
+:root[data-screen-style="stone-ochre"] .pf-rail__section {
+  font-family: var(--pathy-font-sans);
+  font-size: 12px;
+  letter-spacing: .035em;
+  text-transform: none;
+}
+:root[data-screen-style="stone-ochre"] .pf-rail__item {
+  border-radius: var(--pathy-radius-input);
+  color: var(--pathy-text-secondary);
+}
+:root[data-screen-style="stone-ochre"] .pf-rail__item:hover,
+:root[data-screen-style="stone-ochre"] .pf-rail__item:focus-visible {
+  background: var(--pathy-accent-cool-soft);
+  color: var(--pathy-color-ink);
+}
+:root[data-screen-style="stone-ochre"] .pf-rail__item.is-active {
+  background: var(--pathy-color-paper-light);
+  color: var(--pathy-color-ink);
+}
+:root[data-screen-style="stone-ochre"] .pf-rail__item.is-active::before {
+  background: var(--pathy-color-ochre-deep);
+  border-radius: 2px;
+}
+:root[data-screen-style="stone-ochre"] .pf-rail__item.is-active::after {
+  border-radius: 50%;
+  background: var(--pathy-color-ochre-deep);
+}
+:root[data-screen-style="stone-ochre"] .pf-rail__user-avatar {
+  border-radius: var(--pathy-radius-input);
+  font-family: var(--pathy-font-sans);
+}
+:root[data-screen-style="stone-ochre"] .pf-rail__user-meta span {
+  font-family: var(--pathy-font-sans);
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 12px;
+}
+:root[data-screen-style="stone-ochre"] .pf-h1 {
+  font-family: var(--pathy-font-sans);
+  font-size: var(--pathy-type-heading);
+  font-weight: 500;
+  letter-spacing: -.025em;
+  line-height: 1.14;
+}
+:root[data-screen-style="stone-ochre"] .pf-h2 {
+  font-size: 24px;
+  line-height: 1.25;
+  font-weight: 500;
+}
+:root[data-screen-style="stone-ochre"] .pf-lead { line-height: 1.55; }
+:root[data-screen-style="stone-ochre"] .pf-block {
+  background: var(--pathy-surface);
+  border-color: var(--pathy-border);
+  border-radius: var(--pathy-radius-panel);
+}
+:root[data-screen-style="stone-ochre"] .pf-sheet {
+  background: var(--pathy-surface);
+  border-color: var(--pathy-border);
+  border-radius: var(--pathy-radius-panel);
+}
+:root[data-screen-style="stone-ochre"] .pf-role-grid {
+  border-radius: var(--pathy-radius-panel);
+}
+:root[data-screen-style="stone-ochre"] .pf-role-tile {
+  background: var(--pathy-surface);
+}
+:root[data-screen-style="stone-ochre"] .pf-btn {
+  border-radius: var(--pathy-radius-input);
+  min-height: 40px;
+}
+:root[data-screen-style="stone-ochre"] .pf-btn:hover {
+  background: var(--pathy-color-blue-deep);
+  border-color: var(--pathy-color-blue-deep);
+}
+:root[data-screen-style="stone-ochre"] .pf-btn--ghost:hover {
+  background: var(--pathy-accent-cool-soft);
+  border-color: var(--pathy-color-blue-deep);
+}
+:root[data-screen-style="stone-ochre"] .pf-btn--accent:hover {
+  background: var(--pathy-color-ochre-deep);
+  color: var(--pathy-color-paper-light);
+  border-color: var(--pathy-color-ochre-deep);
+}
+:root[data-screen-style="stone-ochre"] .pf-btn--cinnabar:hover {
+  background: var(--pathy-error);
+  border-color: var(--pathy-error);
+}
+:root[data-screen-style="stone-ochre"] .pf-ai-block {
+  border-color: var(--pathy-border);
+  background: var(--pathy-surface);
+  border-radius: var(--pathy-radius-panel);
+  font-family: var(--pathy-font-sans);
+}
+:root[data-screen-style="stone-ochre"] .pf-ai-block::before { content: none; }
+:root[data-screen-style="stone-ochre"] .pf-chip,
+:root[data-screen-style="stone-ochre"] .pf-student-row__avatar {
+  border-radius: var(--pathy-radius-input);
+}
+:root[data-screen-style="stone-ochre"] .pf-library__item {
+  background: var(--pathy-surface);
+}
+:root[data-screen-style="stone-ochre"] .pf-section-eyebrow__label,
+:root[data-screen-style="stone-ochre"] .pf-tabs__item,
+:root[data-screen-style="stone-ochre"] .pf-metric__label,
+:root[data-screen-style="stone-ochre"] .pf-crumb {
+  font-family: var(--pathy-font-sans);
+  letter-spacing: .035em;
+  text-transform: none;
+  font-size: 12px;
+}
+:root[data-screen-style="stone-ochre"] .pf-tabs__item { font-size: 14px; }
+:root[data-screen-style="stone-ochre"] .pf-tabs__item.is-active::after {
+  background: var(--pathy-color-blue-deep);
+}
+:root[data-screen-style="stone-ochre"] .pf-section-eyebrow__mark--cinnabar,
+:root[data-screen-style="stone-ochre"] .pf-section-eyebrow__mark--ultra { background: var(--pathy-color-blue-deep); }
+:root[data-screen-style="stone-ochre"] .pf-metric__value--accent { color: var(--pathy-color-blue-deep); }
+:root[data-screen-style="stone-ochre"] .pf-input-line:focus { border-bottom-color: var(--pathy-focus); }
+:root[data-screen-style="stone-ochre"] .pf-prose a { color: var(--pathy-color-blue-deep); }
+:root[data-screen-style="stone-ochre"] .pf-prose h1,
+:root[data-screen-style="stone-ochre"] .pf-prose h2,
+:root[data-screen-style="stone-ochre"] .pf-prose h3 {
+  font-family: var(--pathy-font-sans);
+  text-transform: none;
+  letter-spacing: 0;
+}
+/* Visible keyboard focus, even on legacy bespoke controls. */
+:root[data-screen-style="stone-ochre"] :is(
+  a, button, input, textarea, select, [role="button"], [role="tab"], [role="menuitem"]
+):focus-visible {
+  outline: var(--pathy-focus-width) solid var(--pathy-focus);
+  outline-offset: 3px;
+}
+:root[data-screen-style="stone-ochre"] :is(button, input, textarea, select):disabled {
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-screen-style="stone-ochre"] *,
+  :root[data-screen-style="stone-ochre"] *::before,
+  :root[data-screen-style="stone-ochre"] *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (max-width: 900px) {
+  :root[data-screen-style="stone-ochre"] .pf-rail {
+    background: var(--pathy-color-stone-light);
+  }
+}
+
+/* Opt-in brand compositions: for spacious hero / route-introduction panels only.
+   Use semantic UI layers for text. These are abstract decorations, not route data. */
+.pathy-brand-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--pathy-surface);
+  border: 1px solid var(--pathy-border);
+  border-radius: var(--pathy-radius-panel);
+}
+.pathy-brand-panel::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 0 0 0 auto;
+  width: min(54%, 420px);
+  background: url("/brand/pathy-ui-corner.svg") center / cover no-repeat;
+  opacity: .72;
+}
+.pathy-brand-arc-field {
+  background-color: var(--pathy-background);
+  background-image: url("/brand/pathy-arc-field.svg");
+  background-size: cover;
+  background-position: center;
+}
+.pathy-brand-panel > :is(h1,h2,h3,p,nav,button,a) {
+  position: relative;
+}
+@media (max-width: 640px) {
+  .pathy-brand-panel::before {
+    width: 46%;
+    opacity: .38;
+  }
+}
+@media (prefers-contrast: more) {
+  .pathy-brand-panel::before { opacity: .15; }
 }

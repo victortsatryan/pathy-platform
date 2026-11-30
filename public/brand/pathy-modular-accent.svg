@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 390" role="img" aria-label="Stone &amp; Ochre — calm modular layered composition">
+<title>Stone &amp; Ochre — calm modular layered composition</title>
+<defs><clipPath id="mclip"><rect width="600" height="390"/></clipPath><linearGradient id="mstone" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#E0D9CE" stop-opacity=".52"/><stop offset="1" stop-color="#B2ADA3" stop-opacity=".45"/></linearGradient></defs>
+<g clip-path="url(#mclip)">
+<circle cx="165" cy="-61" r="232" fill="url(#mstone)"/>
+<rect x="183" y="-10" width="84" height="415" fill="#E0D9CE" opacity=".29"/>
+<circle cx="442" cy="404" r="276" fill="#C2A26A" opacity=".79"/>
+<path d="M398 395 A234 234 0 0 1 632 161 L632 395Z" fill="#6F8896" opacity=".86"/>
+<path d="M-38 349 C85 156 271 98 484 72 C548 66 590 66 626 71" stroke="#292927" opacity=".65" stroke-width="2" fill="none"/>
+<circle cx="372" cy="84" r="7.5" fill="#292927"/>
+</g></svg>

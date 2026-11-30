@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="Stone &amp; Ochre — layered arc landscape, decorative">
+<title>Stone &amp; Ochre — layered arc landscape, decorative</title>
+<defs>
+<clipPath id="canvas"><rect x="0" y="0" width="1600" height="900"/></clipPath>
+<linearGradient id="st" x1="0" y1="0" x2=".83" y2="1"><stop stop-color="#E0D9CE" stop-opacity=".54"/><stop offset="1" stop-color="#B2ADA3" stop-opacity=".82"/></linearGradient>
+<linearGradient id="gold" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#C2A26A" stop-opacity=".55"/><stop offset=".66" stop-color="#C2A26A" stop-opacity=".93"/><stop offset="1" stop-color="#B08B56" stop-opacity=".84"/></linearGradient>
+<linearGradient id="smoke" x1="0" x2="1" y1="1" y2="0"><stop stop-color="#6F8896" stop-opacity=".9"/><stop offset="1" stop-color="#8BA3AD" stop-opacity=".81"/></linearGradient>
+</defs>
+<g clip-path="url(#canvas)">
+<circle cx="400" cy="-260" r="560" fill="url(#st)" opacity=".64"/>
+<rect x="745" y="-10" width="190" height="710" fill="#E0D9CE" opacity=".36"/>
+<path d="M1085 -40 H1510 V905 H1085Z" fill="#E0D9CE" opacity=".30"/>
+<circle cx="1598" cy="768" r="684" fill="url(#gold)"/>
+<circle cx="1632" cy="746" r="502" fill="url(#smoke)"/>
+<path d="M-210 900 C-100 520 190 392 545 402 C657 406 762 483 844 642 C905 766 955 840 1100 900Z" fill="#E0D9CE" opacity=".43"/>
+<path d="M-60 898 C145 769 324 780 532 900Z" fill="#B2ADA3" opacity=".20"/>
+<path d="M470 900 C605 700 815 615 1080 665 L1218 900Z" fill="#F6F2E8" opacity=".43"/>
+<path d="M200 927 C344 613 566 454 778 285 C948 149 1223 62 1616 15" fill="none" stroke="#292927" stroke-width="2.3" opacity=".72"/>
+<circle cx="817" cy="260" r="9" fill="#292927"/>
+<circle cx="1237" cy="66" r="10" fill="#C2A26A" stroke="#F6F2E8" stroke-width="4"/>
+<path d="M-90 806 H220" stroke="#292927" stroke-opacity=".16" stroke-width="1"/>
+<path d="M-90 836 H220" stroke="#292927" stroke-opacity=".13" stroke-width="1"/>
+</g></svg>
