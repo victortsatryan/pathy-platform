@@ -51,7 +51,7 @@ export function RoleShell({
       <a href="#pathy-role-main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-3 focus:rounded-lg focus:bg-card focus:px-4 focus:py-3 focus:text-foreground focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-ring">Перейти к содержимому</a>
       <aside className="pf-rail">
         <Link
-          to="/"
+          to={isTeacher ? "/teacher" : "/student"}
           className="pf-rail__logo"
           style={{ textDecoration: "none" }}
         >
