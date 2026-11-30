@@ -3,15 +3,11 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ArrowRight, UserRoundPlus, UsersRound } from "lucide-react";
 
 import { SectionEyebrow } from "@/components/oge/section-eyebrow";
-import {
-  linkStudent,
-  updateLinkStatus,
-  unlinkStudent,
-} from "@/lib/teacher.functions";
-import { listQuery } from "@/lib/query/defaults";
-import { teacherRepo } from "@/lib/repositories/teacher.repository";
+import { EmptyState } from "@/components/ui/empty-state";
+import { linkStudent, listMyTeacherStudents, updateLinkStatus, unlinkStudent } from "@/lib/teacher.functions";
 
 export const Route = createFileRoute("/_authenticated/teacher/students/")({
   component: StudentsPage,
@@ -20,236 +16,231 @@ export const Route = createFileRoute("/_authenticated/teacher/students/")({
 const FILTERS = [
   { key: "all", label: "Все" },
   { key: "active", label: "Активные" },
-  { key: "attention", label: "Требуют внимания" },
+  { key: "attention", label: "Для проверки" },
 ] as const;
 type FilterKey = (typeof FILTERS)[number]["key"];
 
+const STATUS_LABEL: Record<string, string> = {
+  active: "Активна",
+  paused: "Приостановлена",
+  completed: "Завершена",
+  archived: "В архиве",
+};
+
 function StudentsPage() {
   const qc = useQueryClient();
+  const fetchStudents = useServerFn(listMyTeacherStudents);
   const linkFn = useServerFn(linkStudent);
   const statusFn = useServerFn(updateLinkStatus);
   const unlinkFn = useServerFn(unlinkStudent);
 
-  const studentsQuery = useQuery(
-    listQuery(["teacher", "students"], () => teacherRepo.students()),
-  );
-  const students = studentsQuery.data;
-
+  // One envelope contract across teacher dashboard, profile and student list.
+  const query = useQuery({
+    queryKey: ["teacher", "students", "envelope-v2"],
+    queryFn: async () => {
+      const result = await fetchStudents();
+      if (!result || !Array.isArray(result.students)) {
+        throw new Error("Unexpected teacher students response");
+      }
+      return result;
+    },
+  });
+  const students = Array.isArray(query.data?.students) ? query.data.students : [];
   const [filter, setFilter] = useState<FilterKey>("all");
   const [studentId, setStudentId] = useState("");
-  const [err, setErr] = useState<string | null>(null);
+  const [errorText, setErrorText] = useState<string | null>(null);
+
+  const refresh = () => qc.invalidateQueries({ queryKey: ["teacher", "students"] });
 
   const linkMut = useMutation({
     mutationFn: (id: string) => linkFn({ data: { student_profile_id: id } }),
     onSuccess: () => {
       setStudentId("");
-      setErr(null);
-      toast.success("Ученик добавлен");
-      qc.invalidateQueries({ queryKey: ["teacher", "students"] });
+      setErrorText(null);
+      toast.success("Связь с учеником добавлена");
+      refresh();
     },
-    onError: (e: unknown) => {
-      const msg = e instanceof Error ? e.message : "Не удалось добавить ученика.";
-      setErr(msg);
-      toast.error(msg);
+    onError: (error: unknown) => {
+      const message = error instanceof Error ? error.message : "Не удалось привязать ученика";
+      setErrorText(message);
+      toast.error(message);
     },
   });
-
   const statusMut = useMutation({
-    mutationFn: (vars: {
-      link_id: string;
-      status: "active" | "paused" | "archived";
-    }) => statusFn({ data: vars }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["teacher", "students"] }),
+    mutationFn: (params: { link_id: string; status: "active" | "paused" | "archived" }) =>
+      statusFn({ data: params }),
+    onSuccess: () => {
+      toast.success("Статус связи обновлён");
+      refresh();
+    },
+    onError: (error: unknown) =>
+      toast.error(error instanceof Error ? error.message : "Не удалось изменить статус"),
   });
-
   const unlinkMut = useMutation({
     mutationFn: (link_id: string) => unlinkFn({ data: { link_id } }),
     onSuccess: () => {
-      toast.success("Ученик удалён из кабинета");
-      qc.invalidateQueries({ queryKey: ["teacher", "students"] });
+      toast.success("Связь с учеником удалена");
+      refresh();
     },
-    onError: (e: unknown) =>
-      toast.error(e instanceof Error ? e.message : "Не удалось удалить ученика."),
+    onError: (error: unknown) =>
+      toast.error(error instanceof Error ? error.message : "Не удалось удалить связь"),
   });
 
-  const filtered = students.filter((s) => {
-    if (filter === "active") return s.status === "active";
-    if (filter === "attention") return s.needs_attention;
+  const filtered = students.filter((student) => {
+    if (filter === "active") return student.status === "active";
+    if (filter === "attention") return student.status === "active" && student.needs_attention;
     return true;
   });
 
   return (
-    <article className="pf-reader-wide pf-rise">
-      <div className="pf-section-eyebrow">
-        <span className="pf-section-eyebrow__label">
-          <b>Ученики</b> / {students.length}
-        </span>
-      </div>
-
-      <header className="mb-12">
-        <p className="pf-eyebrow mb-4">кабинет</p>
-        <h1 className="pf-h1">Мои ученики</h1>
-        <p className="pf-lead">
-          Привяжите ученика по ID его профиля — карточка появится в списке ниже.
-        </p>
+    <article className="pathy-teacher-page">
+      <header className="pathy-teacher-heading">
+        <div className="pathy-teacher-heading__text">
+          <p className="pf-eyebrow">Преподаватель / ученики</p>
+          <h1 className="pf-h1">Мои ученики</h1>
+          <p className="pf-lead">
+            Здесь собраны ученики, связанные с вашим профилем. Открывайте их результаты, занятия и заметки.
+          </p>
+        </div>
+        <div className="pathy-teacher-heading__art" aria-hidden="true" />
       </header>
 
-      {/* Привязка */}
-      <section className="mb-12">
-        <SectionEyebrow section="01" sub="Привязать ученика" mark="mustard" />
-        <div className="grid grid-cols-[1fr,auto] gap-6 items-end">
-          <div>
-            <label
-              htmlFor="sid"
-              className="block pf-eyebrow mb-2"
-            >
+      <section className="pathy-teacher-section">
+        <SectionEyebrow section="Связь с учеником" mark="mustard" />
+        <div className="pathy-teacher-link-form">
+          <div className="min-w-0">
+            <label htmlFor="teacher-student-id" className="pathy-teacher-label">
               ID профиля ученика
             </label>
             <input
-              id="sid"
-              className="pf-input-line"
+              id="teacher-student-id"
+              className="pathy-teacher-input"
               value={studentId}
-              onChange={(e) => setStudentId(e.target.value)}
-              placeholder="uuid…"
+              onChange={(event) => setStudentId(event.target.value)}
+              placeholder="Идентификатор профиля"
+              autoComplete="off"
+              aria-describedby="teacher-student-id-hint"
             />
+            <p id="teacher-student-id-hint" className="pathy-teacher-help">
+              Ученик может скопировать ID в своём профиле и передать вам.
+            </p>
           </div>
           <button
-            className="pf-btn pf-btn--accent"
-            disabled={!studentId || linkMut.isPending}
+            type="button"
+            className="pf-btn"
+            disabled={!studentId.trim() || linkMut.isPending}
             onClick={() => linkMut.mutate(studentId.trim())}
           >
-            Привязать
+            <UserRoundPlus size={17} aria-hidden />
+            {linkMut.isPending ? "Добавляем…" : "Привязать"}
           </button>
         </div>
-        {err && (
-          <p className="mt-3 text-sm" style={{ color: "var(--pf-cinnabar)" }}>
-            {err}
-          </p>
-        )}
-        <p className="mt-3 text-[12px]" style={{ color: "var(--pf-muted)" }}>
-          Ученик может найти ID в своём профиле и передать преподавателю.
-        </p>
+        {errorText && <p className="pathy-teacher-error" role="alert">{errorText}</p>}
       </section>
 
-
-      {/* Список */}
-      <section>
+      <section className="pathy-teacher-section">
         <SectionEyebrow
-          section="02"
-          sub="Список"
+          section="Список учеников"
+          sub={!query.isPending && !query.isError ? String(students.length) : undefined}
           mark="ink"
-          right={
-            <div className="flex gap-4">
-              {FILTERS.map((f) => (
-                <button
-                  key={f.key}
-                  onClick={() => setFilter(f.key)}
-                  className="font-mono text-[11px] uppercase tracking-widest"
-                  style={{
-                    color:
-                      filter === f.key ? "var(--pf-ink)" : "var(--pf-muted)",
-                  }}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
-          }
         />
+        <div className="pathy-teacher-filter" role="group" aria-label="Фильтр учеников">
+          {FILTERS.map((option) => (
+            <button
+              type="button"
+              key={option.key}
+              className="pathy-teacher-filter__button"
+              aria-pressed={filter === option.key}
+              onClick={() => setFilter(option.key)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
 
-        {studentsQuery.isError ? (
-          <p className="text-sm" style={{ color: "var(--pf-muted)" }}>
-            Не удалось загрузить список учеников. Обновите страницу.
-          </p>
-        ) : studentsQuery.isLoading ? (
-          <p className="text-sm" style={{ color: "var(--pf-muted)" }}>Загрузка…</p>
+        {query.isError || (query.isSuccess && !Array.isArray(query.data?.students)) ? (
+          <div className="pathy-teacher-error" role="alert">
+            Не удалось загрузить учеников.
+            <button type="button" className="pathy-teacher-text-button" onClick={() => query.refetch()}>
+              Повторить
+            </button>
+          </div>
+        ) : query.isPending ? (
+          <p role="status" className="pathy-teacher-hint">Загружаем список…</p>
         ) : filtered.length === 0 ? (
-          <p className="text-sm" style={{ color: "var(--pf-muted)" }}>
-            {filter === "all"
-              ? "Пока нет привязанных учеников. Введите ID профиля ученика выше, чтобы добавить первого."
-              : "Никого по этому фильтру."}
-          </p>
+          <EmptyState
+            icon={<UsersRound size={23} />}
+            title={filter === "all" ? "Пока нет связанных учеников" : "По этому фильтру учеников нет"}
+            description={filter === "all"
+              ? "Введите ID профиля ученика в форме выше. Существующие данные ученика при этом не изменятся."
+              : "Выберите другой фильтр, чтобы увидеть остальные связи."}
+          />
         ) : (
-          <div>
-            {filtered.map((s) => {
-              const studentId = s.student?.id ?? s.student_profile_id ?? null;
-              const name =
-                s.student?.display_name?.trim() ||
-                (s.student?.grade ? `Ученик · ${s.student.grade} класс` : "Ученик без имени");
-              const body = (
-                <>
-                  <span className="pf-student-row__avatar">{name[0]}</span>
-                  <div>
-                    <div className="pf-student-row__name">{name}</div>
-                    <div className="pf-student-row__sub">
-                      прогресс {s.avg_mastery}% · слабых тем {s.weak_count}
-                      {s.last_active &&
-                        ` · посл. активность ${new Date(s.last_active).toLocaleDateString()}`}
+          <ul className="pathy-teacher-students">
+            {filtered.map((student) => {
+              const profileId = student.student?.id ?? student.student_profile_id;
+              const displayName =
+                student.student?.display_name?.trim() ||
+                (student.student?.grade ? "Ученик · " + student.student.grade + " класс" : "Имя не указано");
+              const hasMeasurements = Boolean(student.last_active);
+              return (
+                <li key={student.link_id} className="pathy-teacher-students__row">
+                  <div className="pathy-teacher-students__identity">
+                    <span className="pathy-teacher-students__avatar" aria-hidden="true">
+                      {displayName.slice(0, 1).toLocaleUpperCase("ru")}
+                    </span>
+                    <div className="min-w-0">
+                      {profileId ? (
+                        <Link to="/teacher/students/$studentId" params={{ studentId: profileId }} className="pathy-teacher-students__name">
+                          {displayName} <ArrowRight size={15} aria-hidden />
+                        </Link>
+                      ) : (
+                        <span className="pathy-teacher-students__name">{displayName}</span>
+                      )}
+                      <p className="pathy-teacher-students__meta">
+                        {hasMeasurements
+                          ? "Освоение тем: " + student.avg_mastery + "% · тем для внимания: " + student.weak_count
+                          : "Недостаточно данных об освоении тем"}
+                        {student.last_active ? " · обновлено " + new Date(student.last_active).toLocaleDateString("ru") : ""}
+                      </p>
                     </div>
                   </div>
-                </>
-              );
-              return (
-              <div key={s.link_id} className="pf-student-row">
-                {studentId ? (
-                  <Link
-                    to="/teacher/students/$studentId"
-                    params={{ studentId }}
-                    className="contents"
-                  >
-                    {body}
-                  </Link>
-                ) : (
-                  body
-                )}
-                <span
-                  className="font-mono text-[11px] uppercase tracking-widest"
-                  style={{
-                    color: s.needs_attention
-                      ? "var(--pf-cinnabar)"
-                      : "var(--pf-muted)",
-                  }}
-                >
-                  {s.needs_attention ? "внимание" : s.status}
-                </span>
-                <select
-                  className="font-mono text-[11px] uppercase tracking-widest bg-transparent px-2 py-1"
-                  style={{
-                    border: "1px solid var(--pf-line-strong)",
-                    color: "var(--pf-muted)",
-                  }}
-                  value={s.status ?? "active"}
-                  onChange={(e) =>
-                    statusMut.mutate({
-                      link_id: s.link_id,
-                      status: e.target.value as "active" | "paused" | "archived",
-                    })
-                  }
-                >
-                  <option value="active">active</option>
-                  <option value="paused">paused</option>
-                  <option value="archived">archived</option>
-                </select>
-                <button
-                  type="button"
-                  className="font-mono text-[11px] uppercase tracking-widest"
-                  style={{ color: "var(--pf-cinnabar)" }}
-                  disabled={unlinkMut.isPending}
-                  onClick={() => {
-                    if (
-                      typeof window !== "undefined" &&
-                      !window.confirm(`Удалить ${name} из кабинета?`)
-                    )
-                      return;
-                    unlinkMut.mutate(s.link_id);
-                  }}
-                >
-                  удалить
-                </button>
-              </div>
+                  <div className="pathy-teacher-students__actions">
+                    {student.status === "active" && student.needs_attention && (
+                      <span className="pathy-teacher-attention">Для проверки</span>
+                    )}
+                    <label className="pathy-teacher-select-label">
+                      Статус связи
+                      <select
+                        value={student.status === "paused" || student.status === "archived" ? student.status : "active"}
+                        disabled={statusMut.isPending}
+                        onChange={(event) => statusMut.mutate({
+                          link_id: student.link_id,
+                          status: event.target.value as "active" | "paused" | "archived",
+                        })}
+                      >
+                        <option value="active">{STATUS_LABEL.active}</option>
+                        <option value="paused">{STATUS_LABEL.paused}</option>
+                        <option value="archived">{STATUS_LABEL.archived}</option>
+                      </select>
+                    </label>
+                    <button
+                      type="button"
+                      className="pathy-teacher-remove"
+                      disabled={unlinkMut.isPending}
+                      onClick={() => {
+                        if (typeof window === "undefined" || window.confirm("Удалить связь с учеником «" + displayName + "»?")) {
+                          unlinkMut.mutate(student.link_id);
+                        }
+                      }}
+                    >
+                      Удалить связь
+                    </button>
+                  </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
       </section>
     </article>
