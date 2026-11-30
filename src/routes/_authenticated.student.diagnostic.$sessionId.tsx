@@ -106,7 +106,11 @@ function DiagnosticSessionPage() {
   });
 
   if (sessionQ.isLoading) {
-    return <main className="p-10">Загрузка…</main>;
+    return <div role="status" className="pathy-student-muted">Загружаем диагностику…</div>;
+  }
+
+  if (sessionQ.isError) {
+    return <div role="alert" className="pathy-student-error">Не удалось загрузить диагностику. Попробуйте открыть её заново.</div>;
   }
 
   const session = (sessionQ.data as any)?.session;
@@ -115,7 +119,7 @@ function DiagnosticSessionPage() {
 
   return (
     <main className="min-h-screen" style={{ background: "var(--pf-paper)" }}>
-      <div className="max-w-4xl mx-auto px-10 py-10">
+      <div className="max-w-4xl mx-auto px-10 py-10 pathy-student-content pathy-student-content--reading pathy-student-diagnostic">
         <div className="pf-topbar">
           <Link to="/student/diagnostic" className="pf-crumb hover:text-[color:var(--pf-ink)]">
             <ArrowLeft className="h-3 w-3 inline mr-1" /> к диагностикам
@@ -141,7 +145,7 @@ function DiagnosticSessionPage() {
           <>
             <section className="pf-block mt-8">
               <div className="flex items-center justify-between mb-4">
-                <p className="pf-eyebrow">прогресс</p>
+                <p className="pf-eyebrow">Выполнено заданий</p>
                 <span className="font-mono text-[12px] text-[color:var(--pf-muted)]">
                   {answeredCount} / {total}
                 </span>
@@ -160,7 +164,7 @@ function DiagnosticSessionPage() {
                 const current = answers[t.id] ?? "";
                 const num = t.exam_task_number ?? idx + 1;
                 return (
-                  <div key={t.id} className="pf-block">
+                  <div key={t.id} className="pf-block pathy-student-question">
                     <p className="pf-eyebrow mb-2">
                       задание {num}
                       {t.topic?.title ? ` · ${t.topic.title}` : ""}
@@ -235,7 +239,8 @@ function CompletedView({
   resultsQ: ReturnType<typeof useQuery>;
   navigate: ReturnType<typeof useNavigate>;
 }) {
-  if (resultsQ.isLoading) return <p className="mt-8">Загрузка результатов…</p>;
+  if (resultsQ.isPending) return <p role="status" className="pathy-student-muted mt-8">Загружаем результаты…</p>;
+  if (resultsQ.isError) return <p role="alert" className="pathy-student-error mt-8">Не удалось загрузить результаты диагностики.</p>;
   const data = resultsQ.data as any;
   if (!data) return null;
   const { session, topicResults, mistakes, weak } = data;
