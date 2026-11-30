@@ -36,7 +36,7 @@ const CARDS = [
 
 function AdminHome() {
   return (
-    <section>
+    <section className="pathy-admin-index">
       <SectionEyebrow section="Разделы" sub="управление контентом" mark="mustard" />
 
       <ul
@@ -47,10 +47,10 @@ function AdminHome() {
           <li key={c.to} style={{ borderBottom: "1px solid var(--pf-line-strong)" }}>
             <Link
               to={c.to}
-              className="grid grid-cols-[80px,1fr,auto] gap-6 items-baseline py-8 hover:bg-[color:color-mix(in_oklab,var(--pf-line)_25%,transparent)] transition-colors px-2"
+              className="pathy-admin-index__row grid grid-cols-[55px,minmax(0,1fr),auto] gap-5 items-baseline py-7 hover:bg-[color:var(--pathy-accent-cool-soft)] transition-colors px-2 rounded-md"
             >
               <span
-                className="font-mono text-[13px] uppercase tracking-widest"
+                className="text-[13px] font-medium"
                 style={{ color: "var(--pf-muted)" }}
               >
                 {c.num}

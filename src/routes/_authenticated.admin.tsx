@@ -67,13 +67,13 @@ function AdminLayout() {
   }
 
   return (
-    <div className="pf-reader-wide pf-rise" style={{ paddingBlock: "40px 80px" }}>
+    <main className="pf-reader-wide pf-rise pathy-admin-workspace" data-pathy-role="admin" style={{ paddingBlock: "40px 80px" }}>
       <div className="pf-section-eyebrow">
         <span className="pf-section-eyebrow__label">
           <b>Админ-панель</b> / Pathy
         </span>
         <span className="pf-section-eyebrow__label">
-          {mode === "dev-open" ? "dev · открытый доступ" : "production · admin"}
+          {mode === "dev-open" ? "preview · открытый доступ" : "рабочий режим · admin"}
         </span>
       </div>
 
@@ -100,16 +100,17 @@ function AdminLayout() {
         )}
       </header>
 
-      {/* Навигация — mono-полоса */}
+      {/* Навигация редакции; инструменты разработчика только в preview. */}
       <nav
-        className="flex flex-wrap gap-x-8 gap-y-2 mb-6 pb-3"
+        className="pathy-admin-navigation flex flex-wrap gap-x-6 gap-y-2 mb-6 pb-3"
+        aria-label="Навигация администратора"
         style={{ borderBottom: "1px solid var(--pf-line-strong)" }}
       >
-        {NAV.map((n) => (
+        {NAV.filter((n) => n.to !== "/dev/navigation" || devOpen).map((n) => (
           <Link
             key={n.to}
             to={n.to}
-            className="font-mono text-[11px] uppercase tracking-widest hover:text-[color:var(--pf-ink)]"
+            className="text-[13px] font-medium hover:text-[color:var(--pf-ink)]"
             style={{ color: "var(--pf-muted)" }}
             activeProps={{ style: { color: "var(--pf-ink)" } }}
           >
@@ -138,6 +139,6 @@ function AdminLayout() {
       </div>
 
       <Outlet />
-    </div>
+    </main>
   );
 }

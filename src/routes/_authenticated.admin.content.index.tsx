@@ -22,10 +22,18 @@ const LABELS: Record<string, string> = {
 
 function Dashboard() {
   const fn = useServerFn(pcsDashboardCounts);
-  const { data, isLoading } = useQuery({ queryKey: ["pcs-counts"], queryFn: () => fn() });
+  const { data, isPending, isError, refetch } = useQuery({ queryKey: ["pcs-counts"], queryFn: () => fn() });
 
-  if (isLoading) return <div className="text-sm text-muted-foreground">Загрузка…</div>;
-  const counts = data?.counts ?? {};
+  if (isPending) return <div role="status" className="text-sm text-muted-foreground">Загружаем сведения о контенте…</div>;
+  if (isError || !data || !data.counts || typeof data.counts !== "object" || Array.isArray(data.counts)) {
+    return (
+      <div role="alert" className="pathy-admin-data-error">
+        Не удалось загрузить статистику редакции.
+        <button type="button" onClick={() => refetch()} className="underline underline-offset-4">Повторить</button>
+      </div>
+    );
+  }
+  const counts = data.counts;
 
   return (
     <div className="space-y-6">
@@ -41,7 +49,7 @@ function Dashboard() {
         {Object.entries(LABELS).map(([k, label]) => (
           <Card key={k}>
             <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">{label}</CardTitle></CardHeader>
-            <CardContent><div className="text-3xl font-semibold">{counts[k] ?? 0}</div></CardContent>
+            <CardContent><div className="text-3xl font-semibold">{typeof counts[k] === "number" ? counts[k] : "—"}</div></CardContent>
           </Card>
         ))}
       </div>
