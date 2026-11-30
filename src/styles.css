@@ -3628,3 +3628,46 @@ a.pathy-teacher-students__name:hover { color:var(--pathy-color-blue-deep); text-
 }
 @media(prefers-reduced-motion:reduce){.pathy-public__role,.pathy-signin__form button {transition:none;}}
 @media(prefers-contrast:more){.pathy-public__hero-art,.pathy-signin__aside::after {opacity:.06;}.pathy-public__role {border-color:var(--pathy-color-control-border);}}
+
+
+/* Stone & Ochre · Block 8 · password, Google and recovery */
+.pathy-signin--password .pathy-signin__layout { min-height:620px; }
+.pathy-signin--password .pathy-signin__panel { width:100%; }
+.pathy-signin__mode { display:flex;gap:7px;align-items:center;padding:5px;background:var(--pathy-color-stone-light);border-radius:8px;width:fit-content;margin:17px 0 24px; }
+.pathy-signin__mode a { color:var(--pathy-text-secondary);padding:10px 16px;min-height:42px;display:inline-flex;align-items:center;border-radius:6px;text-decoration:none;font-size:14px;font-weight:500; }
+.pathy-signin__mode a[aria-current="page"] { background:var(--pathy-surface);color:var(--pathy-color-ink);box-shadow:0 1px 3px rgba(41,41,39,.08); }
+.pathy-signin--password .pathy-signin__panel h1 { font-size:clamp(29px,3vw,42px);margin:13px 0 14px; }
+.pathy-signin--password .pathy-signin__form { margin-top:22px; }
+.pathy-signin--password .pathy-signin__form input { min-height:46px; }
+.pathy-signin__separator { display:flex;align-items:center;gap:12px;margin:23px 0 20px;color:var(--pathy-text-secondary);font-size:12px; }
+.pathy-signin__separator::before,.pathy-signin__separator::after { content:"";height:1px;flex:1;background:var(--pathy-border); }
+.pathy-signin__google {
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  min-height:47px;width:100%;padding:10px 15px;
+  background:var(--pathy-surface);color:var(--pathy-color-ink);
+  border:1px solid var(--pathy-color-control-border);
+  border-radius:7px;font-family:"IBM Plex Sans",system-ui,sans-serif;
+  font-size:14px;font-weight:500;cursor:pointer;
+}
+.pathy-signin__google:hover { background:var(--pathy-color-stone-light);border-color:var(--pathy-color-blue-deep); }
+.pathy-signin__google:disabled { opacity:.55;cursor:wait; }
+.pathy-signin__google-g { display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;font:700 18px/1 Arial,sans-serif;color:#4285f4; }
+.pathy-signin__recovery-note { color:var(--pathy-text-secondary);font-size:12px!important;line-height:1.55;margin:14px 0 0; }
+.pathy-signin__secondary { display:flex;flex-wrap:wrap;gap:10px 20px;margin-top:23px;border-top:1px solid var(--pathy-border);padding-top:20px; }
+.pathy-signin__secondary a { display:inline-flex;align-items:center;gap:7px;color:var(--pathy-color-blue-deep);font-size:13px;font-weight:500;text-decoration:none; }
+.pathy-signin__secondary a:hover { text-decoration:underline;text-underline-offset:4px; }
+.pathy-signin__result { margin-top:15px; }
+.pathy-signin__result > p { color:var(--pathy-text-secondary);font-size:15px;line-height:1.6; }
+.pathy-signin__return { display:inline-flex;align-items:center;gap:9px;padding:12px 16px;min-height:44px;margin-top:24px;background:var(--pathy-color-ink);color:var(--pathy-color-paper)!important;border-radius:7px;text-decoration:none;font-weight:500;font-size:14px;cursor:pointer; }
+.pathy-signin__return:hover { background:var(--pathy-color-blue-deep); }
+.pathy-signin__recovery { margin:clamp(35px,7vw,95px) auto 80px;width:min(520px,calc(100% - 36px));background:var(--pathy-surface);border:1px solid var(--pathy-border);border-radius:var(--pathy-radius-panel);padding:clamp(24px,4vw,43px); }
+.pathy-signin__recovery h1 { font-size:clamp(29px,3vw,42px);line-height:1.17;font-weight:500;letter-spacing:-.03em;margin:24px 0 15px; }
+.pathy-signin__recovery > p { font-size:14px;color:var(--pathy-text-secondary);line-height:1.6; }
+.pathy-signin__recovery-back { display:inline-block;margin-top:30px;font-size:13px;color:var(--pathy-color-blue-deep);text-decoration:underline;text-underline-offset:4px; }
+.pathy-signin :is(.pathy-signin__google,.pathy-signin__return,.pathy-signin__secondary a,.pathy-signin__mode a):focus-visible { outline:2px solid var(--pathy-color-blue-deep);outline-offset:3px; }
+@media(max-width:720px) {
+  .pathy-signin--password .pathy-signin__layout { min-height:0; }
+  .pathy-signin__mode { margin-top:12px;margin-bottom:20px; }
+  .pathy-signin__mode a { padding:9px 13px; }
+  .pathy-signin__secondary { flex-direction:column;gap:15px; }
+}
