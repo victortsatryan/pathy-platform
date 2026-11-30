@@ -49,19 +49,18 @@ export function PublicLibraryList() {
           {TYPE_TABS.map((t) => (
             <button
               key={t.value}
+              type="button"
+              role="tab"
+              aria-selected={type === t.value}
               onClick={() => setType(t.value)}
-              className="font-mono text-[11px] uppercase tracking-widest pb-1"
-              style={{
-                color: type === t.value ? "var(--pf-ink)" : "var(--pf-muted)",
-                borderBottom:
-                  type === t.value ? "2px solid var(--pf-accent, var(--pf-ink))" : "2px solid transparent",
-              }}
+
             >
               {t.label}
             </button>
           ))}
         </div>
         <input
+          aria-label="Поиск в общей библиотеке"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Поиск по названию"

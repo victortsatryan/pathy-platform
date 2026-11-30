@@ -58,7 +58,7 @@ function LibraryHome() {
   return (
     <article className="pathy-student-content">
       <div className="pf-topbar">
-        <div className="pf-crumb"><b>Библиотека</b> · community</div>
+        <div className="pf-crumb"><b>Библиотека</b> · материалы</div>
         <div className="pf-crumb">{tab === "mine" ? (mine.isError ? "Недоступно" : `${rows.length} материалов`) : "Общая библиотека"}</div>
       </div>
 
@@ -147,6 +147,6 @@ function LibraryHome() {
           )}
         </div>
       )}
-    </>
+    </article>
   );
 }
