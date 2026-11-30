@@ -3489,3 +3489,142 @@ a.pathy-teacher-students__name:hover { color:var(--pathy-color-blue-deep); text-
   .pathy-admin-workspace { padding-block: 24px 60px!important; }
   .pathy-admin-community__row > :not(:first-child) { color: var(--pathy-text-secondary); }
 }
+
+
+/* Stone & Ochre · Block 7 · public RU/EN welcome and sign-in */
+.pathy-public,.pathy-signin {
+  min-height:100vh;background:var(--pathy-color-paper);color:var(--pathy-color-ink);
+  font-family:"IBM Plex Sans",system-ui,sans-serif;
+}
+.pathy-public *,.pathy-signin * {box-sizing:border-box;}
+.pathy-public__skip {position:absolute;z-index:30;top:-160px;left:20px;background:var(--pathy-color-ink);color:white;padding:13px 18px;border-radius:7px;}
+.pathy-public__skip:focus {top:13px;}
+.pathy-public__header,.pathy-signin__header {
+  width:min(1280px,calc(100% - 64px));min-height:96px;margin:auto;
+  display:flex;align-items:center;justify-content:space-between;gap:22px;
+  border-bottom:1px solid var(--pathy-border);
+}
+.pathy-public__logo {display:inline-flex;min-width:0;align-items:center;}
+.pathy-public__logo img {max-width:166px!important;height:auto!important;}
+.pathy-public__nav {display:flex;align-items:center;gap:clamp(11px,2vw,28px);}
+.pathy-public__nav a,.pathy-signin__back {font-size:13px;font-weight:500;color:var(--pathy-color-ink);text-decoration:none;}
+.pathy-public__about:hover,.pathy-public__cabinet:hover,.pathy-signin__back:hover {text-decoration:underline;text-underline-offset:4px;color:var(--pathy-color-blue-deep);}
+.pathy-public__lang {display:flex;gap:5px;align-items:center;padding:4px;border:1px solid var(--pathy-border);border-radius:8px;}
+.pathy-public__lang a {display:flex;align-items:center;justify-content:center;min-width:34px;min-height:31px;border-radius:5px;font-size:12px;color:var(--pathy-text-secondary);}
+.pathy-public__lang a[aria-current="page"] {color:var(--pathy-color-ink);background:var(--pathy-color-stone);}
+.pathy-public__sign-in {min-height:43px;display:inline-flex;align-items:center;justify-content:center;padding:11px 19px;border-radius:7px;background:var(--pathy-color-ink);color:var(--pathy-color-paper)!important;white-space:nowrap;}
+.pathy-public__sign-in:hover {background:var(--pathy-color-blue-deep);}
+.pathy-public__container {width:min(1280px,calc(100% - 64px));margin:auto;}
+.pathy-public__hero {
+  position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;
+  min-height:510px;padding:70px 0 78px;border-bottom:1px solid var(--pathy-border);
+}
+.pathy-public__hero-copy {position:relative;z-index:2;width:min(66%,760px);}
+.pathy-public__eyebrow {font-size:12px;letter-spacing:.09em;line-height:1.4;font-weight:500;color:var(--pathy-color-blue-deep);}
+.pathy-public__hero h1 {
+  max-width:14ch;margin:22px 0 24px;font-size:clamp(43px,5.8vw,86px);
+  font-weight:500;letter-spacing:-.052em;line-height:1.04;text-wrap:balance;
+}
+.pathy-public__lead {margin:0;max-width:57ch;font-size:clamp(15px,1.55vw,19px);line-height:1.61;color:var(--pathy-text-secondary);}
+.pathy-public__anchor {display:inline-flex;align-items:center;gap:9px;margin-top:29px;color:var(--pathy-color-blue-deep);font-size:14px;font-weight:500;text-decoration:none;}
+.pathy-public__anchor:hover {text-decoration:underline;text-underline-offset:4px;}
+.pathy-public__hero-art {
+  position:absolute;inset:-13% -11% -20% 47%;z-index:1;pointer-events:none;
+  background:url("/brand/pathy-arc-field.svg") center right/contain no-repeat;
+}
+.pathy-public__roles {padding:74px 0 87px;}
+.pathy-public__section-heading {display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:27px;}
+.pathy-public__section-heading h2 {margin:11px 0 0;font-size:clamp(26px,3.1vw,39px);font-weight:500;line-height:1.2;letter-spacing:-.025em;}
+.pathy-public__section-heading > p {margin:0;max-width:39ch;font-size:13px;line-height:1.56;color:var(--pathy-text-secondary);}
+.pathy-public__role-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;}
+.pathy-public__role {
+  position:relative;min-width:0;min-height:277px;display:flex;flex-direction:column;gap:10px;
+  padding:26px;border:1px solid var(--pathy-border);border-radius:var(--pathy-radius-panel);
+  background:var(--pathy-surface);color:var(--pathy-color-ink);text-decoration:none;
+  transition:border-color 160ms ease,background-color 160ms ease;
+}
+.pathy-public__role:hover {background:var(--pathy-color-stone-light);border-color:var(--pathy-color-blue-deep);}
+.pathy-public__role.is-selected {border:2px solid var(--pathy-color-blue-deep);padding:25px;background:color-mix(in srgb,var(--pathy-accent-cool-soft) 50%,var(--pathy-surface));}
+.pathy-public__role-top {display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;color:var(--pathy-color-blue-deep);}
+.pathy-public__role-top > span {font-size:12px;color:var(--pathy-text-secondary);}
+.pathy-public__role-tag {font-size:12px;font-weight:500;color:var(--pathy-color-ochre-deep);}
+.pathy-public__role strong {font-size:24px;font-weight:500;line-height:1.25;letter-spacing:-.015em;}
+.pathy-public__role-text {max-width:35ch;color:var(--pathy-text-secondary);font-size:14px;line-height:1.54;}
+.pathy-public__role-arrow {position:absolute;right:25px;bottom:24px;color:var(--pathy-color-blue-deep);}
+.pathy-public__cta-row {display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin-top:29px;}
+.pathy-public__cta {display:inline-flex;align-items:center;justify-content:space-between;min-height:48px;gap:24px;padding:11px 20px;background:var(--pathy-color-ink);color:var(--pathy-color-paper);border-radius:7px;text-decoration:none;font-size:14px;font-weight:500;}
+.pathy-public__cta:hover {background:var(--pathy-color-blue-deep);}
+.pathy-public__cta-row p {margin:0;color:var(--pathy-text-secondary);font-size:13px;}
+.pathy-public__how {padding:66px 0 95px;border-top:1px solid var(--pathy-border);}
+.pathy-public__steps {list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:23px;}
+.pathy-public__steps li {padding:20px 10px 0 0;border-top:2px solid var(--pathy-color-ochre);}
+.pathy-public__steps li > span {font-size:12px;color:var(--pathy-color-blue-deep);}
+.pathy-public__steps h3 {margin:16px 0 10px;font-size:20px;line-height:1.3;font-weight:500;}
+.pathy-public__steps p {max-width:40ch;font-size:14px;line-height:1.6;color:var(--pathy-text-secondary);}
+.pathy-public__footer {border-top:1px solid var(--pathy-border);padding:23px max(32px,calc((100% - 1280px)/2));display:flex;align-items:center;justify-content:space-between;gap:13px;flex-wrap:wrap;color:var(--pathy-text-secondary);font-size:12px;}
+.pathy-signin__header {max-width:1120px;}
+.pathy-signin__back {display:inline-flex;align-items:center;gap:8px;}
+.pathy-signin__layout {width:min(1120px,calc(100% - 64px));margin:35px auto 50px;min-height:570px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);border:1px solid var(--pathy-border);border-radius:var(--pathy-radius-panel);overflow:hidden;background:var(--pathy-surface);}
+.pathy-signin__aside {position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;gap:36px;padding:clamp(30px,4vw,56px);overflow:hidden;background:var(--pathy-color-stone-light);}
+.pathy-signin__aside::after {content:"";position:absolute;z-index:-1;right:-22%;bottom:-25%;width:88%;height:66%;pointer-events:none;opacity:.24;background:url("/brand/pathy-modular-accent.svg") center / contain no-repeat;}
+.pathy-signin__aside h2 {margin:27px 0 17px;max-width:14ch;font-size:clamp(29px,3vw,43px);line-height:1.12;letter-spacing:-.035em;font-weight:500;}
+.pathy-signin__aside p {max-width:35ch;color:var(--pathy-text-secondary);font-size:14px;line-height:1.6;}
+.pathy-signin__role {display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--pathy-border);padding-top:15px;color:var(--pathy-color-blue-deep);font-size:14px;font-weight:500;}
+.pathy-signin__panel {min-width:0;align-self:center;padding:clamp(29px,5vw,66px);}
+.pathy-signin__panel h1 {margin:18px 0;font-size:clamp(32px,3.5vw,48px);line-height:1.14;letter-spacing:-.03em;font-weight:500;}
+.pathy-signin__panel > p {max-width:46ch;color:var(--pathy-text-secondary);font-size:15px;line-height:1.59;}
+.pathy-signin__panel strong {font-weight:500;color:var(--pathy-color-ink);overflow-wrap:anywhere;}
+.pathy-signin__form {display:flex;flex-direction:column;gap:10px;margin-top:28px;}
+.pathy-signin__form label {color:var(--pathy-color-ink);font-size:13px;font-weight:500;}
+.pathy-signin__form input {display:block;width:100%;min-height:47px;padding:11px 13px;border:1px solid var(--pathy-color-control-border);border-radius:7px;background:var(--pathy-color-paper);color:var(--pathy-color-ink);font-size:16px;}
+.pathy-signin__form input:focus-visible {outline:2px solid var(--pathy-color-blue-deep);outline-offset:2px;}
+.pathy-signin__form button {margin-top:8px;display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:12px 19px;gap:13px;background:var(--pathy-color-ink);color:var(--pathy-color-paper);border-radius:7px;font-size:14px;font-weight:500;cursor:pointer;}
+.pathy-signin__form button:hover {background:var(--pathy-color-blue-deep);}
+.pathy-signin__form button:disabled {opacity:.55;cursor:wait;}
+.pathy-signin__error {color:var(--pathy-error)!important;font-size:13px!important;line-height:1.5!important;}
+.pathy-signin__icon {width:52px;height:52px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:var(--pathy-accent-warm-soft);color:var(--pathy-color-ochre-deep);}
+.pathy-signin__hint {font-size:13px!important;}
+.pathy-signin__actions {display:flex;justify-content:space-between;flex-wrap:wrap;gap:15px;margin-top:28px;}
+.pathy-signin__actions button {color:var(--pathy-color-blue-deep);font-size:13px;text-decoration:underline;text-underline-offset:4px;cursor:pointer;}
+.pathy-signin__actions button:disabled {color:var(--pathy-text-secondary);text-decoration:none;cursor:default;}
+.pathy-signin__languages {display:flex;gap:8px;align-items:center;margin-top:36px;color:var(--pathy-text-secondary);font-size:12px;}
+.pathy-signin__languages a {padding:6px;color:var(--pathy-text-secondary);text-decoration:none;}
+.pathy-signin__languages a[aria-current="page"] {color:var(--pathy-color-blue-deep);font-weight:600;text-decoration:underline;text-underline-offset:4px;}
+@media(max-width:980px) {
+ .pathy-public__hero {min-height:455px;}
+ .pathy-public__hero-copy {width:75%;}
+ .pathy-public__hero-art {inset:-9% -25% -15% 43%;opacity:.73;}
+ .pathy-public__role {min-height:295px;padding:20px;}
+ .pathy-public__role.is-selected {padding:19px;}
+}
+@media(max-width:720px) {
+ .pathy-public__header,.pathy-signin__header {min-height:80px;width:calc(100% - 36px);}
+ .pathy-public__container,.pathy-signin__layout {width:calc(100% - 36px);}
+ .pathy-public__nav {gap:10px;}
+ .pathy-public__about,.pathy-public__cabinet {display:none;}
+ .pathy-public__sign-in {padding:11px 14px;}
+ .pathy-public__hero {min-height:410px;align-items:flex-start;padding:57px 0 53px;}
+ .pathy-public__hero-copy {width:100%;}
+ .pathy-public__hero h1 {max-width:15ch;font-size:clamp(41px,8.1vw,58px);}
+ .pathy-public__hero-art {inset:0 -51% -42% 25%;opacity:.19;}
+ .pathy-public__section-heading {display:block;}
+ .pathy-public__section-heading > p {margin-top:15px;}
+ .pathy-public__roles {padding:52px 0;}
+ .pathy-public__role-grid,.pathy-public__steps {grid-template-columns:1fr;}
+ .pathy-public__role {min-height:196px;padding:20px 20px 35px;}
+ .pathy-public__role.is-selected {padding:19px 19px 34px;}
+ .pathy-public__role-top {margin-bottom:5px;}
+ .pathy-public__role-arrow {right:19px;bottom:17px;}
+ .pathy-public__how {padding:48px 0 62px;}
+ .pathy-public__steps {gap:25px;}
+ .pathy-public__footer {padding:21px 18px;}
+ .pathy-signin__layout {grid-template-columns:1fr;min-height:0;margin-top:24px;}
+ .pathy-signin__aside {padding:22px;min-height:0;gap:12px;}
+ .pathy-signin__aside h2 {font-size:25px;margin:13px 0;}
+ .pathy-signin__aside p {margin:0;}
+ .pathy-signin__aside::after {opacity:.07;}
+ .pathy-signin__role {padding-top:10px;}
+ .pathy-signin__panel {padding:31px 23px;}
+}
+@media(prefers-reduced-motion:reduce){.pathy-public__role,.pathy-signin__form button {transition:none;}}
+@media(prefers-contrast:more){.pathy-public__hero-art,.pathy-signin__aside::after {opacity:.06;}.pathy-public__role {border-color:var(--pathy-color-control-border);}}

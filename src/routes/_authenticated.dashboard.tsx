@@ -3,7 +3,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { getMyAccessOptional } from "@/lib/role.functions";
 import { destinationForAccess } from "@/lib/post-login-route";
 
-export const Route = createFileRoute("/_authenticated/")({
+export const Route = createFileRoute("/_authenticated/dashboard")({
   ssr: false,
   loader: async () => {
     // Routing is decided from DB state (roles + onboarding_completed), not local state.

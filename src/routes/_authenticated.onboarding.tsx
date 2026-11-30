@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { setMyRole, getMyAccessOptional } from "@/lib/role.functions";
 import { destinationForAccess } from "@/lib/post-login-route";
 import { PathyLogo } from "@/components/oge/logo";
+import { onboardingIntent } from "@/lib/landing-intent";
 import { RELEASE_GRADE, RELEASE_PROGRAM_ID, RELEASE_SUBJECT_ID } from "@/lib/release-scope";
 import {
   listSubjects,
@@ -17,6 +18,7 @@ import {
 } from "@/lib/student-profile.functions";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
+  validateSearch: (search: Record<string, unknown>) => ({ intent: onboardingIntent(search.intent) }),
   component: OnboardingPage,
 });
 
@@ -119,6 +121,7 @@ const TOTAL_STEPS = 9;
 // -------------------- Page --------------------
 
 function OnboardingPage() {
+  const { intent } = Route.useSearch();
   const navigate = useNavigate();
   const qc = useQueryClient();
 
@@ -180,6 +183,7 @@ function OnboardingPage() {
   if (role === null) {
     return (
       <RolePicker
+        suggestedRole={intent}
         showAdmin={isAdmin}
         onAdmin={() => navigate({ to: "/admin/content" })}
         onStudent={() => setRole("student")}
@@ -351,7 +355,9 @@ function RolePicker({
   teacherPending,
   showAdmin,
   onAdmin,
+  suggestedRole,
 }: {
+  suggestedRole?: "student" | "teacher" | null;
   onStudent: () => void;
   onTeacher: () => void;
   teacherPending: boolean;
@@ -383,6 +389,11 @@ function RolePicker({
           />
         </header>
 
+        {suggestedRole && (
+          <p className="mb-5 text-sm" style={{ color: "var(--pathy-color-blue-deep)" }}>
+            {suggestedRole === "student" ? "Вы выбрали направление «Ученик». Подтвердите его ниже." : "Вы выбрали направление «Преподаватель». Подтвердите его ниже."}
+          </p>
+        )}
         <div>
           <RoleRow
             index="01"
