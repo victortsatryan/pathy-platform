@@ -3,6 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, KeyRound, Mail, ShieldCheck } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable";
 import { PathyLogo } from "@/components/oge/logo";
 import { landingLanguage, landingIntent, type LandingIntent, type LandingLanguage } from "@/lib/landing-intent";
 import { safeAuthTarget } from "@/lib/auth-navigation";
@@ -183,10 +184,15 @@ function AuthPage() {
     setError(null);
     setPending("google");
     try {
-      const {error:authError}=await supabase.auth.signInWithOAuth({
-        provider:"google",options:{redirectTo:callbackUrl},
-      });
-      if(authError)setError(c.badGoogle);
+      // Built-in Lovable Auth owns managed Google OAuth and syncs any returned tokens.
+      const result=await lovable.auth.signInWithOAuth("google",{redirect_uri:callbackUrl});
+      if(result.error){
+        setError(c.badGoogle);
+      } else if(!result.redirected && callbackUrl){
+        // Managed OAuth can finish with tokens without a full-page provider redirect.
+        // Reuse the existing callback's verified session and role-based routing.
+        window.location.assign(callbackUrl);
+      }
     } catch {
       setError(c.badGoogle);
     } finally {
