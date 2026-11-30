@@ -1,97 +1,83 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
-
+import { ArrowRight, BookOpen } from "lucide-react";
 import { PageHeader } from "@/components/oge/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import { listMyStudentSubjects } from "@/lib/student-profile.functions";
 import { getSubjectAnalytics } from "@/lib/analytics.functions";
 
-export const Route = createFileRoute("/_authenticated/student/subjects/")({
-  component: SubjectsList,
-});
+export const Route = createFileRoute("/_authenticated/student/subjects/")({ component: SubjectsList });
 
-/**
- * Список предметов ученика — вход в содержание обучения.
- * Для каждого предмета: прогресс, число тем, слабых тем, переход в карту тем.
- */
+type StudentSubjectRow = {
+  id: string;
+  subject?: { id?: string; name?: string; exam_type?: string } | null;
+  program?: { title?: string } | null;
+  goal?: string | null;
+};
+type SubjectStatistics = { subject_id: string; topics_total: number; avg_mastery: number; weak_topics?: unknown[] };
+
 function SubjectsList() {
-  const subjectsFn = useServerFn(listMyStudentSubjects);
-  const analyticsFn = useServerFn(getSubjectAnalytics);
-
-  const subjects = useQuery({ queryKey: ["my-subjects"], queryFn: () => subjectsFn() });
-  const analytics = useQuery({ queryKey: ["subject-analytics"], queryFn: () => analyticsFn() });
-
-  const rows = (subjects.data ?? []) as any[];
-  const stats = new Map<string, any>(
-    ((analytics.data ?? []) as any[]).map((s: any) => [s.subject_id, s]),
+  const fetchSubjects = useServerFn(listMyStudentSubjects);
+  const fetchAnalytics = useServerFn(getSubjectAnalytics);
+  const subjects = useQuery({ queryKey: ["my-subjects"], queryFn: () => fetchSubjects() });
+  const analytics = useQuery({ queryKey: ["subject-analytics"], queryFn: () => fetchAnalytics() });
+  const rows = (subjects.data ?? []) as StudentSubjectRow[];
+  const stats = new Map<string, SubjectStatistics>(
+    ((analytics.data ?? []) as SubjectStatistics[]).map((s) => [s.subject_id, s]),
   );
 
   return (
-    <>
+    <article className="pathy-student-content">
       <div className="pf-topbar">
-        <div className="pf-crumb">
-          <b>Предметы</b> · содержание обучения
-        </div>
-        <div className="pf-crumb">{rows.length} активных</div>
+        <span className="pf-crumb">Обучение / предметы</span>
+        {subjects.isSuccess && <span className="pf-crumb">Предметов: {rows.length}</span>}
       </div>
-
       <PageHeader
         title="Мои предметы"
-        lead="Каждый предмет — это карта тем с прогрессом, материалами и заданиями. Открой предмет, чтобы увидеть темы и слабые места."
+        lead="Откройте предмет, чтобы выбрать тему и посмотреть доступные материалы. Изучать темы можно и без диагностики."
       />
-
-      {rows.length === 0 ? (
-        <div className="pf-block p-6 text-sm text-[color:var(--pf-muted)]">
-          Предметы ещё не выбраны.{" "}
-          <Link to="/onboarding" className="underline">
-            Пройти онбординг
-          </Link>{" "}
-          и выбрать предмет.
-        </div>
+      {subjects.isError ? (
+        <p role="alert" className="pathy-student-error">Не удалось загрузить предметы.</p>
+      ) : subjects.isPending ? (
+        <p role="status" className="pathy-student-muted">Загружаем предметы…</p>
+      ) : rows.length === 0 ? (
+        <EmptyState
+          icon={<BookOpen size={24} />}
+          title="Предметы пока не выбраны"
+          description="Вы можете выбрать предмет при настройке обучения. Диагностика для этого не обязательна."
+          action={<Link to="/onboarding" className="pf-btn pf-btn--ghost">Настроить обучение</Link>}
+        />
       ) : (
-        <div className="pf-block">
-          {rows.map((s: any, i: number) => {
-            const stat = stats.get(s.subject?.id);
-            return (
-              <Link
-                key={s.id}
-                to="/student/subjects/$subjectId"
-                params={{ subjectId: s.subject?.id ?? "" }}
-                className="grid grid-cols-[1fr,auto,auto,auto] gap-6 items-center py-5 px-5 hover:bg-[color:var(--pf-paper-2,#fafafa)]"
-                style={{ borderTop: i === 0 ? 0 : "1px solid var(--pf-line-strong)" }}
-              >
-                <div>
-                  <div className="text-[13px] text-[color:var(--pf-muted)] mb-1">
-                    {s.program?.title ?? s.subject?.exam_type ?? "—"}
-                  </div>
-                  <div className="text-[18px] font-medium">{s.subject?.name ?? "Предмет"}</div>
-                  {s.goal && (
-                    <div className="text-[12px] text-[color:var(--pf-muted)] mt-1">
-                      Цель: {s.goal}
-                    </div>
-                  )}
-                </div>
-                <div className="text-right">
-                  <div className="pf-eyebrow">прогресс</div>
-                  <div className="text-[20px] font-medium">{stat?.avg_mastery ?? 0}%</div>
-                </div>
-                <div className="text-right">
-                  <div className="pf-eyebrow">тем</div>
-                  <div className="text-[20px] font-medium">{stat?.topics_total ?? 0}</div>
-                </div>
-                <div className="text-right">
-                  <div className="pf-eyebrow">слабых</div>
-                  <div className="text-[20px] font-medium text-[color:var(--pf-accent,#e11d48)]">
-                    {stat?.weak_topics?.length ?? 0}
-                  </div>
-                </div>
-                <ArrowRight className="h-4 w-4 text-[color:var(--pf-muted)] col-start-5" />
+        <div className="pathy-student-list">
+          {rows.map((s) => {
+            const stat = s.subject?.id ? stats.get(s.subject.id) : undefined;
+            const hasMeasurements = !analytics.isError && !analytics.isPending && !!stat && stat.topics_total > 0;
+            const subjectId = s.subject?.id;
+            const content = (
+              <>
+                <span>
+                  <span className="pathy-student-list__meta">{s.program?.title || s.subject?.exam_type || "Предмет"}</span>
+                  <strong className="pathy-student-subject-name">{s.subject?.name || "Название не указано"}</strong>
+                  {s.goal && <span className="pathy-student-list__meta">Цель: {s.goal}</span>}
+                </span>
+                <span className="pathy-student-subject-facts">
+                  <span><small>Освоение</small><strong>{analytics.isError ? "Недоступно" : analytics.isPending ? "Загрузка…" : hasMeasurements ? stat.avg_mastery + "%" : "Нет данных"}</strong></span>
+                  <span><small>Изученных тем</small><strong>{analytics.isError ? "—" : analytics.isPending ? "…" : stat ? stat.topics_total : "—"}</strong></span>
+                </span>
+                <ArrowRight className="pathy-student-list__arrow" size={18} aria-hidden />
+              </>
+            );
+            return subjectId ? (
+              <Link key={s.id} to="/student/subjects/$subjectId" params={{ subjectId }} className="pathy-student-subject-row">
+                {content}
               </Link>
+            ) : (
+              <div key={s.id} className="pathy-student-subject-row" aria-label="Предмет без доступной страницы">{content}</div>
             );
           })}
         </div>
       )}
-    </>
+    </article>
   );
 }
