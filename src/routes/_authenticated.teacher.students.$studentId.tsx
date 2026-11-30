@@ -45,7 +45,13 @@ function StudentDetail() {
   const noteMut = useMutation({
     mutationFn: (vars: { content: string; note_type: any }) =>
       noteFn({ data: { student_profile_id: studentId, ...vars } }),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      setNoteText("");
+      invalidate();
+    },
+    onError: () => {
+      // Keep the unsaved draft so it can be retried.
+    },
   });
 
   const [noteText, setNoteText] = useState("");
@@ -65,12 +71,17 @@ function StudentDetail() {
     );
 
   const d = data as any;
+  if (!Array.isArray(d.mistakes) || !Array.isArray(d.progress) ||
+      !Array.isArray(d.lessons) || !Array.isArray(d.paths) ||
+      !Array.isArray(d.notes) || !Array.isArray(d.subjects)) {
+    return <div className="pathy-teacher-error" role="alert">Карточка ученика получена в неверном формате. Обновите страницу.</div>;
+  }
   const upcoming = (d.lessons ?? []).filter((l: any) => l.status !== "completed");
   const activePath =
     (d.paths ?? []).find((p: any) => p.status === "active") ?? d.paths?.[0];
 
   return (
-    <article className="pf-reader-wide pf-rise">
+    <article className="pf-reader-wide pf-rise pathy-teacher-page pathy-teacher-detail">
       <div className="pf-section-eyebrow">
         <Link
           to="/teacher/students"
@@ -84,7 +95,7 @@ function StudentDetail() {
         </span>
       </div>
 
-      <header className="mb-10">
+      <header className="pathy-teacher-detail__header mb-10">
         <p className="pf-eyebrow mb-4">карточка ученика</p>
         <h1 className="pf-h1">{d.profile?.display_name ?? "Без имени"}</h1>
         {d.profile?.learning_goal ? (
@@ -92,10 +103,13 @@ function StudentDetail() {
         ) : null}
       </header>
 
-      <nav className="pf-tabs" aria-label="Разделы карточки">
+      <nav className="pf-tabs pathy-teacher-detail__tabs" aria-label="Разделы карточки" role="tablist">
         {TABS.map((t) => (
           <button
             key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.key}
             onClick={() => setTab(t.key)}
             className={`pf-tabs__item ${tab === t.key ? "is-active" : ""}`}
           >
@@ -105,7 +119,7 @@ function StudentDetail() {
       </nav>
 
       {tab === "overview" && (
-        <div className="grid md:grid-cols-2 gap-x-12 gap-y-4">
+        <div className="pathy-teacher-detail__overview grid md:grid-cols-2 gap-x-12 gap-y-4">
           <dl>
             <DefRow label="Цель" v={d.profile?.learning_goal ?? "—"} />
             <DefRow label="Экзамен" v={d.profile?.target_exam ?? "—"} />
@@ -123,7 +137,7 @@ function StudentDetail() {
               label="Слабых тем"
               v={String(
                 (d.progress ?? []).filter(
-                  (p: any) => (p.mastery_score ?? 0) < 50,
+                  (p: any) => p.mastery_score != null && p.mastery_score < 50,
                 ).length,
               )}
             />
@@ -187,7 +201,7 @@ function StudentDetail() {
                       className="font-mono text-[11px] uppercase tracking-widest"
                       style={{ color: "var(--pf-muted)" }}
                     >
-                      {p.status} · {p.mastery_score ?? 0}%
+                      {p.status} · {p.mastery_score != null ? p.mastery_score + "%" : "Нет измерения"}
                     </span>
                   </div>
                   <div className="pf-bar">
@@ -199,7 +213,7 @@ function StudentDetail() {
                             ? "pf-bar__fill--mustard"
                             : ""
                       }`}
-                      style={{ width: `${p.mastery_score ?? 0}%` }}
+                      style={{ width: `${p.mastery_score != null ? p.mastery_score : 0}%` }}
                     />
                   </div>
                 </li>
@@ -286,6 +300,7 @@ function StudentDetail() {
 
       {tab === "lessons" && (
         <div>
+          <p className="pathy-teacher-hint mb-4">Здесь показана история занятий ученика. Отдельный просмотр уроков преподавателем пока не реализован.</p>
           {d.lessons.length === 0 ? (
             <p className="text-sm" style={{ color: "var(--pf-muted)" }}>
               Занятий пока нет.
@@ -298,13 +313,7 @@ function StudentDetail() {
                   className="py-3 flex justify-between items-baseline"
                   style={{ borderBottom: "1px solid var(--pf-line)" }}
                 >
-                  <Link
-                    to="/student/lesson/$lessonId"
-                    params={{ lessonId: l.id }}
-                    className="text-[14px] hover:underline"
-                  >
-                    {l.title}
-                  </Link>
+                  <span className="text-[14px] font-medium">{l.title}</span>
                   <span
                     className="font-mono text-[11px] uppercase tracking-widest"
                     style={{ color: "var(--pf-muted)" }}
@@ -319,9 +328,9 @@ function StudentDetail() {
       )}
 
       {tab === "notes" && (
-        <div>
+        <div className="pathy-teacher-detail__notes">
           <div className="mb-8">
-            <label className="pf-eyebrow block mb-3">новая заметка</label>
+            <label htmlFor="teacher-note-text" className="pf-eyebrow block mb-3">Новая заметка</label>
             <div className="flex flex-wrap gap-3 mb-3">
               {[
                 { v: "observation", l: "Наблюдение" },
@@ -333,6 +342,8 @@ function StudentDetail() {
               ].map((o) => (
                 <button
                   key={o.v}
+                  type="button"
+                  aria-pressed={noteType === o.v}
                   onClick={() => setNoteType(o.v)}
                   className="text-[11px] font-mono uppercase tracking-widest px-3 py-1"
                   style={{
@@ -348,6 +359,7 @@ function StudentDetail() {
               ))}
             </div>
             <textarea
+              id="teacher-note-text"
               rows={3}
               value={noteText}
               onChange={(e) => setNoteText(e.target.value)}
@@ -357,13 +369,13 @@ function StudentDetail() {
             />
             <div className="flex justify-end mt-3">
               <button
+                type="button"
                 disabled={!noteText.trim() || noteMut.isPending}
                 onClick={() => {
                   noteMut.mutate({
                     content: noteText.trim(),
                     note_type: noteType,
                   });
-                  setNoteText("");
                 }}
                 className="pf-btn pf-btn--accent"
               >
@@ -372,6 +384,7 @@ function StudentDetail() {
             </div>
           </div>
 
+          {noteMut.isError && <p className="pathy-teacher-error" role="alert">Не удалось сохранить заметку. Текст сохранён в форме — попробуйте ещё раз.</p>}
           <ul>
             {d.notes.length === 0 && (
               <li className="text-sm" style={{ color: "var(--pf-muted)" }}>

@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { StubPage } from "@/components/oge/stub-page";
+import { TeacherPendingPage } from "@/components/oge/teacher-pending-page";
 export const Route = createFileRoute("/_authenticated/teacher/plans")({
   component: () => (
-    <StubPage
+    <TeacherPendingPage
       title="Индивидуальные планы"
-      description="Конструктор маршрутов подготовки: темы, материалы, проверки."
+      description="Конструктор индивидуальных планов здесь пока не доступен. Существующие маршруты учеников можно просмотреть в их карточках."
     />
   ),
 });

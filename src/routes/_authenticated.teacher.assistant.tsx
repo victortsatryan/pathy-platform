@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { StubPage } from "@/components/oge/stub-page";
+import { TeacherPendingPage } from "@/components/oge/teacher-pending-page";
 export const Route = createFileRoute("/_authenticated/teacher/assistant")({
   component: () => (
-    <StubPage
-      title="AI-помощник преподавателя"
-      description="Генерация рекомендаций, объяснений и заданий под конкретного ученика."
+    <TeacherPendingPage
+      title="Помощник преподавателя"
+      description="Отдельный помощник пока не запущен. Для просмотра рекомендаций по связанным ученикам используйте действующий раздел «Советник»."
     />
   ),
 });

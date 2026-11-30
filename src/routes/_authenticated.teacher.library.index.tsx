@@ -55,44 +55,42 @@ function LibraryHome() {
     onError: (e: any) => toast.error(e?.message ?? "Ошибка удаления"),
   });
 
-  const rows = mine.data?.candidates ?? [];
+  const rows = Array.isArray(mine.data?.candidates) ? mine.data.candidates : [];
 
   return (
-    <>
+    <article className="pathy-teacher-page pathy-teacher-library">
       <div className="pf-topbar">
-        <div className="pf-crumb"><b>Библиотека</b> · community</div>
+        <div className="pf-crumb"><b>Библиотека</b> · преподаватель</div>
         <div className="pf-crumb">{tab === "mine" ? `${rows.length} материалов` : "общая база"}</div>
       </div>
 
       <PageHeader
-        title="Библиотека"
-        lead="Общая база материалов Pathy. Предлагайте свои материалы — они сразу доступны вам и попадают в очередь модерации."
+        title="Библиотека сообщества"
+        lead="Опубликованные материалы доступны в общей библиотеке. Собственные черновики и предложения проходят проверку перед публикацией."
       />
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap gap-6">
+        <div className="pathy-teacher-filter" role="tablist" aria-label="Разделы библиотеки">
           <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "mine"}
             onClick={() => setTab("mine")}
-            className="font-mono text-[11px] uppercase tracking-widest pb-2"
-            style={{
-              color: tab === "mine" ? "var(--pf-ink)" : "var(--pf-muted)",
-              borderBottom: tab === "mine" ? "2px solid var(--pf-ink)" : "2px solid transparent",
-            }}
+            className="pathy-teacher-filter__button"
           >
             Мои материалы
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "public"}
             onClick={() => setTab("public")}
-            className="font-mono text-[11px] uppercase tracking-widest pb-2"
-            style={{
-              color: tab === "public" ? "var(--pf-ink)" : "var(--pf-muted)",
-              borderBottom: tab === "public" ? "2px solid var(--pf-ink)" : "2px solid transparent",
-            }}
+            className="pathy-teacher-filter__button"
           >
             Общая библиотека
           </button>
         </div>
-        <Link to="/teacher/library/new" className="pf-btn pf-btn--primary inline-flex items-center gap-2">
+        <Link to="/teacher/library/new" className="pf-btn inline-flex items-center gap-2">
           <Plus className="h-4 w-4" /> Предложить материал
         </Link>
       </div>
@@ -101,8 +99,10 @@ function LibraryHome() {
 
       {tab === "mine" && (
         <div className="pf-library mt-6">
-          {mine.isLoading ? (
-            <p className="text-sm text-[color:var(--pf-muted)]">Загрузка…</p>
+          {mine.isError || (mine.isSuccess && !Array.isArray(mine.data?.candidates)) ? (
+            <p className="pathy-teacher-error" role="alert">Не удалось загрузить материалы.</p>
+          ) : mine.isPending ? (
+            <p role="status" className="pathy-teacher-hint">Загружаем материалы…</p>
           ) : rows.length === 0 ? (
             <div className="pf-block text-sm" style={{ color: "var(--pf-muted)" }}>
               У вас пока нет материалов. Нажмите «Предложить материал», чтобы добавить первый.
@@ -150,6 +150,6 @@ function LibraryHome() {
           )}
         </div>
       )}
-    </>
+    </article>
   );
 }

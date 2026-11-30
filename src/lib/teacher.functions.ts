@@ -236,7 +236,7 @@ export const getTeacherAnalytics = createServerFn({ method: "GET" })
       .eq("teacher_profile_id", tp.id);
     const ids = (links ?? []).map((l: any) => l.student_profile_id);
     const nameMap = new Map((links ?? []).map((l: any) => [l.student_profile_id, l.student_profiles?.display_name ?? "—"]));
-    if (ids.length === 0) return { total_students: 0, avg_mastery: 0, weak_topics_total: 0, mistakes_total: 0, lessons_completed: 0, needs_attention: [], top_weak: [] };
+    if (ids.length === 0) return { total_students: 0, measured_students: 0, avg_mastery: 0, weak_topics_total: 0, mistakes_total: 0, lessons_completed: 0, needs_attention: [], top_weak: [] };
     const { supabaseAdmin: a } = await import("@/integrations/supabase/client.server");
     const [{ data: prog }, { data: mistakes }, { data: lessons }] = await Promise.all([
       a.from("student_topic_progress").select("student_profile_id, mastery_score, status, updated_at, topic:topics(id, title, subject_id, subject:subjects(name))").in("student_profile_id", ids),
@@ -278,6 +278,7 @@ export const getTeacherAnalytics = createServerFn({ method: "GET" })
       .slice(0, 10);
     return {
       total_students: ids.length,
+      measured_students: totals.n,
       avg_mastery: totals.n ? Math.round(totals.sum / totals.n) : 0,
       weak_topics_total: Array.from(perStudent.values()).reduce((s, x) => s + x.weak, 0),
       mistakes_total: (mistakes ?? []).length,

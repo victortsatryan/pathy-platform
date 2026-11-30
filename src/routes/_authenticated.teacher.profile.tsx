@@ -29,9 +29,13 @@ function TeacherProfilePage() {
     error: profileErr,
     refetch,
   } = useQuery({ queryKey: ["teacher", "profile"], queryFn: () => getFn(), retry: 1 });
-  const { data: list } = useQuery({
-    queryKey: ["teacher", "students"],
-    queryFn: () => listFn(),
+  const { data: list, isPending: studentsLoading, isError: studentsError } = useQuery({
+    queryKey: ["teacher", "students", "envelope-v2"],
+    queryFn: async () => {
+      const result = await listFn();
+      if (!result || !Array.isArray(result.students)) throw new Error("Unexpected teacher students response");
+      return result;
+    },
     retry: 1,
   });
 
@@ -61,7 +65,7 @@ function TeacherProfilePage() {
     onError: (e: any) => toast.error(e?.message ?? "Ошибка сохранения"),
   });
 
-  const students = (list?.students ?? []) as any[];
+  const students = Array.isArray(list?.students) ? list.students : [];
   const active = students.filter((s) => s.status === "active").length;
   const attention = students.filter((s) => s.needs_attention).length;
 
@@ -75,7 +79,7 @@ function TeacherProfilePage() {
 
   if (profileError || !profile) {
     return (
-      <article className="pf-reader-wide pf-rise">
+      <article className="pf-reader-wide pf-rise pathy-teacher-page pathy-teacher-profile">
         <div className="pf-section-eyebrow">
           <span className="pf-section-eyebrow__label">
             <b>Профиль</b> / ошибка
@@ -103,48 +107,38 @@ function TeacherProfilePage() {
           <span>/ профиль · преподаватель</span>
         </span>
         <span className="pf-section-eyebrow__label">
-          {students.length} учеников · {attention} требуют внимания
+          {studentsLoading || studentsError ? "Сведения об учениках недоступны" : students.length + " учеников · " + attention + " для проверки"}
         </span>
       </div>
 
-      <header className="mb-12">
-        <p className="pf-eyebrow mb-4">личное дело</p>
+      <header className="pathy-teacher-profile__header mb-12">
+        <p className="pf-eyebrow mb-4">Профиль преподавателя</p>
         <h1 className="pf-h1" style={{ maxWidth: "18ch" }}>
-          {(() => {
-            const n = profile.display_name || "Преподаватель";
-            const chars = Array.from(n);
-            return (
-              <>
-                {chars.slice(0, -1).join("")}
-                <span style={{ color: "var(--pf-mustard)" }}>{chars.slice(-1).join("")}</span>
-              </>
-            );
-          })()}
+          {profile.display_name || "Преподаватель"}
         </h1>
         <span
           aria-hidden
           className="block mt-4"
-          style={{ width: 56, height: 2, background: "var(--pf-cinnabar)" }}
+          style={{ width: 56, height: 2, background: "var(--pathy-color-ochre)" }}
         />
         {profile.specialization ? (
           <p className="pf-lead mt-6">{profile.specialization}</p>
         ) : (
           <p className="pf-lead mt-6">
-            Ваша информация, специализация и статистика по ученикам. Всё, что видит
-            платформа, когда рекомендует ученикам занятия.
+            Ваши профессиональные сведения и список связанных учеников.
           </p>
         )}
       </header>
 
       {/* Метрики */}
-      <div className="grid sm:grid-cols-3 gap-x-10 mb-16">
-        <Metric label="всего учеников" value={students.length} />
-        <Metric label="активных" value={active} />
-        <Metric label="требуют внимания" value={attention} accent />
+      <div className="pathy-teacher-profile__metrics grid sm:grid-cols-3 gap-x-10 mb-16">
+        <Metric label="Всего учеников" value={studentsLoading || studentsError ? "—" : students.length} />
+        <Metric label="Активных связей" value={studentsLoading || studentsError ? "—" : active} />
+        <Metric label="Для проверки" value={studentsLoading || studentsError ? "—" : attention} accent />
       </div>
 
       {/* Данные */}
-      <section className="mb-16">
+      <section className="pathy-teacher-profile__details mb-16">
         <SectionEyebrow
           section="Данные"
           sub={editing ? "редактирование" : "просмотр"}
@@ -152,6 +146,7 @@ function TeacherProfilePage() {
           right={
             !editing ? (
               <button
+                type="button"
                 className="pf-section-eyebrow__label hover:text-[color:var(--pf-ink)]"
                 onClick={() => setEditing(true)}
               >
@@ -207,8 +202,9 @@ function TeacherProfilePage() {
               onChange={(v) => setForm({ ...form, language: v })}
             />
             <div className="grid gap-2">
-              <label className="pf-section-eyebrow__label">О себе</label>
+              <label htmlFor="teacher-bio" className="pf-section-eyebrow__label">О себе</label>
               <textarea
+                id="teacher-bio"
                 rows={4}
                 value={form.bio ?? ""}
                 onChange={(e) => setForm({ ...form, bio: e.target.value })}
@@ -298,7 +294,7 @@ function Metric({
   accent,
 }: {
   label: string;
-  value: number;
+  value: number | string;
   accent?: boolean;
 }) {
   return (

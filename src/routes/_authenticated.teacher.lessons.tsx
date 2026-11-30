@@ -2,62 +2,98 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { ArrowRight, BookOpenText } from "lucide-react";
 
 import { listTeacherLessons } from "@/lib/teacher.functions";
 import { PageHeader } from "@/components/oge/page-header";
-import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export const Route = createFileRoute("/_authenticated/teacher/lessons")({
   component: LessonsPage,
 });
 
+const FILTERS = [
+  { value: "all", label: "Все" },
+  { value: "upcoming", label: "Ближайшие" },
+  { value: "completed", label: "Завершённые" },
+  { value: "missed", label: "Пропущенные" },
+] as const;
+type LessonFilter = (typeof FILTERS)[number]["value"];
+
 function LessonsPage() {
   const fn = useServerFn(listTeacherLessons);
-  const { data, isLoading } = useQuery({ queryKey: ["teacher", "lessons"], queryFn: () => fn() });
-  const [filter, setFilter] = useState<"all" | "upcoming" | "completed" | "missed">("all");
-
-  const lessons = ((data?.lessons ?? []) as any[]).filter((l) => {
-    if (filter === "upcoming") return l.status === "planned" || l.status === "scheduled";
-    if (filter === "completed") return l.status === "completed";
-    if (filter === "missed") return l.status === "missed" || l.status === "skipped";
+  const query = useQuery({
+    queryKey: ["teacher", "lessons", "validated"],
+    queryFn: async () => {
+      const result = await fn();
+      if (!result || !Array.isArray(result.lessons)) {
+        throw new Error("Unexpected teacher lessons response");
+      }
+      return result;
+    },
+  });
+  const [filter, setFilter] = useState<LessonFilter>("all");
+  const rows = Array.isArray(query.data?.lessons) ? query.data.lessons : [];
+  const lessons = rows.filter((lesson) => {
+    if (filter === "upcoming") return lesson.status === "planned" || lesson.status === "scheduled";
+    if (filter === "completed") return lesson.status === "completed";
+    if (filter === "missed") return lesson.status === "missed" || lesson.status === "skipped";
     return true;
   });
+  const statusLabel: Record<string, string> = {
+    planned: "Запланировано",
+    scheduled: "Запланировано",
+    completed: "Завершено",
+    missed: "Пропущено",
+    skipped: "Пропущено",
+    in_progress: "В работе",
+    cancelled: "Отменено",
+  };
 
   return (
-    <>
-      <PageHeader title="Занятия" lead="Все занятия ваших учеников: планирование, проведение, результаты." />
-
-      <div className="flex gap-2 mb-4 text-sm">
-        {(["all", "upcoming", "completed", "missed"] as const).map((k) => (
-          <button key={k} onClick={() => setFilter(k)} className={`pf-chip ${filter === k ? "is-active" : ""}`}>
-            {k === "all" ? "Все" : k === "upcoming" ? "Ближайшие" : k === "completed" ? "Завершённые" : "Пропущенные"}
+    <article className="pathy-teacher-page">
+      <div className="pathy-teacher-section-top"><PageHeader title="Занятия" lead="Занятия связанных учеников: даты, темы и результаты, если они доступны." /></div>
+      <div className="pathy-teacher-filter" role="group" aria-label="Фильтр занятий">
+        {FILTERS.map((option) => (
+          <button type="button" key={option.value} aria-pressed={filter === option.value}
+            className="pathy-teacher-filter__button" onClick={() => setFilter(option.value)}>
+            {option.label}
           </button>
         ))}
       </div>
-
-      <div className="pf-block">
-        {isLoading && <div className="p-6 text-sm text-muted-foreground">Загрузка…</div>}
-        {!isLoading && lessons.length === 0 && (
-          <div className="p-6 text-sm text-muted-foreground">У связанных учеников пока нет занятий.</div>
-        )}
-        {lessons.map((l: any) => (
-          <Link
-            key={l.id}
-            to="/lesson/$lessonId"
-            params={{ lessonId: l.id }}
-            className="pf-student-row"
-          >
-            <div className="flex-1">
-              <div className="pf-student-row__name">{l.title ?? "Занятие"}</div>
-              <div className="pf-student-row__sub">
-                {l.lesson_date ?? "—"} · {l.student_name} · {l.subject?.name ?? "—"} · {l.topic?.title ?? "—"}
-              </div>
-            </div>
-            {l.score_percent != null && <span className="pf-chip">{l.score_percent}%</span>}
-            <Badge variant="outline">{l.status}</Badge>
-          </Link>
-        ))}
-      </div>
-    </>
+      {query.isError || (query.isSuccess && !Array.isArray(query.data?.lessons)) ? (
+        <div className="pathy-teacher-error" role="alert">
+          Не удалось загрузить занятия.
+          <button type="button" className="pathy-teacher-text-button" onClick={() => query.refetch()}>Повторить</button>
+        </div>
+      ) : query.isPending ? (
+        <p role="status" className="pathy-teacher-hint">Загружаем занятия…</p>
+      ) : lessons.length === 0 ? (
+        <EmptyState icon={<BookOpenText size={23} />}
+          title={filter === "all" ? "Занятий пока нет" : "Нет занятий по выбранному фильтру"}
+          description="Занятия появятся здесь, когда они будут созданы для связанных учеников." />
+      ) : (
+        <ul className="pathy-teacher-lesson-list">
+          {lessons.map((lesson) => (
+            <li key={lesson.id}>
+              <Link to="/teacher/students/$studentId" params={{ studentId: lesson.student_profile_id }} className="pathy-teacher-lesson-row">
+                <div className="min-w-0">
+                  <p className="pathy-teacher-row-caption">
+                    {lesson.lesson_date ?? "Без даты"} · {lesson.student_name ?? "Ученик"} · {lesson.subject?.name ?? "Предмет не указан"}
+                  </p>
+                  <strong>{lesson.title ?? lesson.topic?.title ?? "Занятие"}</strong>
+                  {lesson.topic?.title && <small>Тема: {lesson.topic.title}</small>}
+                </div>
+                <div className="pathy-teacher-lesson-row__meta">
+                  {lesson.score_percent != null && <span className="pathy-teacher-score">{lesson.score_percent}%</span>}
+                  <span className="pathy-teacher-status">{statusLabel[lesson.status ?? ""] ?? lesson.status ?? "Статус не указан"}</span>
+                  <span className="pathy-teacher-hint">К ученику</span><ArrowRight size={18} aria-hidden />
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </article>
   );
 }
