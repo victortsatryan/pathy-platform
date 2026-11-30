@@ -22,8 +22,10 @@ describe("Auth-08 password and OAuth flow contracts",()=>{
     const auth=source("src/routes/auth.index.tsx");
     expect(auth).toContain("supabase.auth.signInWithPassword");
     expect(auth).toContain("supabase.auth.signUp");
-    expect(auth).toContain('provider:"google"');
-    expect(auth).toContain("supabase.auth.signInWithOAuth");
+    expect(auth).toContain('lovable.auth.signInWithOAuth("google"');
+    expect(auth).toContain("redirect_uri:callbackUrl");
+    expect(auth).toContain("window.location.assign(callbackUrl)");
+    expect(auth).not.toContain("supabase.auth.signInWithOAuth");
     expect(auth).toContain("supabase.auth.resetPasswordForEmail");
     expect(auth).toContain("supabase.auth.signInWithOtp");
     expect(auth).not.toContain("setMyRole");
