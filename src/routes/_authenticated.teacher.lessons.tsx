@@ -76,7 +76,7 @@ function LessonsPage() {
         <ul className="pathy-teacher-lesson-list">
           {lessons.map((lesson) => (
             <li key={lesson.id}>
-              <Link to="/lesson/$lessonId" params={{ lessonId: lesson.id }} className="pathy-teacher-lesson-row">
+              <Link to="/teacher/students/$studentId" params={{ studentId: lesson.student_profile_id }} className="pathy-teacher-lesson-row">
                 <div className="min-w-0">
                   <p className="pathy-teacher-row-caption">
                     {lesson.lesson_date ?? "Без даты"} · {lesson.student_name ?? "Ученик"} · {lesson.subject?.name ?? "Предмет не указан"}
@@ -87,7 +87,7 @@ function LessonsPage() {
                 <div className="pathy-teacher-lesson-row__meta">
                   {lesson.score_percent != null && <span className="pathy-teacher-score">{lesson.score_percent}%</span>}
                   <span className="pathy-teacher-status">{statusLabel[lesson.status ?? ""] ?? lesson.status ?? "Статус не указан"}</span>
-                  <ArrowRight size={18} aria-hidden />
+                  <span className="pathy-teacher-hint">К ученику</span><ArrowRight size={18} aria-hidden />
                 </div>
               </Link>
             </li>

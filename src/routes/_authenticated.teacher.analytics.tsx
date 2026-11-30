@@ -19,9 +19,8 @@ function AnalyticsPage() {
     retry: 1,
   });
   const a = query.data;
-  const hasMeasuredTopics =
-    Array.isArray(a?.top_weak) && a.top_weak.length > 0 ||
-    Boolean(a?.needs_attention?.some((student) => student.avg > 0));
+  // Explicit count from the existing progress aggregation. 0% is not proof of missing data.
+  const hasMeasuredTopics = Boolean(a?.measured_students && a.measured_students > 0);
   const attention = Array.isArray(a?.needs_attention) ? a.needs_attention : [];
   const topics = Array.isArray(a?.top_weak) ? a.top_weak : [];
 

@@ -212,7 +212,7 @@ function StudentsPage() {
                     <label className="pathy-teacher-select-label">
                       Статус связи
                       <select
-                        value={student.status === "paused" || student.status === "archived" ? student.status : "active"}
+                        value={student.status === "paused" || student.status === "archived" || student.status === "completed" ? student.status : "active"}
                         disabled={statusMut.isPending}
                         onChange={(event) => statusMut.mutate({
                           link_id: student.link_id,
@@ -222,6 +222,7 @@ function StudentsPage() {
                         <option value="active">{STATUS_LABEL.active}</option>
                         <option value="paused">{STATUS_LABEL.paused}</option>
                         <option value="archived">{STATUS_LABEL.archived}</option>
+                        <option value="completed" disabled>{STATUS_LABEL.completed}</option>
                       </select>
                     </label>
                     <button

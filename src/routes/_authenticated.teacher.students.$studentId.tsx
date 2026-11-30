@@ -300,6 +300,7 @@ function StudentDetail() {
 
       {tab === "lessons" && (
         <div>
+          <p className="pathy-teacher-hint mb-4">Здесь показана история занятий ученика. Отдельный просмотр уроков преподавателем пока не реализован.</p>
           {d.lessons.length === 0 ? (
             <p className="text-sm" style={{ color: "var(--pf-muted)" }}>
               Занятий пока нет.
@@ -312,13 +313,7 @@ function StudentDetail() {
                   className="py-3 flex justify-between items-baseline"
                   style={{ borderBottom: "1px solid var(--pf-line)" }}
                 >
-                  <Link
-                    to="/student/lesson/$lessonId"
-                    params={{ lessonId: l.id }}
-                    className="text-[14px] hover:underline"
-                  >
-                    {l.title}
-                  </Link>
+                  <span className="text-[14px] font-medium">{l.title}</span>
                   <span
                     className="font-mono text-[11px] uppercase tracking-widest"
                     style={{ color: "var(--pf-muted)" }}
