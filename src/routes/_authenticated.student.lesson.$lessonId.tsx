@@ -109,12 +109,16 @@ function LessonPage() {
     ];
   }, [materials, tasks]);
 
-  if (q.isLoading) {
+  if (q.isPending) {
     return (
-      <div className="pf-reader py-16">
+      <div role="status" className="pf-reader py-16">
         <p className="pf-eyebrow">загрузка…</p>
       </div>
     );
+  }
+
+  if (q.isError) {
+    return <div role="alert" className="pathy-student-error">Не удалось загрузить занятие. Попробуйте обновить страницу.</div>;
   }
 
   const lesson: any = q.data?.lesson;
@@ -142,11 +146,14 @@ function LessonPage() {
   const step = steps[idx];
   const go = (i: number) => {
     setStepIdx(Math.max(0, Math.min(steps.length - 1, i)));
-    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+    if (typeof window !== "undefined") {
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+    }
   };
 
   return (
-    <article className="pf-reader pf-rise">
+    <article className="pf-reader pf-rise pathy-student-content pathy-student-content--reading pathy-student-lesson">
       <div className="pf-section-eyebrow">
         <Link
           to="/student/path"
@@ -181,7 +188,7 @@ function LessonPage() {
                 onClick={() => go(i)}
                 aria-label={`Шаг ${i + 1}: ${KIND_LABEL[s.kind]}`}
                 aria-current={i === idx ? "step" : undefined}
-                className="h-2 flex-1 min-w-[14px]"
+                className="pathy-student-lesson__step flex-1 min-w-[16px]"
                 style={{
                   background:
                     i === idx
@@ -194,13 +201,13 @@ function LessonPage() {
             );
           })}
         </div>
-        <p className="mt-3 font-mono text-[11px] uppercase tracking-widest" style={{ color: "var(--pf-muted)" }}>
+        <p className="mt-3 text-[13px]" style={{ color: "var(--pathy-text-secondary)" }}>
           шаг {idx + 1} из {steps.length} · {KIND_LABEL[step.kind]}
           {taskSteps.length > 0 ? ` · ответов ${attempts.length} / ${taskSteps.length}` : ""}
         </p>
       </nav>
 
-      <section className="mb-10" key={step.key}>
+      <section className="pathy-student-lesson__body mb-10" key={step.key}>
         {step.kind === "theory" && <MaterialBody mat={step.mat} label="Теория" />}
 
         {step.kind === "self" && (
@@ -282,7 +289,7 @@ function LessonPage() {
               <div>
                 {unanswered > 0 && (
                   <p className="text-[14px] mb-4" style={{ color: "var(--pf-cinnabar)" }}>
-                    Осталось ответить на заданий: {unanswered}.
+                    Осталось заданий без ответа: {unanswered}.
                   </p>
                 )}
                 <button
@@ -332,14 +339,14 @@ function LessonPage() {
 
 function MaterialBody({ mat, label }: { mat: any; label: string }) {
   return (
-    <div>
-      <p className="font-mono text-[11px] uppercase tracking-widest mb-3" style={{ color: "var(--pf-muted)" }}>
+    <div className="pathy-student-reading">
+      <p className="text-[13px] font-medium mb-3" style={{ color: "var(--pf-muted)" }}>
         {label}
         {mat?.source_name ? ` · ${mat.source_name}` : ""}
       </p>
       <h2 className="text-[22px] font-medium leading-snug mb-5">{mat?.title}</h2>
       {mat?.content_text ? (
-        <div className="text-[15px] leading-relaxed whitespace-pre-wrap break-words">{mat.content_text}</div>
+        <div className="pathy-student-reading__text text-[15px] leading-relaxed whitespace-pre-wrap break-words">{mat.content_text}</div>
       ) : (
         <p className="text-[14px]" style={{ color: "var(--pf-muted)" }}>
           {mat?.description ?? "Текст материала не загружен."}
@@ -430,7 +437,7 @@ function TaskStep({
               onChange={(e) => onChange(e.target.value)}
               placeholder="Ваш ответ"
               aria-label="Ваш ответ"
-              className="pf-input-line max-w-xs"
+              className="pf-input-line max-w-xs py-2"
               maxLength={200}
             />
             <button type="submit" disabled={pending || !value.trim()} className="pf-btn pf-btn--accent">

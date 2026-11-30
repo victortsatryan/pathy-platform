@@ -1,17 +1,17 @@
-// Абстрактная композиция в духе конструктивизма / Bauhaus.
+// Ранние композиции, приведённые к общей палитре Stone & Ochre.
 // Без школьников, без персонажей — только формы, линии, ритм.
-// На экране — только один доминирующий акцентный цвет.
+// Геометрия и палитра строго соответствуют Stone & Ochre.
 
 type Variant = "today" | "calendar" | "library" | "profile" | "ai" | "minimal";
 
 const PALETTE = {
-  ink: "#202124",
-  paper: "#F7F4EE",
-  line: "#C9C5BB",
-  cinnabar: "#D6452F",
-  ultramarine: "#3559C7",
-  mustard: "#D7A52A",
-  forest: "#3D6A4A",
+  ink: "var(--pathy-color-ink)",
+  paper: "var(--pathy-color-paper)",
+  line: "var(--pathy-color-stone)",
+  cinnabar: "var(--pathy-color-ochre-deep)",
+  ultramarine: "var(--pathy-color-blue)",
+  mustard: "var(--pathy-color-ochre)",
+  forest: "var(--pathy-color-blue-deep)",
 };
 
 export function ConstructivistIllo({

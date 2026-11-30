@@ -61,16 +61,16 @@ export const Route = createFileRoute("/_authenticated/student/analytics")({
 
 
 const STATUS_COLOR: Record<string, string> = {
-  weak: "var(--pf-cinnabar, #c0392b)",
-  needs_review: "var(--pf-blue, #1d4ed8)",
-  learning: "var(--pf-mustard, #d69e2e)",
-  stable: "var(--pf-mustard, #d69e2e)",
-  mastered: "var(--pf-green, #2f855a)",
-  not_started: "var(--pf-muted, #888)",
+  weak: "var(--pathy-color-ochre-deep)",
+  needs_review: "var(--pathy-color-blue-deep)",
+  learning: "var(--pathy-color-ochre-deep)",
+  stable: "var(--pathy-color-blue-deep)",
+  mastered: "var(--pathy-color-success)",
+  not_started: "var(--pathy-text-secondary)",
 };
 
 function Bar({ value, max = 100 }: { value: number; max?: number }) {
-  const pct = Math.max(0, Math.min(100, Math.round((value / max) * 100)));
+  const pct = Math.max(0, Math.min(100, Math.round((value / (max > 0 ? max : 100)) * 100)));
   return (
     <div className="h-2 w-full bg-[color:var(--pf-line)] rounded">
       <div className="h-2 bg-[color:var(--pf-ink)] rounded" style={{ width: `${pct}%` }} />
@@ -84,8 +84,11 @@ function StudentAnalytics() {
   });
   const [overviewQ, subjectsQ, weakQ, mistakesQ, dynamicsQ, reviewQ, recsQ, forecastQ, activityQ] = results;
 
+  if (results.some((r) => r.isError)) {
+    return <div className="pathy-student-error" role="alert">Не удалось загрузить часть аналитики. Попробуйте обновить страницу.</div>;
+  }
   if (results.some((r) => r.isLoading)) {
-    return <div className="pf-block text-[14px] text-[color:var(--pf-muted)]">Загружаем аналитику…</div>;
+    return <div role="status" className="pathy-student-muted">Загружаем аналитику…</div>;
   }
 
   const overview = overviewQ.data!;
@@ -109,19 +112,19 @@ function StudentAnalytics() {
 
 
   return (
-    <>
+    <article className="pathy-student-content">
       <PageHeader
         title="Аналитика обучения"
-        lead="Карта твоего прогресса: что освоено, где слабые места и что делать дальше."
+        lead="Подтверждённые результаты обучения, темы для повторения и дальнейшие шаги."
       />
 
       {/* Overview */}
       <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-px bg-[color:var(--pf-line-strong)] border border-[color:var(--pf-line-strong)] rounded mb-10">
         {[
-          { label: "Средний уровень", value: `${overview.avg_mastery}%` },
-          { label: "Освоено тем", value: `${overview.mastered_topics} / ${overview.total_topics}` },
-          { label: "Слабые темы", value: overview.weak_topics },
-          { label: "Серия дней", value: overview.streak_days },
+          { label: "Средний уровень", value: overview.total_topics > 0 ? `${overview.avg_mastery}%` : "Нет измерений" },
+          { label: "Освоено тем", value: overview.total_topics > 0 ? `${overview.mastered_topics} / ${overview.total_topics}` : "Нет измерений" },
+          { label: "Темы для внимания", value: overview.total_topics > 0 ? overview.weak_topics : "Нет измерений" },
+          { label: "Серия дней", value: overview.lessons_count > 0 ? overview.streak_days : "Нет занятий" },
         ].map((s) => (
           <div key={s.label} className="bg-[color:var(--pf-paper)] p-5">
             <div className="pf-eyebrow mb-2">{s.label}</div>
@@ -131,7 +134,7 @@ function StudentAnalytics() {
       </section>
 
       {/* Goal forecast */}
-      {forecast && (
+      {forecast && overview.total_topics > 0 && forecast.target_score > 0 && (
         <section className="pf-block mb-10">
           <p className="pf-eyebrow mb-3">Прогноз достижения цели</p>
           <div className="grid sm:grid-cols-3 gap-6 items-end">
@@ -175,7 +178,7 @@ function StudentAnalytics() {
                   {s.program_title ?? "Программа не выбрана"} · {s.topics_total} тем
                 </div>
               </div>
-              <Bar value={s.avg_mastery} />
+              {s.topics_total > 0 ? <Bar value={s.avg_mastery} /> : <p className="pathy-student-muted">Недостаточно измерений</p>}
               <div className="grid sm:grid-cols-2 gap-4 mt-3 text-[13px]">
                 {s.weak_topics.length > 0 && (
                   <div>
@@ -362,6 +365,6 @@ function StudentAnalytics() {
           ))}
         </div>
       </section>
-    </>
+    </article>
   );
 }

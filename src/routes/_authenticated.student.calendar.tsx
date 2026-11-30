@@ -1,168 +1,94 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-
-import { SectionEyebrow } from "@/components/oge/section-eyebrow";
-import { SectionBoundary } from "@/components/section-boundary";
+import { ArrowRight, CalendarDays } from "lucide-react";
+import { PageHeader } from "@/components/oge/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import type { CalendarEvent } from "@/lib/models/schemas";
 import { listQuery } from "@/lib/query/defaults";
 import { learningPathRepo } from "@/lib/repositories/learning-path.repository";
 
-export const Route = createFileRoute("/_authenticated/student/calendar")({
-  component: CalendarRoute,
-});
+export const Route = createFileRoute("/_authenticated/student/calendar")({ component: CalendarRoute });
 
 const STATUS_LABEL: Record<string, string> = {
-  planned: "запланировано",
-  in_progress: "в работе",
-  completed: "пройдено",
-  skipped: "пропущено",
-  rescheduled: "перенесено",
+  planned: "Запланировано",
+  in_progress: "В работе",
+  completed: "Завершено",
+  skipped: "Пропущено",
+  rescheduled: "Перенесено",
+  cancelled: "Отменено",
 };
-
-function isToday(dateStr: string) {
-  const today = new Date().toISOString().slice(0, 10);
-  return dateStr === today;
-}
+const EVENT_LABEL: Record<string, string> = {
+  diagnostic: "Диагностика",
+  lesson: "Занятие",
+  review: "Повторение",
+};
 
 function CalendarRoute() {
   const q = useQuery(listQuery<CalendarEvent>(["calendar-events"], () => learningPathRepo.calendarEvents()));
-
-  const events = q.data;
-  const grouped = events.reduce<Record<string, CalendarEvent[]>>((acc, e) => {
-    (acc[e.event_date] ??= []).push(e);
+  const grouped = q.data.reduce<Record<string, CalendarEvent[]>>((acc, event) => {
+    (acc[event.event_date] ??= []).push(event);
     return acc;
   }, {});
   const dates = Object.keys(grouped).sort();
+  const today = new Date().toLocaleDateString("sv-SE");
 
   return (
-    <article className="pf-reader-wide pf-rise">
-      <div className="pf-section-eyebrow">
-        <span className="pf-section-eyebrow__label">
-          <b>Календарь</b> / маршрут
-        </span>
-        <Link
-          to="/student/path"
-          className="pf-section-eyebrow__label hover:text-[color:var(--pf-ink)]"
-        >
-          Маршрут →
-        </Link>
+    <article className="pathy-student-content">
+      <div className="pf-topbar">
+        <span className="pf-crumb">Обучение / календарь</span>
+        <Link to="/student/path" className="pathy-student-utility">Мой маршрут <ArrowRight size={15} className="inline" aria-hidden /></Link>
       </div>
-
-      <header className="mb-12">
-        <p className="pf-eyebrow mb-4">учебные события</p>
-        <h1 className="pf-h1">Календарь</h1>
-        <p className="pf-lead">
-          События подтягиваются из учебного маршрута: занятия, диагностики, повторения.
-        </p>
-      </header>
-
-      {q.isLoading ? (
-        <p className="text-sm" style={{ color: "var(--pf-muted)" }}>
-          Загрузка…
-        </p>
-      ) : events.length === 0 ? (
-        <div>
-          <p className="text-sm mb-4" style={{ color: "var(--pf-muted)" }}>
-            В календаре пока нет событий. Сформируйте маршрут и сгенерируйте календарь.
-          </p>
-          <Link to="/student/path" className="pf-btn pf-btn--ghost">
-            → к учебному маршруту
-          </Link>
-        </div>
+      <PageHeader title="Календарь" lead="Здесь собраны запланированные занятия и другие учебные события. Маршрут и диагностику можно использовать по желанию." />
+      {q.isError ? (
+        <p className="pathy-student-error" role="alert">Не удалось загрузить календарь. Попробуйте обновить страницу.</p>
+      ) : q.isFetching && !q.data.length ? (
+        <p className="pathy-student-muted" role="status">Загружаем события…</p>
+      ) : dates.length === 0 ? (
+        <EmptyState
+          icon={<CalendarDays size={24} />}
+          title="В календаре пока нет событий"
+          description="Можно открыть маршрут или самостоятельно выбрать тему. Диагностика не обязательна."
+          action={<Link to="/student/path" className="pf-btn pf-btn--ghost">К учебному маршруту</Link>}
+        />
       ) : (
-        <div className="grid gap-0">
-          {dates.map((date) => {
-            const today = isToday(date);
-            return (
-              <section
-                key={date}
-                className="py-6"
-                style={{
-                  borderTop: "1px solid var(--pf-line-strong)",
-                }}
-              >
-                <div className="grid grid-cols-[140px,1fr] gap-8 items-start">
-                  <div>
-                    <div
-                      className="font-mono text-[11px] uppercase tracking-widest"
-                      style={{
-                        color: today ? "var(--pf-ink)" : "var(--pf-muted)",
-                      }}
-                    >
-                      {today ? "Сегодня" : new Date(date).toLocaleDateString("ru", { weekday: "short" })}
-                    </div>
-                    <div
-                      className="mt-1 text-2xl font-medium leading-tight"
-                      style={{
-                        color: today ? "var(--pf-cinnabar)" : "var(--pf-ink)",
-                      }}
-                    >
-                      {new Date(date).toLocaleDateString("ru", {
-                        day: "numeric",
-                        month: "long",
-                      })}
-                    </div>
-                  </div>
-
-                  <ul className="grid gap-0">
-                    {grouped[date].map((e) => (
-                      <li key={e.id}>
-                        <EventRow e={e} />
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </section>
-            );
-          })}
-          <div style={{ borderTop: "1px solid var(--pf-line-strong)" }} />
+        <div className="pathy-student-calendar">
+          {dates.map((date) => (
+            <section key={date} className="pathy-student-calendar__day">
+              <div className="pathy-student-calendar__date">
+                <span>{date === today ? "Сегодня" : new Date(date + "T12:00:00").toLocaleDateString("ru", { weekday: "long" })}</span>
+                <strong>{new Date(date + "T12:00:00").toLocaleDateString("ru", { day: "numeric", month: "long" })}</strong>
+              </div>
+              <ul className="pathy-student-calendar__events">
+                {grouped[date].map((event) => (
+                  <li key={event.id}>
+                    <CalendarEventRow event={event} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
         </div>
       )}
     </article>
   );
 }
 
-function EventRow({ e }: { e: CalendarEvent }) {
+function CalendarEventRow({ event }: { event: CalendarEvent }) {
   const inner = (
-    <div
-      className="grid grid-cols-[64px,1fr,120px] items-center gap-4 py-3"
-      style={{ borderBottom: "1px solid var(--pf-line)" }}
-    >
-      <div
-        className="font-mono text-[12px]"
-        style={{ color: "var(--pf-muted)" }}
-      >
-        {e.start_time?.slice(0, 5) ?? "—"}
-      </div>
-      <div>
-        <div className="text-[14px] font-medium">{e.title}</div>
-        <div
-          className="mt-0.5 font-mono text-[11px] uppercase tracking-widest"
-          style={{ color: "var(--pf-muted)" }}
-        >
-          {e.event_type}
-          {e.subjects?.name ? ` · ${e.subjects.name}` : ""}
-          {e.topics?.title ? ` · ${e.topics.title}` : ""}
-        </div>
-      </div>
-      <div
-        className="text-right font-mono text-[11px] uppercase tracking-widest"
-        style={{ color: "var(--pf-muted)" }}
-      >
-        {STATUS_LABEL[e.status] ?? e.status}
-      </div>
-    </div>
+    <>
+      <span className="pathy-student-calendar__time">{event.start_time?.slice(0, 5) || "—"}</span>
+      <span className="pathy-student-calendar__description">
+        <strong>{event.title || event.topics?.title || EVENT_LABEL[event.event_type] || "Учебное событие"}</strong>
+        <small>{EVENT_LABEL[event.event_type] || event.event_type}{event.subjects?.name ? " · " + event.subjects.name : ""}</small>
+      </span>
+      <span className="pathy-student-status">{STATUS_LABEL[event.status] || event.status}</span>
+    </>
   );
-  if (e.lesson_id) {
-    return (
-      <Link
-        to="/student/lesson/$lessonId"
-        params={{ lessonId: e.lesson_id }}
-        className="block hover:bg-[color:color-mix(in_oklab,var(--pf-line)_40%,transparent)]"
-      >
-        {inner}
-      </Link>
-    );
+  if (event.lesson_id) {
+    return <Link to="/student/lesson/$lessonId" params={{ lessonId: event.lesson_id }} className="pathy-student-calendar__event">{inner}</Link>;
   }
-  return inner;
+  if (event.diagnostic_session_id) {
+    return <Link to="/student/diagnostic/$sessionId" params={{ sessionId: event.diagnostic_session_id }} className="pathy-student-calendar__event">{inner}</Link>;
+  }
+  return <div className="pathy-student-calendar__event">{inner}</div>;
 }

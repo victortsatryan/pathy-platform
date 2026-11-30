@@ -71,9 +71,9 @@ function DiagnosticHub() {
 
   return (
     <main className="min-h-screen" style={{ background: "var(--pf-paper)" }}>
-      <div className="max-w-5xl mx-auto px-10 py-10">
+      <div className="max-w-5xl mx-auto px-10 py-10 pathy-student-content">
         <div className="pf-topbar">
-          <Link to="/student" className="pf-crumb hover:text-[color:var(--pf-ink)]">
+          <Link to="/student/path" className="pf-crumb hover:text-[color:var(--pf-ink)]">
             <ArrowLeft className="h-3 w-3 inline mr-1" /> к маршруту
           </Link>
           <div className="pf-crumb"><b>диагностика</b> · карта пробелов</div>
@@ -82,10 +82,10 @@ function DiagnosticHub() {
         <PageHeader
           crumb={<>инструмент навигации</>}
           title="Диагностика"
-          lead="Короткие тесты, чтобы определить уровень и слабые темы. Результаты сразу обновляют карту знаний."
+          lead="Диагностика помогает уточнить учебные рекомендации, но её можно пропустить и сразу приступить к занятиям."
         />
 
-        <section className="pf-block mt-8 mb-8">
+        <section className="pathy-student-filter mt-8 mb-8">
           <p className="pf-eyebrow mb-4">фильтры</p>
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
@@ -121,8 +121,10 @@ function DiagnosticHub() {
           <p className="pf-eyebrow mb-2">доступные диагностики</p>
           <h2 className="pf-h2 mb-6">Выберите тест</h2>
 
-          {tests.isLoading ? (
-            <p className="text-sm text-[color:var(--pf-muted)]">Загрузка…</p>
+          {tests.isError ? (
+            <p role="alert" className="pathy-student-error">Не удалось загрузить диагностические тесты.</p>
+          ) : tests.isFetching && tests.data.length === 0 ? (
+            <p role="status" className="pathy-student-muted">Загружаем тесты…</p>
           ) : tests.data.length === 0 ? (
             <p className="text-sm text-[color:var(--pf-muted)]">
               По заданным фильтрам диагностик пока нет.
@@ -130,7 +132,7 @@ function DiagnosticHub() {
           ) : (
             <div className="grid md:grid-cols-2 gap-4">
               {tests.data.map((t) => (
-                <div key={t.id} className="pf-role-tile">
+                <div key={t.id} className="pathy-student-surface">
                   <p className="pf-eyebrow">
                     {TYPE_LABEL[t.diagnostic_type ?? ""] ?? t.diagnostic_type}
                     {t.subject?.name ? ` · ${t.subject.name}` : ""}
@@ -146,7 +148,7 @@ function DiagnosticHub() {
                     <span className="font-mono text-[12px] text-[color:var(--pf-muted)]">
                       {t.duration_minutes ? `≈ ${t.duration_minutes} мин · ` : ""}
                       {t.attempt_status === "completed"
-                        ? `пройдено · ${t.attempt_score_percent ?? 0}%`
+                        ? t.attempt_score_percent == null ? "пройдено · нет результата" : `пройдено · ${t.attempt_score_percent}%`
                         : t.attempt_status === "in_progress"
                           ? "попытка не завершена"
                           : "не проходилась"}
@@ -191,7 +193,11 @@ function DiagnosticHub() {
         <section className="pf-block">
           <p className="pf-eyebrow mb-2">журнал</p>
           <h2 className="pf-h2 mb-6">История попыток</h2>
-          {history.data.length === 0 ? (
+          {history.isError ? (
+            <p role="alert" className="pathy-student-error">Не удалось загрузить историю попыток.</p>
+          ) : history.isFetching && history.data.length === 0 ? (
+            <p role="status" className="pathy-student-muted">Загружаем историю…</p>
+          ) : history.data.length === 0 ? (
             <p className="text-sm text-[color:var(--pf-muted)]">
               Пока попыток нет. После прохождения диагностики результаты появятся здесь.
             </p>
@@ -200,7 +206,7 @@ function DiagnosticHub() {
               {history.data.map((h) => (
                 <li
                   key={h.id}
-                  className="grid grid-cols-[1fr,90px,140px] gap-4 py-2 border-b border-[color:var(--pf-divider)] items-center"
+                  className="pathy-student-diagnostic-history-row gap-4 py-3 border-b border-[color:var(--pathy-border)] items-center"
                 >
                   <div>
                     <div className="font-medium">
@@ -211,7 +217,7 @@ function DiagnosticHub() {
                     </div>
                   </div>
                   <div className="font-mono text-[13px] text-right">
-                    {h.status === "completed" ? `${h.score_percent ?? 0}%` : "—"}
+                    {h.status === "completed" && h.score_percent != null ? h.score_percent + "%" : "—"}
                   </div>
                   <div className="text-right">
                     <Link

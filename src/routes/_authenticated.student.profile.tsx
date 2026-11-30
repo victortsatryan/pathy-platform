@@ -126,7 +126,7 @@ function StudentProfilePage() {
 
   return (
     <main className="min-h-screen" style={{ background: "var(--pf-paper)" }}>
-      <div className="max-w-5xl mx-auto px-10 py-14 pf-rise">
+      <div className="max-w-5xl mx-auto px-10 py-14 pf-rise pathy-student-content">
         <div className="pf-section-eyebrow">
           <span className="pf-section-eyebrow__label inline-flex items-center gap-3">
             <PathyLogo size="sm" />
@@ -136,27 +136,19 @@ function StudentProfilePage() {
 
         <header className="mt-10 mb-14 max-w-3xl">
           <p className="pf-eyebrow mb-3">
-            исследователь{p?.grade ? ` · ${p.grade} класс` : ""}
+            Мой профиль{p?.grade ? ` · ${p.grade} класс` : ""}
           </p>
           <h1 className="pf-h1" style={{ maxWidth: "18ch" }}>
-            {(() => {
-              const chars = Array.from(displayName || user?.email || "Профиль ученика");
-              return (
-                <>
-                  {chars.slice(0, -1).join("")}
-                  <span style={{ color: "var(--pf-mustard)" }}>{chars.slice(-1).join("")}</span>
-                </>
-              );
-            })()}
+            {displayName || user?.email || "Профиль ученика"}
           </h1>
           <span
             aria-hidden
             className="block mt-4"
-            style={{ width: 56, height: 2, background: "var(--pf-cinnabar)" }}
+            style={{ width: 56, height: 2, background: "var(--pathy-color-ochre)" }}
           />
           <p className="pf-lead mt-6">
             {p?.learning_goal ||
-              "Учебный профиль — карта территории. Здесь живут цели, выбранные предметы, прогресс по темам и слабые места."}
+              "Здесь собраны ваши цели, выбранные предметы и доступные сведения об обучении."}
           </p>
         </header>
 
@@ -199,10 +191,10 @@ function StudentProfilePage() {
         <section className="mb-16">
           <SectionEyebrow section="сводка" sub="ключевые числа" />
           <dl className="mt-6 grid sm:grid-cols-4 gap-0 border-t border-[color:var(--pf-line-strong)]">
-            <Metric label="предметов" value={mySubjects.data?.length ?? 0} />
-            <Metric label="слабых тем" value={analytics.data?.weakCount ?? 0} accent />
-            <Metric label="на повторение" value={analytics.data?.reviewCount ?? 0} />
-            <Metric label="ошибок" value={analytics.data?.mistakesCount ?? 0} />
+            <Metric label="предметов" value={mySubjects.isError ? "—" : mySubjects.data.length} />
+            <Metric label="тем для внимания" value={analytics.isError ? "—" : analytics.data?.bySubject?.length ? analytics.data.weakCount : "Нет данных"} accent />
+            <Metric label="на повторение" value={analytics.isError ? "—" : analytics.data?.bySubject?.length ? analytics.data.reviewCount : "Нет данных"} />
+            <Metric label="ошибок" value={analytics.isError ? "—" : analytics.data?.bySubject?.length ? analytics.data.mistakesCount : "Нет данных"} />
           </dl>
         </section>
 
@@ -241,7 +233,7 @@ function StudentProfilePage() {
                     <button
                       type="button"
                       onClick={() => setSelectedSubjectId(ss.subject?.id ?? null)}
-                      className={`w-full text-left grid grid-cols-[40px,1fr,220px,160px] items-center gap-6 py-5 px-2 -mx-2 transition-colors hover:bg-[color:color-mix(in_oklab,var(--pf-line)_25%,transparent)] ${
+                      className={`pathy-student-profile-subject w-full text-left items-center gap-6 py-5 px-2 transition-colors hover:bg-[color:var(--pathy-accent-cool-soft)] ${
                         active ? "bg-[color:color-mix(in_oklab,var(--pf-mustard)_10%,transparent)]" : ""
                       }`}
                     >
@@ -271,13 +263,13 @@ function StudentProfilePage() {
                         <div className="pf-bar">
                           <div
                             className="pf-bar__fill"
-                            style={{ width: `${stat?.avg ?? 0}%` }}
+                            style={{ width: `${stat?.totalTopics ? stat.avg : 0}%` }}
                           />
                         </div>
                         <div className="flex justify-between font-mono text-[11px] text-[color:var(--pf-muted)] mt-1">
-                          <span>{stat?.avg ?? 0}%</span>
+                          <span>{stat?.totalTopics ? stat.avg + "%" : "Недостаточно данных"}</span>
                           <span>
-                            слабых {stat?.weakCount ?? 0} · тем {stat?.totalTopics ?? 0}
+                            {stat?.totalTopics ? "Для внимания " + stat.weakCount + " · тем " + stat.totalTopics : "Нет измерений"}
                           </span>
                         </div>
                       </div>
@@ -315,7 +307,7 @@ function StudentProfilePage() {
                 {topicProgress.data.map((row) => (
                   <li
                     key={row.id}
-                    className="grid grid-cols-[1fr,80px,160px] items-center gap-6 py-3 border-b border-[color:var(--pf-line)]"
+                    className="pathy-student-profile-topic-row items-center gap-6 py-3 border-b border-[color:var(--pathy-border)]"
                   >
                     <span className="text-[14px]">{row.topic?.title}</span>
                     <span className="font-mono text-[13px] text-right">
@@ -403,7 +395,7 @@ function StudentProfilePage() {
               <Link to="/student/calendar">Открыть календарь</Link>
             </Button>
             <Button asChild variant="outline">
-              <Link to="/student/progress">Аналитика</Link>
+              <Link to="/student/analytics">Аналитика</Link>
             </Button>
             <Button asChild variant="outline">
               <Link to="/student/assistant">Спросить AI</Link>
@@ -417,7 +409,7 @@ function StudentProfilePage() {
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
-    <div className="grid grid-cols-[180px,1fr] gap-6 py-3 border-b border-[color:var(--pf-line)]">
+    <div className="pathy-student-profile-field gap-6 py-3 border-b border-[color:var(--pathy-border)]">
       <dt className="pf-eyebrow">{label}</dt>
       <dd className="text-[14px]">{value}</dd>
     </div>
@@ -430,7 +422,7 @@ function Metric({
   accent,
 }: {
   label: string;
-  value: number;
+  value: number | string;
   accent?: boolean;
 }) {
   return (
@@ -438,7 +430,7 @@ function Metric({
       <dt className="pf-eyebrow mb-2">{label}</dt>
       <dd
         className="font-mono text-3xl"
-        style={accent ? { color: "var(--pf-cinnabar)" } : undefined}
+        style={accent ? { color: "var(--pathy-color-blue-deep)" } : undefined}
       >
         {value}
       </dd>

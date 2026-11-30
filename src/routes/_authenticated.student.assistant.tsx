@@ -351,7 +351,7 @@ function AssistantPage() {
   });
 
   return (
-    <article className="pf-reader-wide pf-rise">
+    <article className="pathy-student-content pathy-student-chat pf-rise">
       <div className="pf-section-eyebrow">
         <span className="pf-section-eyebrow__label inline-flex items-center gap-3">
           <PathyLogo size="sm" />
@@ -362,14 +362,14 @@ function AssistantPage() {
             ? limit.globalExhausted
               ? "общий лимит на сегодня исчерпан"
               : `осталось ${limit.userRemaining} из ${limit.perUserLimit} запросов`
-            : "модель gpt-4o"}
+            : "помощник Pathy"}
         </span>
       </div>
 
       <header className="mb-12">
         <p className="pf-eyebrow mb-4">персональный ассистент</p>
         <h1 className="pf-h1" style={{ maxWidth: "16ch" }}>
-          Спроси <span style={{ color: "var(--pf-cinnabar)" }}>Pathy</span>
+          Учебный <span style={{ color: "var(--pathy-color-blue-deep)" }}>помощник</span>
         </h1>
         <span
           aria-hidden
@@ -377,19 +377,18 @@ function AssistantPage() {
           style={{ width: 56, height: 2, background: "var(--pf-mustard)" }}
         />
         <p className="pf-lead mt-6" style={{ maxWidth: "60ch" }}>
-          Навигатор видит твой маршрут, диагностики и слабые темы. Разберёт ошибку, подберёт задания из банка,
-          предложит изменения в плане — ты подтверждаешь.
+          Задавайте вопросы о занятиях и темах. Помощник может предложить следующий шаг, а решение остаётся за вами.
         </p>
       </header>
 
-      <div className="grid gap-8 lg:grid-cols-[220px,1fr] items-start">
+      <div className="pathy-student-chat__layout items-start">
         {/* ── Sidebar: conversations ── */}
         <aside className="lg:sticky lg:top-4">
           <SectionEyebrow section="01" sub="Диалоги" mark="ink" />
           <button
             type="button"
             onClick={startNewConversation}
-            className="w-full inline-flex items-center justify-between gap-2 py-3 px-4 mb-4 text-[13px] uppercase tracking-widest font-mono border transition"
+            className="w-full inline-flex items-center justify-between gap-2 py-3 px-4 mb-4 text-[14px] font-medium border rounded-lg transition"
             style={{
               borderColor: "var(--pf-ink)",
               background: conversationId === null ? "var(--pf-ink)" : "transparent",
@@ -414,7 +413,7 @@ function AssistantPage() {
                       className="group grid grid-cols-[1fr,auto] gap-2 items-start py-3 pr-1 cursor-pointer"
                       onClick={() => openConversation(c.id)}
                       style={{
-                        borderLeft: active ? "3px solid var(--pf-cinnabar)" : "3px solid transparent",
+                        borderLeft: active ? "3px solid var(--pathy-color-ochre-deep)" : "3px solid transparent",
                         paddingLeft: 10,
                       }}
                     >
@@ -436,7 +435,7 @@ function AssistantPage() {
                           removeConversation(c.id);
                         }}
                         aria-label="Удалить диалог"
-                        className="opacity-0 group-hover:opacity-100 p-1"
+                        className="opacity-80 group-hover:opacity-100 focus-visible:opacity-100 p-2"
                         style={{ color: "var(--pf-muted)" }}
                       >
                         <Trash2 className="h-3 w-3" />
@@ -593,7 +592,7 @@ function AssistantPage() {
               e.preventDefault();
               send(input);
             }}
-            className="relative"
+            className="relative pathy-student-chat__composer"
             style={{ border: "1px solid var(--pf-line-strong)", background: "var(--pf-paper)" }}
           >
             <input
@@ -656,7 +655,7 @@ function AssistantPage() {
             </div>
           </form>
 
-          <p className="mt-3 font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--pf-muted)" }}>
+          <p className="mt-3 text-[12px] text-[color:var(--pathy-text-secondary)]" style={{ color: "var(--pf-muted)" }}>
             enter — отправить · shift+enter — перенос · фото и pdf принимаются
           </p>
         </section>

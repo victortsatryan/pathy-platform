@@ -13,14 +13,14 @@ import {
 export const Route = createFileRoute("/_authenticated/student/subjects/$subjectId")({
   component: SubjectMapPage,
   errorComponent: ({ error }) => (
-    <div className="p-10">Ошибка: {String((error as any)?.message ?? error)}</div>
+    <div role="alert" className="pathy-student-error">Ошибка: {String((error as any)?.message ?? error)}</div>
   ),
-  notFoundComponent: () => <div className="p-10">Предмет не найден</div>,
+  notFoundComponent: () => <div className="pathy-student-note">Предмет не найден.</div>,
 });
 
 const STATUS_LABEL: Record<string, string> = {
   not_started: "не начато",
-  weak: "слабая",
+  weak: "нужна проверка",
   learning: "в работе",
   stable: "стабильно",
   mastered: "освоено",
@@ -58,9 +58,9 @@ function SubjectMapPage() {
 
   return (
     <main className="min-h-screen" style={{ background: "var(--pf-paper)" }}>
-      <div className="max-w-5xl mx-auto px-10 py-10">
+      <div className="max-w-5xl mx-auto px-10 py-10 pathy-student-content">
         <div className="pf-topbar">
-          <Link to="/profile" className="pf-crumb hover:text-[color:var(--pf-ink)]">
+          <Link to="/student/subjects" className="pf-crumb hover:text-[color:var(--pf-ink)]">
             <ArrowLeft className="h-3 w-3 inline mr-1" /> к профилю
           </Link>
           <div className="pf-crumb">
@@ -81,7 +81,9 @@ function SubjectMapPage() {
         />
 
         <section className="pf-block mt-8">
-          {tree.isLoading ? (
+          {tree.isError ? (
+            <p role="alert" className="pathy-student-error">Не удалось загрузить карту тем.</p>
+          ) : tree.isPending ? (
             <p className="text-sm text-[color:var(--pf-muted)]">Загрузка…</p>
           ) : (tree.data ?? []).length === 0 ? (
             <p className="text-sm text-[color:var(--pf-muted)]">
@@ -105,11 +107,11 @@ function TopicNode({ node, depth }: { node: any; depth: number }) {
   const hasChildren = (node.children ?? []).length > 0;
   const p = node.progress;
   const status = p?.status ?? "not_started";
-  const score = p?.mastery_score ?? 0;
+  const score = p && typeof p.mastery_score === "number" ? p.mastery_score : null;
   return (
     <li>
       <div
-        className="grid grid-cols-[24px,1fr,80px,140px] items-center gap-4 py-2 border-b border-[color:var(--pf-divider)]"
+        className="pathy-student-topic-row py-3 border-b border-[color:var(--pathy-border)]"
         style={{ paddingLeft: depth * 20 }}
       >
         <button
@@ -121,23 +123,23 @@ function TopicNode({ node, depth }: { node: any; depth: number }) {
         >
           {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         </button>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0 flex-wrap">
           <span className={`inline-block h-2 w-2 rounded-full ${STATUS_DOT[status] ?? STATUS_DOT.not_started}`} />
           <Link
             to="/student/topics/$topicId"
             params={{ topicId: node.id }}
-            className="font-medium hover:underline"
+            className="font-medium hover:underline break-words"
           >
             {node.title}
           </Link>
           {node.topic_type && node.topic_type !== "topic" && (
-            <span className="font-mono text-[10px] uppercase tracking-wider text-[color:var(--pf-muted)]">
+            <span className="pathy-student-list__meta">
               · {node.topic_type}
             </span>
           )}
         </div>
-        <div className="font-mono text-[13px] text-right">{score}%</div>
-        <div className="font-mono text-[11px] uppercase tracking-wider text-[color:var(--pf-muted)] text-right">
+        <div className="pathy-student-topic-row__score">{score === null ? "Недостаточно данных" : score + "%"}</div>
+        <div className="pathy-student-topic-row__status">
           {STATUS_LABEL[status] ?? status}
         </div>
       </div>

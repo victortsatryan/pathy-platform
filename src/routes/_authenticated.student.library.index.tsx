@@ -56,42 +56,38 @@ function LibraryHome() {
   const rows = mine.data;
 
   return (
-    <>
+    <article className="pathy-student-content">
       <div className="pf-topbar">
-        <div className="pf-crumb"><b>Библиотека</b> · community</div>
-        <div className="pf-crumb">{tab === "mine" ? `${rows.length} материалов` : "общая база"}</div>
+        <div className="pf-crumb"><b>Библиотека</b> · материалы</div>
+        <div className="pf-crumb">{tab === "mine" ? (mine.isError ? "Недоступно" : `${rows.length} материалов`) : "Общая библиотека"}</div>
       </div>
 
       <PageHeader
         title="Библиотека"
-        lead="Общая база материалов Pathy. Предлагайте свои материалы — они сразу доступны вам и попадают в очередь модерации."
+        lead="Здесь можно найти опубликованные материалы и предложить собственные. Предложенные материалы проходят редакционную проверку перед публикацией."
       />
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap gap-6">
+        <div className="pathy-student-tabs" role="tablist" aria-label="Разделы библиотеки">
 
           <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "mine"}
             onClick={() => setTab("mine")}
-            className="font-mono text-[11px] uppercase tracking-widest pb-2"
-            style={{
-              color: tab === "mine" ? "var(--pf-ink)" : "var(--pf-muted)",
-              borderBottom: tab === "mine" ? "2px solid var(--pf-ink)" : "2px solid transparent",
-            }}
           >
             Мои материалы
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "public"}
             onClick={() => setTab("public")}
-            className="font-mono text-[11px] uppercase tracking-widest pb-2"
-            style={{
-              color: tab === "public" ? "var(--pf-ink)" : "var(--pf-muted)",
-              borderBottom: tab === "public" ? "2px solid var(--pf-ink)" : "2px solid transparent",
-            }}
           >
             Общая библиотека
           </button>
         </div>
-        <Link to="/student/library/new" className="pf-btn pf-btn--primary inline-flex items-center gap-2">
+        <Link to="/student/library/new" className="pf-btn inline-flex items-center gap-2">
           <Plus className="h-4 w-4" /> Предложить материал
         </Link>
       </div>
@@ -100,8 +96,10 @@ function LibraryHome() {
 
       {tab === "mine" && (
         <div className="pf-library mt-6">
-          {mine.isLoading ? (
-            <p className="text-sm text-[color:var(--pf-muted)]">Загрузка…</p>
+          {mine.isError ? (
+            <p role="alert" className="pathy-student-error">Не удалось загрузить ваши материалы.</p>
+          ) : mine.isFetching && rows.length === 0 ? (
+            <p className="pathy-student-muted" role="status">Загружаем материалы…</p>
           ) : rows.length === 0 ? (
             <div className="pf-block text-sm" style={{ color: "var(--pf-muted)" }}>
               У вас пока нет материалов. Нажмите «Предложить материал», чтобы добавить первый.
@@ -149,6 +147,6 @@ function LibraryHome() {
           )}
         </div>
       )}
-    </>
+    </article>
   );
 }

@@ -45,23 +45,22 @@ export function PublicLibraryList() {
   return (
     <div className="mt-6">
       <div className="flex flex-wrap items-center gap-4 justify-between">
-        <div className="flex gap-4">
+        <div className="pathy-student-tabs" role="tablist" aria-label="Типы материалов">
           {TYPE_TABS.map((t) => (
             <button
               key={t.value}
+              type="button"
+              role="tab"
+              aria-selected={type === t.value}
               onClick={() => setType(t.value)}
-              className="font-mono text-[11px] uppercase tracking-widest pb-1"
-              style={{
-                color: type === t.value ? "var(--pf-ink)" : "var(--pf-muted)",
-                borderBottom:
-                  type === t.value ? "2px solid var(--pf-accent, var(--pf-ink))" : "2px solid transparent",
-              }}
+
             >
               {t.label}
             </button>
           ))}
         </div>
         <input
+          aria-label="Поиск в общей библиотеке"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Поиск по названию"
@@ -131,7 +130,7 @@ export function PublicLibraryList() {
             ← Назад
           </button>
           <span
-            className="font-mono text-[11px] uppercase tracking-widest"
+            className="pathy-student-list__meta"
             style={{ color: "var(--pf-muted)" }}
           >
             {page} / {pages}

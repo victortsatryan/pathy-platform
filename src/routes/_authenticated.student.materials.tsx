@@ -56,21 +56,22 @@ function MaterialsPage() {
   const rows = useMemo(() => materials.data?.materials ?? [], [materials.data]);
 
   return (
-    <>
+    <article className="pathy-student-content">
       <div className="pf-topbar">
         <div className="pf-crumb"><b>Архив</b> · материалы</div>
-        <div className="pf-crumb">{rows.length} единиц</div>
+        {!materials.isPending && !materials.isError && <div className="pf-crumb">{rows.length} материалов</div>}
       </div>
 
       <PageHeader
         title="Материалы"
-        lead="Библиотека теории, видео, упражнений и разборов. Источник — внутренняя база и открытые материалы."
+        lead="Опубликованные учебные материалы: теория, упражнения, видео и разборы. Выберите тему или используйте поиск."
       />
 
-      <div className="pf-block mt-6 grid gap-3 md:grid-cols-[1fr,200px,200px]">
+      <div className="pathy-student-filter mt-6 grid gap-3 md:grid-cols-[minmax(0,1fr),minmax(150px,200px),minmax(150px,200px)]">
         <div className="relative">
           <Search className="h-4 w-4 absolute left-3 top-3 text-[color:var(--pf-muted)]" />
           <input
+            aria-label="Поиск материалов"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Поиск по названию"
@@ -78,6 +79,7 @@ function MaterialsPage() {
           />
         </div>
         <select
+          aria-label="Выбрать предмет"
           value={subjectId}
           onChange={(e) => setSubjectId(e.target.value)}
           className="px-3 py-2 bg-transparent border border-[color:var(--pf-divider)] text-sm"
@@ -88,6 +90,7 @@ function MaterialsPage() {
           ))}
         </select>
         <select
+          aria-label="Выбрать тип материала"
           value={materialType}
           onChange={(e) => setMaterialType(e.target.value)}
           className="px-3 py-2 bg-transparent border border-[color:var(--pf-divider)] text-sm"
@@ -97,8 +100,10 @@ function MaterialsPage() {
       </div>
 
       <div className="pf-library mt-6">
-        {materials.isLoading ? (
-          <p className="text-sm text-[color:var(--pf-muted)]">Загрузка…</p>
+        {materials.isError ? (
+          <p role="alert" className="pathy-student-error">Не удалось загрузить материалы.</p>
+        ) : materials.isPending ? (
+          <p role="status" className="pathy-student-muted">Загружаем материалы…</p>
         ) : rows.length === 0 ? (
           <p className="text-sm text-[color:var(--pf-muted)]">
             По выбранным фильтрам материалов пока нет.
@@ -124,7 +129,7 @@ function MaterialsPage() {
               )}
               <div className="flex gap-2 mt-2 flex-wrap">
                 {m.source_name && <span className="pf-chip">{m.source_name}</span>}
-                <span className="pf-chip">уровень {m.difficulty}</span>
+                {m.difficulty != null && <span className="pf-chip">Уровень {m.difficulty}</span>}
                 {m.estimated_time_minutes && (
                   <span className="pf-chip">{m.estimated_time_minutes} мин</span>
                 )}
@@ -142,6 +147,6 @@ function MaterialsPage() {
           ))
         )}
       </div>
-    </>
+    </article>
   );
 }
