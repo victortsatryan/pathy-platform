@@ -44,7 +44,10 @@ const words = {
 const COOLDOWN = 60;
 
 function AuthPage() {
-  const {redirect: redirectTo,lang,intent}=Route.useSearch();
+  const search = Route.useSearch() as AuthSearch;
+  const redirectTo = search.redirect;
+  const lang = landingLanguage(search.lang);
+  const intent = landingIntent(search.intent);
   const c=words[lang];
   const [email,setEmail]=useState("");
   const [status,setStatus]=useState<"idle"|"sending"|"sent"|"error">("idle");

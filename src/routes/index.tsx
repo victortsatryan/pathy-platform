@@ -64,7 +64,9 @@ const roles:LandingIntent[]=["student","teacher","admin"];
 const icons={student:BookOpenText,teacher:GraduationCap,admin:ShieldCheck};
 
 function LandingPage() {
-  const {lang,role}=Route.useSearch();
+  const search = Route.useSearch() as LandingSearch;
+  const lang = landingLanguage(search.lang);
+  const role = landingIntent(search.role);
   const c=copy[lang];
   useEffect(()=>{
     const previous=document.documentElement.lang;
