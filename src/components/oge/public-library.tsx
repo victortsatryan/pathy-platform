@@ -45,7 +45,7 @@ export function PublicLibraryList() {
   return (
     <div className="mt-6">
       <div className="flex flex-wrap items-center gap-4 justify-between">
-        <div className="flex gap-4">
+        <div className="pathy-student-tabs" role="tablist" aria-label="Типы материалов">
           {TYPE_TABS.map((t) => (
             <button
               key={t.value}
@@ -131,7 +131,7 @@ export function PublicLibraryList() {
             ← Назад
           </button>
           <span
-            className="font-mono text-[11px] uppercase tracking-widest"
+            className="pathy-student-list__meta"
             style={{ color: "var(--pf-muted)" }}
           >
             {page} / {pages}

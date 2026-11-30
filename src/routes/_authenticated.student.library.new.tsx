@@ -228,7 +228,7 @@ function NewCandidatePage() {
 
   return (
     <>
-      <div className="pf-topbar">
+      <div className="pf-topbar pathy-student-content">
         <div className="pf-crumb">
           <b>Библиотека</b> · {form.id ? "редактирование" : "новый материал"}
         </div>
@@ -239,7 +239,7 @@ function NewCandidatePage() {
         lead="Опишите материал: он сразу будет доступен вам и попадёт в очередь модерации Pathy."
       />
 
-      <div className="pf-block mt-6 space-y-6 max-w-3xl">
+      <div className="pf-block mt-6 space-y-6 max-w-3xl pathy-student-content--reading">
         <Section title="1. О чём материал">
           <Field label="Название *">
             <Input value={form.title} onChange={(e) => set("title", e.target.value)} maxLength={300} />
@@ -383,7 +383,7 @@ function NewCandidatePage() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-4">
-      <h3 className="font-mono text-[11px] uppercase tracking-widest" style={{ color: "var(--pf-muted)" }}>
+      <h3 className="text-base font-medium tracking-normal" style={{ color: "var(--pathy-color-blue-deep)" }}>
         {title}
       </h3>
       {children}
