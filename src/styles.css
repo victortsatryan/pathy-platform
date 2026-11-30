@@ -3435,3 +3435,57 @@ a.pathy-teacher-students__name:hover { color:var(--pathy-color-blue-deep); text-
     border-color:var(--pathy-color-control-border);
   }
 }
+
+/* Stage 6 QA · admin visual consistency, no permission changes */
+:root[data-screen-style="stone-ochre"] .pathy-admin-workspace {
+  width: 100%;
+  max-width: 1180px;
+  min-width: 0;
+  margin-inline: auto;
+  color: var(--pathy-text-primary);
+}
+:root[data-screen-style="stone-ochre"] .pathy-admin-navigation {
+  border-bottom: 1px solid var(--pathy-border);
+  overflow-wrap: anywhere;
+}
+:root[data-screen-style="stone-ochre"] .pathy-admin-navigation a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 41px;
+  border-radius: 7px;
+  padding: 7px 10px;
+  text-decoration: none;
+}
+:root[data-screen-style="stone-ochre"] .pathy-admin-navigation a:hover,
+:root[data-screen-style="stone-ochre"] .pathy-admin-navigation a:focus-visible {
+  background: var(--pathy-accent-cool-soft);
+}
+.pathy-admin-data-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 15px 0;
+  padding: 14px 17px;
+  border-left: 3px solid var(--pathy-error);
+  color: var(--pathy-error);
+  background: var(--pathy-surface);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.pathy-admin-index__row > :nth-child(2),
+.pathy-admin-community__row > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.pathy-admin-community__filter {
+  padding: 9px 11px;
+  min-height: 40px;
+  border-radius: 7px;
+}
+.pathy-admin-community__filter[aria-pressed="true"] {
+  background: var(--pathy-accent-cool-soft);
+  color: var(--pathy-color-ink)!important;
+}
+@media (max-width: 600px) {
+  .pathy-admin-index__row { grid-template-columns: 35px minmax(0,1fr) 19px; gap: 12px; }
+  .pathy-admin-workspace { padding-block: 24px 60px!important; }
+  .pathy-admin-community__row > :not(:first-child) { color: var(--pathy-text-secondary); }
+}

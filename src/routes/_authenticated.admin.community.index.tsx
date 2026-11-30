@@ -28,32 +28,32 @@ const STATUS_LABEL: Record<string, string> = {
 
 function AdminCommunityQueue() {
   const [status, setStatus] = useState<string>("submitted");
-  const { data, isLoading } = useQuery({
+  const { data, isPending, isError, refetch } = useQuery({
     queryKey: ["admin-candidates", status],
     queryFn: () => communityRepo.adminQueue(status as Parameters<typeof communityRepo.adminQueue>[0]),
-    initialData: { candidates: [], counts: {} },
-    initialDataUpdatedAt: 0,
   });
 
-  const rows = data.candidates;
-  const counts = data.counts;
+  const rows = Array.isArray(data?.candidates) ? data.candidates : [];
+  const counts = data?.counts && typeof data.counts === "object" ? data.counts : {};
 
   return (
-    <section>
+    <section className="pathy-admin-community">
       <div className="mb-6">
-        <p className="pf-eyebrow mb-2">community library</p>
+        <p className="pf-eyebrow mb-2">Редакция / сообщество</p>
         <h2 className="text-2xl font-medium">Материалы пользователей</h2>
         <p className="text-sm mt-1" style={{ color: "var(--pf-muted)" }}>
           Очередь модерации. Проверьте материал и, при необходимости, свяжите с PCS.
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-4 mb-6 pb-3" style={{ borderBottom: "1px solid var(--pf-line-strong)" }}>
+      <div className="flex flex-wrap gap-3 mb-6 pb-3" role="group" aria-label="Статус материалов" style={{ borderBottom: "1px solid var(--pf-line-strong)" }}>
         {STATUS_TABS.map((t) => (
           <button
             key={t.value}
+            type="button"
+            aria-pressed={status === t.value}
             onClick={() => setStatus(t.value)}
-            className="font-mono text-[11px] uppercase tracking-widest"
+            className="pathy-admin-community__filter text-[13px] font-medium"
             style={{
               color: status === t.value ? "var(--pf-ink)" : "var(--pf-muted)",
             }}
@@ -63,8 +63,13 @@ function AdminCommunityQueue() {
         ))}
       </div>
 
-      {isLoading ? (
-        <p className="text-sm" style={{ color: "var(--pf-muted)" }}>Загрузка…</p>
+      {isError || (data && !Array.isArray(data.candidates)) ? (
+        <div role="alert" className="pathy-admin-data-error">
+          Не удалось загрузить очередь модерации.
+          <button type="button" className="underline underline-offset-4" onClick={() => refetch()}>Повторить</button>
+        </div>
+      ) : isPending ? (
+        <p role="status" className="text-sm" style={{ color: "var(--pf-muted)" }}>Загружаем материалы…</p>
       ) : rows.length === 0 ? (
         <p className="text-sm" style={{ color: "var(--pf-muted)" }}>Материалов нет.</p>
       ) : (
@@ -74,7 +79,7 @@ function AdminCommunityQueue() {
               <Link
                 to="/admin/community/$id"
                 params={{ id: r.id }}
-                className="grid grid-cols-[1fr,160px,160px,120px] gap-4 items-baseline py-4 px-2 hover:bg-[color:color-mix(in_oklab,var(--pf-line)_25%,transparent)]"
+                className="pathy-admin-community__row grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_155px_145px_120px] gap-2 lg:gap-4 items-baseline py-4 px-2 rounded-md hover:bg-[color:var(--pathy-accent-cool-soft)]"
               >
                 <div>
                   <div className="text-[16px] font-medium">{r.title}</div>
