@@ -34,7 +34,9 @@ describe("Stage 7 · public bilingual entry", () => {
     const auth = source("src/routes/auth.index.tsx");
     expect(auth).toContain("supabase.auth.signInWithOtp");
     expect(auth).toContain("/auth/callback");
-    expect(auth).toContain("Пароли и Google пока не подключены");
+    expect(auth).toContain("supabase.auth.signInWithPassword");
+    expect(auth).toContain("supabase.auth.signInWithOAuth");
+    expect(auth).toContain("supabase.auth.signUp");
     expect(source("src/routes/auth.callback.tsx")).toContain("access.roles.length === 0 && intent");
     expect(source("src/routes/_authenticated.onboarding.tsx")).toContain("suggestedRole");
     expect(source("src/routes/_authenticated.tsx")).toContain("supabase.auth.getUser()");
