@@ -230,7 +230,7 @@ function AuthPage() {
             <>
               <p className="pathy-public__eyebrow">PATHY / ACCESS</p>
               {!isEmailOnly && (
-                <div className="pathy-signin__mode" role="group" aria-label={c.heading ?? c.signIn}>
+                <div className="pathy-signin__mode" role="group" aria-label={lang==="ru"?"Способ входа":"Sign-in mode"}>
                   <Link to="/auth" search={{lang,intent,redirect:redirectTo,mode:"signin"}} aria-current={mode==="signin"?"page":undefined}>{c.signIn}</Link>
                   <Link to="/auth" search={{lang,intent,redirect:redirectTo,mode:"signup"}} aria-current={mode==="signup"?"page":undefined}>{c.signUp}</Link>
                 </div>
