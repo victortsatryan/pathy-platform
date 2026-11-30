@@ -2932,3 +2932,115 @@ a.pathy-student-list__row:hover { background: var(--pathy-accent-cool-soft); }
   .pathy-student-list,.pathy-student-note,.pathy-student-filter,.pathy-student-surface { border-color: var(--pathy-color-control-border); }
   .pathy-student-hero::after { opacity:.12; }
 }
+
+
+/* Student detail layouts — calendar, subjects, theory/practice, profile and assistant */
+.pathy-student-calendar { width:100%; border-top:1px solid var(--pathy-border); }
+.pathy-student-calendar__day { display:grid;grid-template-columns:150px minmax(0,1fr);gap:25px;padding:23px 0;border-bottom:1px solid var(--pathy-border); }
+.pathy-student-calendar__date { display:flex;flex-direction:column;gap:4px;color:var(--pathy-text-secondary);font-size:12px; }
+.pathy-student-calendar__date strong { color:var(--pathy-text-primary);font-size:20px;font-weight:500;line-height:1.27; }
+.pathy-student-calendar__events { list-style:none;margin:0;padding:0;min-width:0; }
+.pathy-student-calendar__events li + li { border-top:1px solid var(--pathy-border); }
+.pathy-student-calendar__event { display:grid;grid-template-columns:58px minmax(0,1fr) 108px;gap:12px;align-items:center;min-width:0;padding:14px 12px;border-radius:8px;text-decoration:none;color:var(--pathy-text-primary); }
+a.pathy-student-calendar__event:hover { background:var(--pathy-accent-cool-soft); }
+.pathy-student-calendar__time { color:var(--pathy-text-secondary);font-size:13px;font-variant-numeric:tabular-nums; }
+.pathy-student-calendar__description { min-width:0;overflow-wrap:anywhere; }
+.pathy-student-calendar__description strong { display:block;font-size:15px;line-height:1.38;font-weight:500; }
+.pathy-student-calendar__description small { display:block;margin-top:4px;font-size:12px;line-height:1.45;color:var(--pathy-text-secondary); }
+.pathy-student-calendar__event .pathy-student-status { justify-self:end; }
+
+.pathy-student-subject-row { display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,auto) 20px;gap:22px;align-items:center;padding:22px 24px;border-top:1px solid var(--pathy-border);text-decoration:none;color:var(--pathy-text-primary); }
+.pathy-student-subject-row:first-child { border-top:0; }
+a.pathy-student-subject-row:hover { background:var(--pathy-accent-cool-soft); }
+.pathy-student-subject-row > :first-child { min-width:0; }
+.pathy-student-subject-name { display:block;font-size:19px;font-weight:500;line-height:1.32;overflow-wrap:anywhere;margin:5px 0; }
+.pathy-student-subject-facts { display:flex;gap:20px;align-items:flex-start;min-width:0; }
+.pathy-student-subject-facts > span { min-width:104px;display:flex;flex-direction:column;gap:6px; }
+.pathy-student-subject-facts small { color:var(--pathy-text-secondary);font-size:12px;line-height:1.4; }
+.pathy-student-subject-facts strong { color:var(--pathy-text-primary);font-size:17px;font-weight:500;line-height:1.35; }
+.pathy-student-list__arrow { color:var(--pathy-color-blue-deep); }
+.pathy-student-topic-row { grid-template-columns:24px minmax(0,1fr) minmax(80px,auto) minmax(94px,auto); }
+.pathy-student-topic-row__score { color:var(--pathy-color-blue-deep);font-size:13px;text-align:right;line-height:1.4;max-width:148px;overflow-wrap:anywhere; }
+.pathy-student-topic-row__status { color:var(--pathy-text-secondary);font-size:12px;text-align:right;line-height:1.4; }
+.pathy-student-material-row { display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:12px;align-items:start; }
+.pathy-student-material-row > :nth-child(2) { min-width:0;overflow-wrap:anywhere; }
+.pathy-student-diagnostic-history-row { display:grid;grid-template-columns:minmax(0,1fr) 88px 120px; }
+.pathy-student-diagnostic-history-row > :first-child { min-width:0;overflow-wrap:anywhere; }
+
+.pathy-student-profile-subject { display:grid;grid-template-columns:18px minmax(0,1fr) minmax(180px,210px) 125px;min-width:0; }
+.pathy-student-profile-subject > * { min-width:0; }
+.pathy-student-profile-field { display:grid;grid-template-columns:minmax(100px,165px) minmax(0,1fr); }
+.pathy-student-profile-field dd { min-width:0;overflow-wrap:anywhere; }
+.pathy-student-profile-topic-row { display:grid;grid-template-columns:minmax(0,1fr) 90px 130px; }
+.pathy-student-profile-topic-row > :first-child { overflow-wrap:anywhere; }
+.pathy-student-content--reading { max-width:860px; }
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main > .pathy-student-content--reading { max-width:860px; }
+.pathy-student-lesson__step { min-height:12px;border-radius:4px;cursor:pointer;transition:background 150ms ease; }
+.pathy-student-lesson__step:focus-visible { outline:2px solid var(--pathy-color-blue-deep);outline-offset:3px; }
+.pathy-student-lesson__body { border:1px solid var(--pathy-border);border-radius:10px;background:var(--pathy-surface);padding:clamp(19px,3vw,34px); }
+.pathy-student-reading { min-width:0; }
+.pathy-student-reading__text { font-family:var(--pathy-font-sans);font-size:16px;line-height:1.75;overflow-wrap:anywhere; }
+.pathy-student-question { background:var(--pathy-surface);border-color:var(--pathy-border); }
+.pathy-student-question label { min-height:40px;line-height:1.55;overflow-wrap:anywhere; }
+.pathy-student-chat__layout { display:grid;grid-template-columns:minmax(200px,235px) minmax(0,1fr);gap:clamp(20px,3vw,38px); }
+.pathy-student-chat__layout > * { min-width:0; }
+.pathy-student-chat .pf-h1 { max-width:17ch; }
+.pathy-student-chat__composer { border-radius:10px;background:var(--pathy-surface);overflow:hidden; }
+.pathy-student-chat__composer textarea { min-height:65px; }
+.pathy-student-chat__layout aside > button { border-radius:8px;min-height:44px; }
+.pathy-student-chat__layout aside li > div:focus-visible { outline:2px solid var(--pathy-color-blue-deep);outline-offset:2px; }
+
+:root[data-screen-style="stone-ochre"] [role="dialog"] {
+  background:var(--pathy-surface);
+  color:var(--pathy-text-primary);
+  border:1px solid var(--pathy-border);
+  border-radius:12px;
+  box-shadow:0 24px 65px -36px rgb(41 41 39 / 36%);
+  width:min(calc(100vw - 28px),34rem);
+  max-height:min(86dvh,830px);
+  overflow-y:auto;
+}
+:root[data-screen-style="stone-ochre"] [data-radix-dialog-overlay] { background:rgb(41 41 39 / 46%); }
+:root[data-screen-style="stone-ochre"] [role="dialog"] :is(input,textarea,select) { max-width:100%; }
+:root[data-screen-style="stone-ochre"] [role="dialog"] button:focus-visible { outline:2px solid var(--pathy-color-blue-deep);outline-offset:2px; }
+
+/* Responsive reading and operational views: avoid hidden data and nested scroll traps */
+@media(max-width:1000px) {
+  .pathy-student-calendar__day { grid-template-columns:128px minmax(0,1fr);gap:16px; }
+  .pathy-student-profile-subject { grid-template-columns:16px minmax(0,1fr) minmax(120px,200px);gap:12px; }
+  .pathy-student-profile-subject > a { grid-column:2 / -1;justify-self:start; }
+  .pathy-student-subject-row { grid-template-columns:minmax(0,1fr) minmax(180px,auto) 18px;gap:14px;padding:19px; }
+  .pathy-student-subject-facts { gap:12px; }
+}
+@media(max-width:800px) {
+  .pathy-student-chat__layout { grid-template-columns:1fr; }
+  .pathy-student-chat__layout aside { position:static; }
+  .pathy-student-calendar__day { grid-template-columns:1fr;gap:12px;padding:21px 0; }
+  .pathy-student-calendar__date { flex-direction:row;gap:10px;align-items:baseline; }
+  .pathy-student-calendar__date strong { font-size:18px; }
+  .pathy-student-subject-row { grid-template-columns:minmax(0,1fr) 18px; }
+  .pathy-student-subject-facts { grid-column:1;grid-row:2; }
+  .pathy-student-subject-row > .pathy-student-list__arrow { grid-column:2;grid-row:1; }
+}
+@media(max-width:600px) {
+  .pathy-student-calendar__event { grid-template-columns:46px minmax(0,1fr);gap:9px 12px;padding:12px 8px; }
+  .pathy-student-calendar__event .pathy-student-status { grid-column:2;justify-self:start; }
+  .pathy-student-topic-row { grid-template-columns:22px minmax(0,1fr);gap:7px 10px;padding-left:0!important; }
+  .pathy-student-topic-row__score { grid-column:2;text-align:left;max-width:none; }
+  .pathy-student-topic-row__status { grid-column:2;text-align:left; }
+  .pathy-student-material-row { grid-template-columns:20px minmax(0,1fr); }
+  .pathy-student-material-row > :last-child { grid-column:2; }
+  .pathy-student-diagnostic-history-row { grid-template-columns:minmax(0,1fr) auto;gap:8px; }
+  .pathy-student-diagnostic-history-row > :last-child { grid-column:1 / -1;text-align:left; }
+  .pathy-student-profile-field { grid-template-columns:1fr;gap:3px; }
+  .pathy-student-profile-subject { grid-template-columns:14px minmax(0,1fr);gap:8px 12px; }
+  .pathy-student-profile-subject > :nth-child(3) { grid-column:2; }
+  .pathy-student-profile-subject > a { grid-column:2; }
+  .pathy-student-profile-topic-row { grid-template-columns:minmax(0,1fr) auto;gap:6px; }
+  .pathy-student-profile-topic-row > :last-child { grid-column:1 / -1; }
+  .pathy-student-list__meta { overflow-wrap:anywhere; }
+  .pathy-student-chat__composer textarea { min-height:76px;font-size:16px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .pathy-student-lesson__step { transition:none; }
+}
