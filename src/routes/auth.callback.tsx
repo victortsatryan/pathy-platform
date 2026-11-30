@@ -5,8 +5,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { getMyAccessOptional } from "@/lib/role.functions";
 import { destinationForAccess } from "@/lib/post-login-route";
 import { landingLanguage, onboardingIntent } from "@/lib/landing-intent";
+import { safeAuthTarget } from "@/lib/auth-navigation";
 
-type CallbackSearch = { redirect?: string; lang: "ru" | "en"; intent: "student" | "teacher" | null };
+type CallbackSearch = { redirect?: string; lang: "ru" | "en"; intent: "student" | "teacher" | null; recovery: boolean };
 
 export const Route = createFileRoute("/auth/callback")({
   ssr: false,
@@ -14,12 +15,13 @@ export const Route = createFileRoute("/auth/callback")({
     redirect: typeof search.redirect === "string" ? search.redirect : undefined,
     lang: landingLanguage(search.lang),
     intent: onboardingIntent(search.intent),
+    recovery: search.type === "recovery",
   }),
   component: AuthCallback,
 });
 
 function AuthCallback() {
-  const { redirect: redirectTo, lang, intent } = Route.useSearch();
+  const { redirect: redirectTo, lang, intent, recovery } = Route.useSearch();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
 
@@ -31,6 +33,8 @@ function AuthCallback() {
         // supabase-js auto-parses the hash on load; also handle ?code= (PKCE).
         const url = new URL(window.location.href);
         const code = url.searchParams.get("code");
+        const providerError = url.searchParams.get("error");
+        if (providerError) throw new Error("oauth-provider");
         if (code) {
           const { error: exErr } = await supabase.auth.exchangeCodeForSession(code);
           if (exErr) throw exErr;
@@ -50,9 +54,15 @@ function AuthCallback() {
 
         if (cancelled) return;
 
+        // Password recovery does not enter a cabinet before its verified session sets a password.
+        if (recovery) {
+          navigate({ to: "/auth/reset-password", search: { lang }, replace: true });
+          return;
+        }
+
         // If the callback carried an explicit safe redirect, honor it.
-        if (redirectTo && redirectTo.startsWith("/") && !redirectTo.startsWith("//") && !redirectTo.startsWith("/auth")) {
-          navigate({ to: redirectTo, replace: true });
+        if (redirectTo && safeAuthTarget(redirectTo) !== "/dashboard") {
+          navigate({ to: safeAuthTarget(redirectTo), replace: true });
           return;
         }
 
@@ -73,7 +83,7 @@ function AuthCallback() {
       } catch (e: unknown) {
         if (cancelled) return;
         const msg = (e as { message?: string })?.message ?? "";
-        setError(explainError(msg));
+        setError(explainError(msg, lang));
       }
     }
 
@@ -81,7 +91,7 @@ function AuthCallback() {
     return () => {
       cancelled = true;
     };
-  }, [navigate, redirectTo, intent]);
+  }, [navigate, redirectTo, intent, recovery, lang]);
 
   return (
     <main
@@ -95,7 +105,7 @@ function AuthCallback() {
             <p className="text-sm text-destructive">{error}</p>
             <button
               className="text-sm underline"
-              onClick={() => navigate({ to: "/auth", replace: true })}
+              onClick={() => navigate({ to: "/auth", search: { lang, intent: intent ?? "student" }, replace: true })}
             >
               {lang === "ru" ? "Вернуться ко входу" : "Back to sign-in"}
             </button>
@@ -108,8 +118,14 @@ function AuthCallback() {
   );
 }
 
-function explainError(msg: string): string {
+function explainError(msg: string, lang: "ru" | "en"): string {
+  if (lang === "en") {
+    if (msg.toLowerCase().includes("oauth-provider")) return "Google sign-in was not completed. Check your provider settings or try another method.";
+    if (msg.toLowerCase().includes("no-session") || msg.toLowerCase().includes("no-user")) return "The sign-in link is invalid or has expired. Try again.";
+    return "We could not complete sign-in. Please try again.";
+  }
   const m = msg.toLowerCase();
+  if (m.includes("oauth-provider")) return "Вход через Google не завершён. Проверьте настройки провайдера или выберите другой способ.";
   if (m.includes("no-session") || m.includes("no-user")) {
     return "Ссылка не сработала или уже была использована. Попробуйте войти ещё раз.";
   }
