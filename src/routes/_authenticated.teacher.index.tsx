@@ -36,11 +36,15 @@ const LINK_STATUS: Record<string, string> = {
 function TeacherDashboard() {
   const fn = useServerFn(listMyTeacherStudents);
   const studentsQuery = useQuery({
-    queryKey: ["teacher", "students"],
-    queryFn: () => fn(),
+    queryKey: ["teacher", "students", "envelope-v2"],
+    queryFn: async () => {
+      const data = await fn();
+      if (!data || !Array.isArray(data.students)) throw new Error("Unexpected teacher students response");
+      return data;
+    },
   });
 
-  const students = (studentsQuery.data?.students ?? []) as TeacherStudent[];
+  const students = Array.isArray(studentsQuery.data?.students) ? studentsQuery.data.students : [];
   const active = students.filter((s) => s.status === "active");
   const needsReview = active.filter((s) => s.needs_attention);
   const loaded = !studentsQuery.isPending && !studentsQuery.isError;
