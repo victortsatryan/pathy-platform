@@ -26,7 +26,7 @@ export function PageHeader({
           <span
             aria-hidden
             className="block mt-4"
-            style={{ width: 56, height: 2, background: "var(--pf-cinnabar)" }}
+            style={{ width: 56, height: 2, background: "var(--pathy-color-ochre)" }}
           />
           {lead ? <p className="pf-lead mt-6">{lead}</p> : null}
         </div>

@@ -47,7 +47,7 @@ export function RoleShell({
 
 
   return (
-    <div className="pf-shell">
+    <div className="pf-shell" data-pathy-role={isTeacher ? "teacher" : "student"}>
       <aside className="pf-rail">
         <Link
           to="/"
