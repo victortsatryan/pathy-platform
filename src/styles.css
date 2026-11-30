@@ -2646,3 +2646,289 @@ a.pathy-teacher-list__item:hover { background: var(--pathy-accent-cool-soft); }
   .pathy-hero__art, .pathy-side-panel::after { opacity: .08; }
   .pathy-route-item__body, .pathy-next-card, .pathy-side-panel { border-color: var(--pathy-color-control-border); }
 }
+
+
+/* ===========================================================
+   Stone & Ochre — Stage 4 / Student workspace
+   Extends approved reference screens without replacing server flows.
+   Shared (old) .pf-* controls are retained while student pages converge.
+   =========================================================== */
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] {
+  --student-panel: var(--pathy-surface);
+  --student-line: var(--pathy-border);
+  --student-text: var(--pathy-text-primary);
+  --student-note: var(--pathy-text-secondary);
+}
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+}
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main > :is(main.min-h-screen, article, div) {
+  min-width: 0;
+}
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main main.min-h-screen {
+  min-height: 0;
+  background: transparent !important;
+}
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main main.min-h-screen > :is(.max-w-5xl,.max-w-4xl,.max-w-6xl) {
+  max-width: 1180px;
+  margin-inline: auto;
+  padding: 0;
+}
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main > :is(.max-w-5xl, .pf-reader-wide, .pf-reader) {
+  max-width: 1180px;
+}
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main .pf-topbar {
+  align-items: baseline;
+  padding-bottom: 13px;
+  margin-bottom: 26px;
+  border-bottom: 1px solid var(--student-line);
+}
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main .pf-crumb {
+  font-family: var(--pathy-font-sans);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: .025em;
+  text-transform: none;
+  line-height: 1.5;
+}
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main .pf-eyebrow {
+  font-family: var(--pathy-font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: .035em;
+}
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main .pf-h1 {
+  font-family: var(--pathy-font-sans);
+  font-size: clamp(30px, 3.35vw, 42px);
+  font-weight: 500;
+  line-height: 1.16;
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main .pf-h2 {
+  font-size: clamp(18px, 1.7vw, 23px);
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: -.015em;
+}
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main .pf-lead {
+  font-size: 15px;
+  line-height: 1.6;
+  max-width: 66ch;
+}
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main .pf-block {
+  background: var(--student-panel);
+  border-color: var(--student-line);
+  border-radius: var(--pathy-radius-panel);
+  min-width: 0;
+}
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main .pf-block:has(.pf-block) {
+  background: transparent;
+}
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main .pf-library {
+  border: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(min(100%,260px),1fr));
+  gap: 16px;
+}
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main .pf-library__item {
+  background: var(--student-panel);
+  border: 1px solid var(--student-line);
+  border-radius: var(--pathy-radius-panel);
+  padding: 20px;
+}
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main .pf-library__kind {
+  font: 500 12px/1.45 var(--pathy-font-sans);
+  letter-spacing: .02em;
+  text-transform: none;
+  color: var(--student-note);
+}
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main .pf-chip {
+  border-radius: 7px;
+  color: var(--pathy-color-blue-deep);
+  background: var(--pathy-accent-cool-soft);
+  border-color: var(--student-line);
+}
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main .pf-bar {
+  height: 8px;
+  border-radius: 9px;
+  background: var(--pathy-color-stone);
+}
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main .pf-bar__fill {
+  background: var(--pathy-color-blue-deep);
+}
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main .pf-btn {
+  min-height: 42px;
+  white-space: normal;
+  text-align: center;
+  justify-content: center;
+}
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main :is(input,textarea,select):not([type="checkbox"]):not([type="radio"]) {
+  max-width: 100%;
+  border-radius: 8px;
+  font-family: var(--pathy-font-sans);
+}
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main :is(input,textarea,select):not([type="checkbox"]):not([type="radio"]):focus-visible {
+  outline: 2px solid var(--pathy-color-blue-deep);
+  outline-offset: 2px;
+}
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main .font-mono {
+  font-variant-numeric: tabular-nums;
+}
+:root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main .pf-section-eyebrow__mark--cinnabar {
+  background: var(--pathy-color-ochre-deep);
+}
+/* Classroom-specific reusable patterns */
+.pathy-student-content { width: 100%; max-width: 1180px; min-width: 0; margin-inline: auto; padding-bottom: 24px; }
+.pathy-student-content--reading { max-width: 860px; }
+.pathy-student-note {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: clamp(20px,3vw,34px);
+  background: var(--pathy-color-stone-light);
+  border: 1px solid var(--pathy-border);
+  border-radius: var(--pathy-radius-panel);
+  color: var(--pathy-text-secondary);
+}
+.pathy-student-note p { margin: 0; max-width: 66ch; font-size: 15px; line-height: 1.58; }
+.pathy-student-list {
+  width: 100%;
+  border: 1px solid var(--pathy-border);
+  border-radius: var(--pathy-radius-panel);
+  background: var(--pathy-surface);
+  overflow: hidden;
+}
+.pathy-student-list__row {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 18px;
+  padding: 19px 21px;
+  color: var(--pathy-text-primary);
+  text-decoration: none;
+  border-top: 1px solid var(--pathy-border);
+}
+.pathy-student-list__row:first-child { border-top: 0; }
+a.pathy-student-list__row:hover { background: var(--pathy-accent-cool-soft); }
+.pathy-student-list__row > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.pathy-student-list__row strong { font-weight: 500; }
+.pathy-student-list__meta { color: var(--pathy-text-secondary); font-size: 12px; line-height: 1.5; }
+.pathy-student-status {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--pathy-color-blue-deep);
+  white-space: normal;
+}
+.pathy-student-muted { color: var(--pathy-text-secondary); font-size: 14px; line-height: 1.55; }
+.pathy-student-error {
+  padding: 13px 16px;
+  border-left: 3px solid var(--pathy-error);
+  background: var(--pathy-surface);
+  color: var(--pathy-error);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.pathy-student-tabs { display: flex; flex-wrap: wrap; gap: 7px; border-bottom: 1px solid var(--pathy-border); }
+.pathy-student-tabs > button {
+  min-height: 44px;
+  padding: 9px 16px;
+  color: var(--pathy-text-secondary);
+  border-bottom: 2px solid transparent;
+  font-family: var(--pathy-font-sans);
+  font-size: 14px;
+  font-weight: 500;
+}
+.pathy-student-tabs > button[aria-selected="true"] {
+  color: var(--pathy-color-ink);
+  border-bottom-color: var(--pathy-color-blue-deep);
+}
+.pathy-student-tabs > button:hover { color: var(--pathy-color-blue-deep); }
+.pathy-student-filter {
+  border: 1px solid var(--pathy-border);
+  border-radius: var(--pathy-radius-panel);
+  background: var(--pathy-surface);
+  padding: 18px 22px;
+}
+.pathy-student-filter label { color: var(--pathy-text-secondary); font-size: 13px; font-weight: 500; }
+.pathy-student-surface {
+  padding: clamp(20px,2.7vw,32px);
+  background: var(--pathy-surface);
+  border: 1px solid var(--pathy-border);
+  border-radius: var(--pathy-radius-panel);
+}
+.pathy-student-section-heading { display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:16px; }
+.pathy-student-section-heading h2 { font-size:21px;font-weight:500;line-height:1.3; }
+.pathy-student-columns { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(230px,.85fr); gap: clamp(18px,3vw,36px); }
+.pathy-student-utility {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--pathy-color-blue-deep);
+  text-underline-offset: 4px;
+}
+.pathy-student-utility:hover { text-decoration: underline; }
+.pathy-student-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 198px;
+  padding: clamp(24px,3vw,37px);
+  margin-bottom: 29px;
+  background: var(--pathy-color-stone-light);
+  border: 1px solid var(--pathy-border);
+  border-radius: var(--pathy-radius-panel);
+}
+.pathy-student-hero::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: 0 0 0 54%;
+  opacity: .55;
+  background: url("/brand/pathy-ui-corner.svg") center right / cover no-repeat;
+}
+.pathy-student-hero > * { position: relative; max-width: min(66ch,72%); }
+.pathy-student-hero h1 { color: var(--pathy-text-primary); }
+.pathy-student-hero p { color: var(--pathy-text-secondary); line-height: 1.6; }
+.pathy-student-meta-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.pathy-student-metric { border: 1px solid var(--pathy-border); background: var(--pathy-surface); border-radius: 10px; padding: 18px; }
+.pathy-student-metric dt { font-size: 12px; line-height: 1.5; color: var(--pathy-text-secondary); }
+.pathy-student-metric dd { font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.pathy-student-topic-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(90px,auto) 28px; gap: 16px; align-items: center; }
+.pathy-student-topic-row > :first-child { min-width: 0; }
+.pathy-student-topic-row a { color: var(--pathy-color-blue-deep); }
+.pathy-student-topic-row__status { font-size:12px; color:var(--pathy-text-secondary); }
+.pathy-student-dialog [role="dialog"] { background: var(--pathy-surface); }
+@media(max-width:1040px) {
+  .pathy-student-columns { grid-template-columns: 1fr; }
+}
+@media(max-width:900px) {
+  :root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main { padding: 24px 20px 56px; }
+  :root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main main.min-h-screen > :is(.max-w-5xl,.max-w-4xl,.max-w-6xl) { padding: 0; }
+  .pathy-student-hero > * { max-width: 80%; }
+}
+@media(max-width:600px) {
+  :root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main { padding: 20px 15px 48px; }
+  :root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main .pf-topbar { flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+  :root[data-screen-style="stone-ochre"] .pf-shell[data-pathy-role="student"] .pf-main .pf-block { padding: 18px; }
+  .pathy-student-meta-grid { grid-template-columns: 1fr; }
+  .pathy-student-hero { min-height: 0; padding: 24px 19px; }
+  .pathy-student-hero::after { inset: 0 0 0 40%; opacity: .24; }
+  .pathy-student-hero > * { max-width: 100%; }
+  .pathy-student-list__row { grid-template-columns: minmax(0,1fr); gap: 7px; padding: 17px; }
+  .pathy-student-topic-row { grid-template-columns: minmax(0,1fr) auto; gap: 8px; }
+  .pathy-student-topic-row__status { grid-column: 1 / -1; }
+  .pathy-student-filter { padding: 15px; }
+  .pathy-student-surface { padding: 17px; }
+}
+@media(prefers-contrast:more) {
+  .pathy-student-list,.pathy-student-note,.pathy-student-filter,.pathy-student-surface { border-color: var(--pathy-color-control-border); }
+  .pathy-student-hero::after { opacity:.12; }
+}
