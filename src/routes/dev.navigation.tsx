@@ -102,6 +102,18 @@ function DevNavigation() {
     }
   };
 
+  if (!devOpen) {
+    return (
+      <main className="min-h-screen flex items-center justify-center bg-background px-5">
+        <div className="max-w-lg rounded-lg border bg-card p-8">
+          <h1 className="text-2xl font-medium">Раздел доступен только в режиме разработки</h1>
+          <p className="mt-3 text-sm text-muted-foreground">Откройте рабочие разделы из основного кабинета.</p>
+          <Link to="/" className="mt-5 inline-block text-[color:var(--pathy-color-blue-deep)] underline">На главную</Link>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <div className="container max-w-6xl py-8 space-y-6">
       <div>

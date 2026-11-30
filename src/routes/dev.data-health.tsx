@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { PathyLogo } from "@/components/oge/logo";
+import { isDevOpenAccess } from "@/lib/admin-access";
+import { Link } from "@tanstack/react-router";
 import { listEntries, type RegistryEntry } from "@/lib/query/registry";
 
 export const Route = createFileRoute("/dev/data-health")({
@@ -19,6 +21,17 @@ function DataHealth() {
     const id = setInterval(() => setEntries(listEntries()), 1000);
     return () => clearInterval(id);
   }, []);
+
+  if (!isDevOpenAccess()) {
+    return (
+      <main className="min-h-screen flex items-center justify-center bg-background px-5">
+        <div className="max-w-lg rounded-lg border bg-card p-8">
+          <h1 className="text-2xl font-medium">Раздел доступен только в режиме разработки</h1>
+          <Link to="/" className="mt-5 inline-block text-[color:var(--pathy-color-blue-deep)] underline">На главную</Link>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <article className="pf-reader-wide pf-rise">
@@ -40,7 +53,7 @@ function DataHealth() {
         <span
           aria-hidden
           className="block mt-4"
-          style={{ width: 56, height: 2, background: "var(--pf-cinnabar)" }}
+          style={{ width: 56, height: 2, background: "var(--pathy-color-ochre)" }}
         />
         <p className="pf-lead mt-6">
           Живой лог валидации репозиториев. Каждая запись — последний вызов

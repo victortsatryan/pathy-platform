@@ -48,6 +48,7 @@ export function RoleShell({
 
   return (
     <div className="pf-shell" data-pathy-role={isTeacher ? "teacher" : "student"}>
+      <a href="#pathy-role-main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-3 focus:rounded-lg focus:bg-card focus:px-4 focus:py-3 focus:text-foreground focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-ring">Перейти к содержимому</a>
       <aside className="pf-rail">
         <Link
           to="/"
@@ -75,6 +76,7 @@ export function RoleShell({
                   key={it.to}
                   to={it.to}
                   className={cn("pf-rail__item", active && "is-active")}
+                  aria-current={active ? "page" : undefined}
                 >
                   <span>{it.label}</span>
                 </Link>
@@ -84,7 +86,7 @@ export function RoleShell({
         </div>
 
         <div className="flex flex-col gap-3">
-          <Link to="/profile" className="pf-rail__user">
+          <Link to={isTeacher ? "/teacher/profile" : "/student/profile"} className="pf-rail__user">
             <span className="pf-rail__user-avatar">{initials}</span>
             <span className="pf-rail__user-meta">
               <b className="truncate max-w-[140px]">{name}</b>
@@ -111,7 +113,7 @@ export function RoleShell({
         </div>
       </aside>
 
-      <main className="pf-main">
+      <main id="pathy-role-main" tabIndex={-1} className="pf-main">
         <Outlet />
       </main>
     </div>
