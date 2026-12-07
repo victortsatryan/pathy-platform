@@ -91,8 +91,8 @@ function StudentsPage() {
       <section className="pathy-teacher-section">
         <SectionEyebrow section="Связь с учеником" mark="mustard" />
         <p className="pathy-teacher-help">
-          Ученик добавляет преподавателя самостоятельно: в своём профиле он может найти вас
-          по email, с которым вы зарегистрированы в Pathy. Связь появится здесь после его действия.
+          Попросите ученика найти вас по адресу электронной почты в своём профиле.
+          После добавления он появится в этом списке.
         </p>
       </section>
 
