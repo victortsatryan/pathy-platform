@@ -7,9 +7,9 @@ import { getMaterialDetail } from "@/lib/materials.functions";
 
 export const Route = createFileRoute("/_authenticated/material/$materialId")({
   component: MaterialPage,
-  errorComponent: ({ error }) => (
+  errorComponent: () => (
     <div className="pf-reader py-16 text-sm" style={{ color: "var(--pf-cinnabar)" }}>
-      Ошибка: {String((error as Error)?.message ?? error)}
+      Не удалось открыть материал. Попробуйте ещё раз.
     </div>
   ),
 });
