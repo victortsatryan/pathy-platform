@@ -21,7 +21,7 @@ const qos = {
 };
 
 export const Route = createFileRoute("/_authenticated/student/report")({
-  errorComponent: ({ error }) => <div role="alert" className="pf-block">Ошибка: {error.message}</div>,
+  errorComponent: ({ error }) => <div role="alert" className="pf-block">Не удалось открыть отчёт. Попробуйте ещё раз.</div>,
   notFoundComponent: () => <div className="pf-block">Отчёт не найден.</div>,
   component: ReportPage,
 });
@@ -83,7 +83,7 @@ function ReportPage() {
           <div className="pf-h2">{overview.total_topics > 0 ? overview.learning_topics : "Нет данных"}</div>
         </div>
         <div className="bg-[color:var(--pf-paper)] p-5">
-          <div className="pf-eyebrow mb-2">Слабые</div>
+          <div className="pf-eyebrow mb-2">Для повторения</div>
           <div className="pf-h2">{overview.total_topics > 0 ? overview.weak_topics : "Нет данных"}</div>
         </div>
       </section>
@@ -131,7 +131,7 @@ function ReportPage() {
       <section>
         <p className="pf-eyebrow mb-3">Что делать дальше</p>
         <div className="pf-block">
-          {recs.length === 0 && <div className="text-[13px] text-[color:var(--pf-muted)]">Продолжай в том же темпе.</div>}
+          {recs.length === 0 && <div className="text-[13px] text-[color:var(--pf-muted)]">Пока нет новых рекомендаций. Вы можете выбрать тему для изучения.</div>}
           {recs.slice(0, 6).map((r, i) => (
             <div key={i} className="py-3 border-t first:border-t-0 border-[color:var(--pf-line)]">
               <div className="text-[14px] font-medium">{r.topic_title}</div>
