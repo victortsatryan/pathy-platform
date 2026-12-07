@@ -801,7 +801,7 @@ function TeacherLinkSection() {
                 )}
               </div>
               <span className="font-mono text-[11px] uppercase tracking-widest text-[color:var(--pf-muted)]">
-                {t.status}
+                {({ active: "Активна", paused: "Приостановлена", completed: "Завершена", archived: "В архиве" } as Record<string, string>)[t.status ?? ""] ?? "Статус не указан"}
               </span>
               <button
                 type="button"
