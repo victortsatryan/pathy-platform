@@ -125,7 +125,7 @@ function explainError(msg: string, lang: "ru" | "en"): string {
     return "We could not complete sign-in. Please try again.";
   }
   const m = msg.toLowerCase();
-  if (m.includes("oauth-provider")) return "Вход через Google не завершён. Проверьте настройки провайдера или выберите другой способ.";
+  if (m.includes("oauth-provider")) return "Не удалось войти через Google. Попробуйте ещё раз или войдите по почте.";
   if (m.includes("no-session") || m.includes("no-user")) {
     return "Ссылка не сработала или уже была использована. Попробуйте войти ещё раз.";
   }
