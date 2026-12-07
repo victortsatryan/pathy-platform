@@ -48,7 +48,7 @@ function StudentHome() {
 
       <header className="pathy-hero pathy-hero--student">
         <div className="pathy-hero__content">
-          <p className="pathy-hero__kicker">Ваше учебное пространство</p>
+          <p className="pathy-hero__kicker">Главная</p>
           <h1 className="pathy-hero__title">Следующий шаг — за вами</h1>
           <p className="pathy-hero__description">
             Выберите, с чего продолжить: откройте маршрут, изучите тему или посмотрите ближайшее занятие.
@@ -149,7 +149,7 @@ function StudentHome() {
 
           <section className="pathy-section">
             <SectionEyebrow
-              section="Темы для внимания"
+              section="Темы для повторения"
               mark="ultra"
               right={<Link to="/student/analytics" className="pathy-section__link">Аналитика <ArrowRight size={15} aria-hidden /></Link>}
             />
@@ -160,7 +160,7 @@ function StudentHome() {
                 <p className="pathy-section__hint" role="status">Проверяем доступные сведения…</p>
               ) : weak.data.length === 0 ? (
                 <EmptyState
-                  title={hasProgressEvidence ? "Тем для повторения сейчас не показано" : "Пока недостаточно данных"}
+                  title={hasProgressEvidence ? "Пока нет рекомендаций по повторению" : "Пока недостаточно данных"}
                   description={hasProgressEvidence
                     ? "Это не означает, что все темы освоены. Следующие рекомендации появятся по мере работы."
                     : "После занятий или диагностики здесь появятся темы, к которым стоит вернуться."}
@@ -188,7 +188,7 @@ function StudentHome() {
           <section className="pathy-side-panel">
             <div className="pathy-side-panel__head">
               <Compass size={21} aria-hidden />
-              <h2>Учиться своим способом</h2>
+              <h2>Выбирайте удобный порядок</h2>
             </div>
             <p>Вы можете менять последовательность действий и возвращаться к темам. Маршрут помогает ориентироваться, а не ограничивает выбор.</p>
             <Link to="/student/path" className="pathy-side-panel__link">
