@@ -44,7 +44,7 @@ const RU_GRADES = Array.from({ length: 11 }, (_, i) => {
     id: String(n),
     label: `${n} класс`,
     disabled: !enabled,
-    hint: enabled ? undefined : "скоро появится",
+    hint: enabled ? undefined : "пока недоступно",
   };
 });
 
@@ -1206,7 +1206,7 @@ function buildSummary(a: Answers, subjectNames: string[]): string[] {
       case "confident":
         return "вы уверенно чувствуете себя в материале";
       case "ready":
-        return "вы считаете, что почти готовы к экзамену";
+        return "вы почти готовы к экзамену";
       default:
         return null;
     }
