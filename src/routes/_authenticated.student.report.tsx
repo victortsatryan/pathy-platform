@@ -45,8 +45,8 @@ function ReportPage() {
   if (!overview?.profile) {
     return (
       <div className="pf-block">
-        <PageHeader title="Отчёт" lead="Сначала заполни профиль ученика." />
-        <Link to="/onboarding" className="pf-btn mt-4">К онбордингу</Link>
+        <PageHeader title="Отчёт" lead="Сначала заполните профиль." />
+        <Link to="/onboarding" className="pf-btn mt-4">Заполнить профиль</Link>
       </div>
     );
   }
@@ -104,7 +104,7 @@ function ReportPage() {
         <div>
           <p className="pf-eyebrow mb-3">Слабые темы</p>
           <div className="pf-block">
-            {weak.length === 0 && <div className="text-[13px] text-[color:var(--pf-muted)]">Нет слабых тем.</div>}
+            {weak.length === 0 && <div className="text-[13px] text-[color:var(--pf-muted)]">Темы для повторения пока не определены.</div>}
             {weak.map((t) => (
               <div key={t.topic_id} className="py-2 border-t first:border-t-0 border-[color:var(--pf-line)]">
                 <div className="text-[14px]">{t.topic_title} — <b>{t.mastery_score}%</b></div>
