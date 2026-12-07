@@ -109,7 +109,7 @@ function TeacherDashboard() {
               <EmptyState
                 icon={<UsersRound size={24} />}
                 title="Сейчас нет связанных учеников"
-                description="Добавить связь с учеником можно в разделе «Мои ученики»."
+                description="Попросите ученика добавить вас по адресу электронной почты в своём профиле. После этого он появится здесь."
                 action={<Link to="/teacher/students" className="pf-btn pf-btn--ghost">Перейти к ученикам</Link>}
               />
             ) : (
