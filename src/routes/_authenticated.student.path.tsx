@@ -19,10 +19,10 @@ export const Route = createFileRoute("/_authenticated/student/path")({
 });
 
 const PRIORITY_LABEL: Record<number, string> = {
-  4: "критический",
-  3: "высокий",
-  2: "средний",
-  1: "низкий",
+  4: "В первую очередь",
+  3: "Важная тема",
+  2: "В плановом порядке",
+  1: "Можно позже",
 };
 
 function stepCountLabel(count: number): string {
@@ -132,7 +132,7 @@ function PathPage() {
             disabled={generate.isPending}
             className={activeId ? "pf-btn pf-btn--ghost" : "pf-btn"}
           >
-            {generate.isPending ? "Формируем…" : activeId ? "Пересобрать маршрут" : "Сформировать маршрут"}
+            {generate.isPending ? "Составляем…" : activeId ? "Обновить маршрут" : "Составить маршрут"}
             {!generate.isPending && <RefreshCw size={16} aria-hidden />}
           </button>
           {activeId && nextItem && (
@@ -233,7 +233,7 @@ function PathPage() {
                       <span>{stageStatus(it, nextItem?.id)}</span>
                       {it.priority >= 3 && (
                         <span className="pathy-route-item__priority">
-                          {PRIORITY_LABEL[it.priority] || "высокий"} приоритет
+                          {PRIORITY_LABEL[it.priority] || "Важная тема"}
                         </span>
                       )}
                     </div>
