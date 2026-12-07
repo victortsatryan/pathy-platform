@@ -810,7 +810,7 @@ function TeacherLinkSection() {
                 disabled={removeMut.isPending}
                 onClick={() => removeMut.mutate(t.link_id)}
               >
-                Удалить преподавателя
+                Удалить
               </button>
             </li>
           ))}
