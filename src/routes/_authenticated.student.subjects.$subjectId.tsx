@@ -12,8 +12,8 @@ import {
 
 export const Route = createFileRoute("/_authenticated/student/subjects/$subjectId")({
   component: SubjectMapPage,
-  errorComponent: ({ error }) => (
-    <div role="alert" className="pathy-student-error">Ошибка: {String((error as any)?.message ?? error)}</div>
+  errorComponent: () => (
+    <div role="alert" className="pathy-student-error">Не удалось открыть предмет. Попробуйте ещё раз.</div>
   ),
   notFoundComponent: () => <div className="pathy-student-note">Предмет не найден.</div>,
 });
