@@ -1,8 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, BookOpen, Video, FileText, ListChecks, Sparkles } from "lucide-react";
 
+import { generateLearningPath } from "@/lib/learning-path.functions";
 import { PageHeader } from "@/components/oge/page-header";
 import {
   getTopicOverview,
@@ -44,6 +45,16 @@ const TYPE_LABEL: Record<string, string> = {
 
 function TopicPage() {
   const { topicId } = Route.useParams();
+  const router = useRouter();
+  const generate = useServerFn(generateLearningPath);
+  const start = useMutation({
+    mutationFn: () => generate({ data: { topic_id: topicId, weeks: 4 } }),
+    onSuccess: (result) => {
+      if (result.ok && result.first_lesson_id) {
+        router.navigate({ to: "/student/lesson/$lessonId", params: { lessonId: result.first_lesson_id } });
+      }
+    },
+  });
   const fetchOverview = useServerFn(getTopicOverview);
   const fetchRecommended = useServerFn(getRecommendedMaterials);
 
@@ -92,6 +103,11 @@ function TopicPage() {
           title={topic?.title ?? "Тема"}
           lead={topic?.description ?? "Материалы, упражнения и тесты по теме."}
         />
+
+        <button type="button" className="pf-btn" onClick={() => start.mutate()} disabled={start.isPending || !topic}>
+          {start.isPending ? "Готовим занятие…" : "Начать тему"}
+        </button>
+        {start.isError && <p role="alert" className="pathy-student-error">{(start.error as Error).message}</p>}
 
         {overview.isError && <p role="alert" className="pathy-student-error">Не удалось загрузить материалы и задания темы.</p>}
         {overview.isPending && <p role="status" className="pathy-student-muted">Загружаем содержание темы…</p>}
