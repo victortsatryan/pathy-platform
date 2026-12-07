@@ -83,7 +83,7 @@ function MaterialPage() {
             </div>
           ) : (
             <p className="text-sm" style={{ color: "var(--pf-muted)" }}>
-              Текст материала пока не загружен в Pathy.
+              У этого материала пока нет доступного текста.
             </p>
           )}
 
