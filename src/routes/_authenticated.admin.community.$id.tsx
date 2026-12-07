@@ -18,6 +18,8 @@ export const Route = createFileRoute("/_authenticated/admin/community/$id")({
   component: AdminCandidateDetail,
 });
 
+const STATUS_LABEL: Record<string, string> = { draft: "Черновик", submitted: "На проверке", in_review: "Проверяется", approved: "Одобрен", published: "Опубликован", rejected: "Отклонён" };
+
 const KIND_LABEL: Record<string, string> = {
   pdf: "PDF", docx: "DOCX", image: "Изображение", video: "Видео", link: "Ссылка", text: "Текст",
 };
@@ -124,7 +126,7 @@ function AdminCandidateDetail() {
 
         <aside className="space-y-4 lg:sticky lg:top-6 self-start">
           <div className="pf-block space-y-3">
-            <div className="pf-eyebrow">Статус: {c.status}</div>
+            <div className="pf-eyebrow">Статус: {STATUS_LABEL[c.status] ?? "Неизвестный статус"}</div>
             {c.status === "submitted" && (
               <Button className="w-full" onClick={() => update.mutate({ status: "in_review" })}>
                 Начать обработку
