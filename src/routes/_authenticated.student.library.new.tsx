@@ -46,7 +46,7 @@ const MATERIAL_TYPES = [
   { value: "practice", label: "Практика" },
   { value: "solution", label: "Разбор" },
   { value: "notes", label: "Конспект" },
-  { value: "cheatsheet", label: "Шпаргалка" },
+  { value: "cheatsheet", label: "Памятка" },
   { value: "article", label: "Статья" },
   { value: "video", label: "Видео" },
   { value: "other", label: "Другое" },
@@ -236,7 +236,7 @@ function NewCandidatePage() {
 
       <PageHeader
         title="Предложить материал"
-        lead="Опишите материал: он сразу будет доступен вам и попадёт в очередь модерации Pathy."
+        lead="Черновик будет доступен только вам. На проверку материал попадёт после отправки."
       />
 
       <div className="pf-block mt-6 space-y-6 max-w-3xl pathy-student-content--reading">
