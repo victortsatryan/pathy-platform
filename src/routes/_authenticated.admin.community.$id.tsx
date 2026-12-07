@@ -96,7 +96,7 @@ function AdminCandidateDetail() {
             {Array.isArray(c.contains) && c.contains.length ? c.contains.join(", ") : "—"}
           </InfoRow>
           {c.usefulness && (
-            <InfoRow label="Почему полезен (автор)">
+            <InfoRow label="Почему автор считает материал полезным">
               <span className="whitespace-pre-wrap">{c.usefulness}</span>
             </InfoRow>
           )}
@@ -147,7 +147,7 @@ function AdminCandidateDetail() {
                   <Input
                     value={loId}
                     onChange={(e) => setLoId(e.target.value)}
-                    placeholder="uuid или пусто"
+                    placeholder="ID учебного модуля (если он есть)"
                   />
                   <p className="text-xs" style={{ color: "var(--pf-muted)" }}>
                     Создайте PCS вручную через Studio → Импорт, затем вставьте id.
