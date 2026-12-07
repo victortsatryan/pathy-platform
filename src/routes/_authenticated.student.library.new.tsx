@@ -250,7 +250,7 @@ function NewCandidatePage() {
         </Section>
 
         <Section title="2. Формат">
-          <Field label="Тип файла / контента">
+          <Field label="Что вы добавляете?">
             <Select value={form.content_kind} onValueChange={(v) => set("content_kind", v)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -289,7 +289,7 @@ function NewCandidatePage() {
           )}
         </Section>
 
-        <Section title="3. Куда относится">
+        <Section title="3. Предмет и программа">
           <Field label="Образовательная система">
             <Select value={form.education_system} onValueChange={(v) => set("education_system", v)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
