@@ -155,7 +155,7 @@ function StudentProfilePage() {
         {/* Паспорт ученика */}
         <section className="mb-16">
           <SectionEyebrow
-            section="паспорт"
+            section="О вас"
             sub="данные профиля"
             right={<ProfileEditDialog profile={p ?? null} />}
           />
@@ -328,7 +328,7 @@ function StudentProfilePage() {
           <SectionEyebrow section="внимание" sub="Темы для повторения" mark="cinnabar" />
           {weak.data.length === 0 ? (
             <p className="mt-6 text-sm text-[color:var(--pf-muted)]">
-              Слабых тем нет. Пройдите диагностику, чтобы получить срез.
+              Для рекомендаций по темам пока недостаточно результатов. Можно начать с любого занятия или пройти диагностику.
             </p>
           ) : (
             <ul className="mt-6 border-t border-[color:var(--pf-line-strong)]">
@@ -780,8 +780,8 @@ function TeacherLinkSection() {
         <p className="mt-6 text-sm text-[color:var(--pf-muted)]">Загрузка…</p>
       ) : rows.length === 0 ? (
         <p className="mt-6 text-sm text-[color:var(--pf-muted)]">
-          Пока нет преподавателя. Введите его рабочую почту — он получит доступ к
-          вашему прогрессу и маршруту.
+          Преподаватель пока не добавлен. Найдите его по адресу электронной почты
+          и добавьте в свой профиль. После этого он сможет видеть доступные ему результаты.
         </p>
       ) : (
         <ul className="mt-6 border-t border-[color:var(--pf-line-strong)]">
@@ -810,7 +810,7 @@ function TeacherLinkSection() {
                 disabled={removeMut.isPending}
                 onClick={() => removeMut.mutate(t.link_id)}
               >
-                отвязать
+                Удалить преподавателя
               </button>
             </li>
           ))}
