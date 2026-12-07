@@ -325,7 +325,7 @@ function AssistantPage() {
       if (!conversationId) setConversationId(id);
     } catch (e) {
       console.error("chat failed", e);
-      setError(e instanceof Error ? e.message : "Не удалось получить ответ ассистента.");
+      setError("Не удалось получить ответ помощника. Попробуйте ещё раз.");
     } finally {
       setSending(false);
       limitQ.refetch();
