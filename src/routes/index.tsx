@@ -40,12 +40,12 @@ const copy = {
   en: {
     nav:"About Pathy",signin:"Sign in",cabinet:"My workspace",language:"Language",
     eyebrow:"LEARNING PLATFORM",title:"Your own path through learning.",
-    intro:"Pathy brings topics, exercises and results together. Students see their next step; teachers see the progress of their linked students.",
+    intro:"Pathy helps you decide what to study next. Topics, lessons and results are in one place. Teachers can follow the progress of students who have added them.",
     select:"Choose how you'll use Pathy",
-    selectHint:"Your role is confirmed after sign-in. Administrator access must be assigned separately.",
+    selectHint:"Choose how you’ll use Pathy. Administrator access is assigned separately.",
     roles:{
       student:{tag:"I'm learning",title:"Student",text:"Subjects, lessons, calendar, topic map and learning results."},
-      teacher:{tag:"I'm teaching",title:"Teacher",text:"Linked students, lesson history, analytics and learning materials."},
+      teacher:{tag:"I'm teaching",title:"Teacher",text:"Students, lessons, results and learning materials."},
       admin:{tag:"I manage content",title:"Administrator",text:"Content review, publishing and catalogs. Assigned access only."},
     },
     continue:"Continue",adminContinue:"Sign in with administrator access",
@@ -77,7 +77,7 @@ function LandingPage() {
     <main lang={lang} className="pathy-public">
       <a className="pathy-public__skip" href="#pathy-welcome">{lang==="ru"?"К содержимому":"Skip to content"}</a>
       <header className="pathy-public__header">
-        <Link to="/" search={{lang,role}} className="pathy-public__logo" aria-label="Pathy home"><PathyLogo size="md" /></Link>
+        <Link to="/" search={{lang,role}} className="pathy-public__logo" aria-label={lang === "ru" ? "На главную Pathy" : "Pathy home"}><PathyLogo size="md" /></Link>
         <nav aria-label={lang==="ru"?"Основная навигация":"Main navigation"} className="pathy-public__nav">
           <div className="pathy-public__lang" role="group" aria-label={c.language}>
             <Link to="/" search={{lang:"ru",role}} aria-current={lang==="ru"?"page":undefined}>RU</Link>
