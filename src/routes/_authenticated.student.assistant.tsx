@@ -325,7 +325,7 @@ function AssistantPage() {
       if (!conversationId) setConversationId(id);
     } catch (e) {
       console.error("chat failed", e);
-      setError(e instanceof Error ? e.message : "Не удалось получить ответ ассистента.");
+      setError("Не удалось получить ответ помощника. Попробуйте ещё раз.");
     } finally {
       setSending(false);
       limitQ.refetch();
@@ -471,7 +471,7 @@ function AssistantPage() {
 
             {pendingSuggestions.length > 0 && (
               <div className="py-6" style={{ borderTop: "1px solid var(--pf-line)" }}>
-                <div className="font-mono text-[11px] uppercase tracking-widest mb-3" style={{ color: "var(--pf-mustard)" }}>
+                <div className="font-mono text-[11px] uppercase tracking-widest mb-3" style={{ color: "var(--pathy-color-ochre-deep)" }}>
                   предложения к плану
                 </div>
                 <div className="grid gap-3">

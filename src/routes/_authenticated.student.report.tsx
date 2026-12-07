@@ -21,7 +21,7 @@ const qos = {
 };
 
 export const Route = createFileRoute("/_authenticated/student/report")({
-  errorComponent: ({ error }) => <div role="alert" className="pf-block">Не удалось открыть отчёт. Попробуйте ещё раз.</div>,
+  errorComponent: () => <div role="alert" className="pf-block">Не удалось открыть отчёт. Попробуйте ещё раз.</div>,
   notFoundComponent: () => <div className="pf-block">Отчёт не найден.</div>,
   component: ReportPage,
 });
@@ -102,7 +102,7 @@ function ReportPage() {
           </div>
         </div>
         <div>
-          <p className="pf-eyebrow mb-3">Слабые темы</p>
+          <p className="pf-eyebrow mb-3">Темы для повторения</p>
           <div className="pf-block">
             {weak.length === 0 && <div className="text-[13px] text-[color:var(--pf-muted)]">Темы для повторения пока не определены.</div>}
             {weak.map((t) => (

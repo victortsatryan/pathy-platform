@@ -23,8 +23,8 @@ import { generateLearningPath } from "@/lib/learning-path.functions";
 
 export const Route = createFileRoute("/_authenticated/student/diagnostic/$sessionId")({
   component: DiagnosticSessionPage,
-  errorComponent: ({ error }) => (
-    <div className="p-10">Ошибка: {String((error as any)?.message ?? error)}</div>
+  errorComponent: () => (
+    <div role="alert" className="p-10">Не удалось открыть диагностику. Попробуйте ещё раз.</div>
   ),
   notFoundComponent: () => <div className="p-10">Диагностика не найдена</div>,
 });
@@ -346,7 +346,7 @@ function CompletedView({
 
       <section className="pf-block mb-8">
         <p className="pf-eyebrow mb-2">внимание</p>
-        <h2 className="pf-h2 mb-4">Слабые темы</h2>
+        <h2 className="pf-h2 mb-4">Темы для повторения</h2>
         {(weak ?? []).length === 0 ? (
           <p className="text-sm text-[color:var(--pf-muted)]">
             По результатам этого теста темы для повторения не определены.

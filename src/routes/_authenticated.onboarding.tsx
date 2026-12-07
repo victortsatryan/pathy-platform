@@ -380,7 +380,7 @@ function RolePicker({
             className="pf-h1 leading-[0.95]"
             style={{ fontSize: "clamp(48px, 7vw, 88px)" }}
           >
-            Как вы будете <span style={{ color: "var(--pf-mustard)" }}>пользоваться Pathy</span>?
+            Как вы будете <span style={{ color: "var(--pathy-color-ochre-deep)" }}>пользоваться Pathy</span>?
           </h1>
           <span
             aria-hidden
@@ -443,7 +443,7 @@ function StepWelcome({ answers, setAnswers, onNext, canNext }: StepProps) {
         style={{ fontSize: "clamp(44px, 6.5vw, 84px)" }}
       >
         Добро пожаловать <br />в{" "}
-        <span style={{ color: "var(--pf-mustard)" }}>Pathy</span>.
+        <span style={{ color: "var(--pathy-color-ochre-deep)" }}>Pathy</span>.
       </h1>
       <span
         aria-hidden
@@ -490,7 +490,7 @@ function StepEducationSystem({ answers, setAnswers, onNext, canNext }: StepProps
       eyebrow="программа"
       title={
         <>
-          По какой программе <span style={{ color: "var(--pf-mustard)" }}>учитесь</span>?
+          По какой программе <span style={{ color: "var(--pathy-color-ochre-deep)" }}>учитесь</span>?
         </>
       }
       lead="Это определит, какие классы и предметы показать дальше."
@@ -523,7 +523,7 @@ function StepGrade({ answers, setAnswers, onNext, canNext }: StepProps) {
       eyebrow="класс"
       title={
         <>
-          В каком вы <span style={{ color: "var(--pf-mustard)" }}>классе</span>?
+          В каком вы <span style={{ color: "var(--pathy-color-ochre-deep)" }}>классе</span>?
         </>
       }
       lead="Сейчас доступны программы для 9-го и 11-го классов."
@@ -586,7 +586,7 @@ function StepSubjects({ answers, setAnswers, onNext, canNext }: StepProps) {
       eyebrow="предметы"
       title={
         <>
-          Какие предметы сейчас <span style={{ color: "var(--pf-mustard)" }}>важны</span>?
+          Какие предметы сейчас <span style={{ color: "var(--pathy-color-ochre-deep)" }}>важны</span>?
         </>
       }
       lead="Отметьте всё, чем занимаетесь. Можно выбрать несколько."
@@ -639,7 +639,7 @@ function StepGoals({ answers, setAnswers, onNext, canNext }: StepProps) {
       eyebrow="цель"
       title={
         <>
-          Что для вас сейчас <span style={{ color: "var(--pf-mustard)" }}>главное</span>?
+          Что для вас сейчас <span style={{ color: "var(--pathy-color-ochre-deep)" }}>главное</span>?
         </>
       }
       lead="Можно выбрать несколько вариантов."
@@ -675,7 +675,7 @@ function StepAssessment({ answers, setAnswers, onNext, canNext }: StepProps) {
       eyebrow="самооценка"
       title={
         <>
-          Как оцениваете свою <span style={{ color: "var(--pf-mustard)" }}>подготовку</span>?
+          Как оцениваете свою <span style={{ color: "var(--pathy-color-ochre-deep)" }}>подготовку</span>?
         </>
       }
       lead="Здесь нет правильного ответа. Выберите, как сами оцениваете свою подготовку."
@@ -709,7 +709,7 @@ function StepBarriers({ answers, setAnswers, onNext, canNext }: StepProps) {
       eyebrow="барьеры"
       title={
         <>
-          Что чаще всего <span style={{ color: "var(--pf-mustard)" }}>мешает</span>?
+          Что чаще всего <span style={{ color: "var(--pathy-color-ochre-deep)" }}>мешает</span>?
         </>
       }
       lead="Можно выбрать несколько. Пропустите, если ничего не подходит."
@@ -745,7 +745,7 @@ function StepTime({ answers, setAnswers, onNext, canNext }: StepProps) {
       eyebrow="ритм"
       title={
         <>
-          Сколько времени готовы <span style={{ color: "var(--pf-mustard)" }}>уделять</span>?
+          Сколько времени готовы <span style={{ color: "var(--pathy-color-ochre-deep)" }}>уделять</span>?
         </>
       }
       lead="Выберите вариант, который подходит вам сейчас."
@@ -883,7 +883,7 @@ function StepSummary({ answers }: { answers: Answers }) {
         className="pf-h1"
         style={{ fontSize: "clamp(36px, 5vw, 60px)", maxWidth: "20ch" }}
       >
-        Вы готовы <span style={{ color: "var(--pf-mustard)" }}>начать</span>
+        Вы готовы <span style={{ color: "var(--pathy-color-ochre-deep)" }}>начать</span>
       </h1>
       <span
         aria-hidden
@@ -1044,7 +1044,7 @@ function OptionRow({
       </span>
       <span
         className="font-mono text-[11px] uppercase tracking-widest"
-        style={{ color: selected ? "var(--pf-mustard)" : "var(--pf-muted)" }}
+        style={{ color: selected ? "var(--pathy-color-ochre-deep)" : "var(--pf-muted)" }}
       >
         {selected ? "выбрано" : "→"}
       </span>
@@ -1108,7 +1108,7 @@ function RoleRow({
       </p>
       <span
         className="pl-[64px] pf-eyebrow mt-2"
-        style={{ color: hover ? accent : "var(--pf-mustard)" }}
+        style={{ color: hover && accent !== "var(--pf-mustard)" ? accent : "var(--pathy-color-ochre-deep)" }}
       >
         {action}
       </span>
