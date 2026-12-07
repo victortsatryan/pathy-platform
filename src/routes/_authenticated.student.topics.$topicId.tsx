@@ -88,7 +88,7 @@ function TopicPage() {
         </div>
 
         <PageHeader
-          crumb={<>учебный модуль</>}
+          crumb={<>Тема</>}
           title={topic?.title ?? "Тема"}
           lead={topic?.description ?? "Материалы, упражнения и тесты по теме."}
         />
@@ -99,7 +99,7 @@ function TopicPage() {
         {/* Recommended */}
         <section className="pf-block mt-8">
           <h2 className="pf-h2 flex items-center gap-2">
-            <Sparkles className="h-4 w-4" /> Рекомендовано для вас
+            <Sparkles className="h-4 w-4" /> Подходящие материалы
           </h2>
           {recommended.isError ? (
             <p role="alert" className="pathy-student-error">Рекомендации сейчас недоступны.</p>
