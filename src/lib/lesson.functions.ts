@@ -35,7 +35,10 @@ export const buildLessonFromPathItem = createServerFn({ method: "POST" })
     if (lessonId && existing.data?.status === "completed") return { lesson_id: lessonId };
 
     if (!lessonId) {
-      const ins = await sb
+      // A lesson is a trusted server artifact. The path item was just
+      // fetched through the caller's RLS and restricted to context.userId.
+      // Direct authenticated INSERT is intentionally disabled in the DB.
+      const ins = await supabaseAdmin
         .from("lessons")
         .insert({
           user_id: context.userId,
