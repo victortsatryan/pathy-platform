@@ -53,9 +53,9 @@ const STORAGE_KEY = "pathy.assistant.conversations.v2";
 
 const QUICK_PROMPTS = [
   "Что мне учить сегодня?",
-  "Разбери мою последнюю ошибку",
-  "Дай 5 заданий по слабой теме",
-  "Перестрой план на 2 недели",
+  "Объясните мою последнюю ошибку",
+  "Подберите пять заданий для повторения",
+  "Предложите изменения в плане на две недели",
 ];
 
 const ACTION_LABELS: Record<string, string> = {
@@ -69,7 +69,7 @@ const ACTION_LABELS: Record<string, string> = {
 const GREETING: ChatMessage = {
   role: "assistant",
   content:
-    "Привет. Я — навигатор Pathy. Вижу твой маршрут и последние диагностики. Могу разобрать ошибку, объяснить тему, подобрать задания из банка или предложить изменения в плане.",
+    "Я помощник Pathy. Могу объяснить тему, помочь разобрать ошибку и предложить задания. Если у вас есть маршрут и результаты диагностики, учту их в ответе.",
 };
 
 function loadStore(): StoredConversation[] {
@@ -499,14 +499,14 @@ function AssistantPage() {
                           className="pf-btn pf-btn--accent"
                           onClick={() => resolveSuggestion(s.id, "acknowledged")}
                         >
-                          <Check className="h-4 w-4" /> принять к сведению
+                          <Check className="h-4 w-4" /> Отметить как прочитанное
                         </button>
                         <button
                           type="button"
                           className="pf-btn pf-btn--ghost"
                           onClick={() => resolveSuggestion(s.id, "dismissed")}
                         >
-                          <X className="h-4 w-4" /> отклонить
+                          <X className="h-4 w-4" /> Отклонить
                         </button>
                       </div>
                     </div>
