@@ -4,7 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { RELEASE_SUBJECT_IDS } from "@/lib/release-scope";
-import { getLinkedMaterialIds, materialTopicOrFilter } from "@/lib/extractor/topic-linking";
+import { buildLessonFromPathItemForUser } from "@/lib/lesson.functions";
 import { withUnstartedSourceTopics } from "@/lib/extractor/curriculum-routing";
 
 
@@ -249,87 +249,25 @@ export const generateLearningPath = createServerFn({ method: "POST" })
     if (ins.error) throw new Error(ins.error.message);
     const insertedItems = ins.data ?? [];
 
-    // Auto-generate lessons + calendar_events for every path item
+    // Use the same lesson initializer as opening a path item.
     let firstLessonId: string | null = null;
-    if (insertedItems.length > 0) {
-      const lessonRows = insertedItems.map((it: any) => ({
-        user_id: context.userId,
-        student_profile_id: profileId,
-        learning_path_id: pathId,
-        learning_path_item_id: it.id,
-        subject_id: it.subject_id,
-        topic_id: it.topic_id,
-        program_id: it.program_id,
-        lesson_date: it.planned_date,
-        title: it.title,
-        goal: `Закрыть слабую тему: ${it.title}`,
-        duration_minutes: it.duration_minutes ?? 60,
-      }));
-      const lessonsIns = await sb
-        .from("lessons")
-        .insert(lessonRows)
-        .select("id, lesson_date, title, subject_id, topic_id, student_profile_id, learning_path_item_id");
-      if (lessonsIns.error) throw new Error(lessonsIns.error.message);
-      const lessons = lessonsIns.data ?? [];
-
-      const eventRows = lessons.map((l: any) => ({
+    for (const item of insertedItems) {
+      const built = await buildLessonFromPathItemForUser(context, item.id, firstLessonId === null);
+      const lessonId = built.lesson_id as string;
+      firstLessonId ??= lessonId;
+      const event = await sb.from("calendar_events").insert({
         user_id: context.userId,
         student_profile_id: profileId,
         event_type: "lesson",
-        lesson_id: l.id,
-        subject_id: l.subject_id,
-        topic_id: l.topic_id,
-        title: l.title,
-        event_date: l.lesson_date,
-        duration_minutes: 60,
+        lesson_id: lessonId,
+        subject_id: item.subject_id,
+        topic_id: item.topic_id,
+        title: item.title,
+        event_date: item.planned_date ?? new Date().toISOString().slice(0, 10),
+        duration_minutes: item.duration_minutes ?? 60,
         status: "planned",
-      }));
-      if (eventRows.length > 0) {
-        await sb.from("calendar_events").insert(eventRows);
-      }
-
-      // Auto-build first lesson: attach materials + tasks (best-effort, empty state ok)
-      const first = lessons[0];
-      if (first) {
-        firstLessonId = first.id;
-        if (first.topic_id) {
-          const linkedIds = await getLinkedMaterialIds(sb, first.topic_id);
-          const topicFilter = materialTopicOrFilter(first.topic_id, linkedIds);
-          const [matsRes, tasksRes] = await Promise.all([
-            sb.from("materials").select("id").or(topicFilter)
-              .eq("subject_id", first.subject_id).eq("status", "published").eq("is_public", true)
-              .order("difficulty").limit(4),
-            sb.from("tasks").select("id").eq("topic_id", first.topic_id).eq("is_published", true).limit(5),
-          ]);
-          const mats = matsRes.data ?? [];
-          if (mats.length > 0) {
-            const materialInsert = await (supabaseAdmin as any).from("lesson_materials").insert(
-              mats.map((m: any, i: number) => ({
-                lesson_id: first.id,
-                material_id: m.id,
-                order_index: i,
-                is_required: i === 0,
-                user_id: context.userId,
-              })),
-            );
-            if (materialInsert.error) throw new Error(materialInsert.error.message);
-          }
-          const tks = tasksRes.data ?? [];
-          if (tks.length > 0) {
-            const taskInsert = await (supabaseAdmin as any).from("lesson_tasks").insert(
-              tks.map((t: any, i: number) => ({
-                lesson_id: first.id,
-                task_id: t.id,
-                order_index: i,
-                points: 1,
-                is_required: true,
-                user_id: context.userId,
-              })),
-            );
-            if (taskInsert.error) throw new Error(taskInsert.error.message);
-          }
-        }
-      }
+      });
+      if (event.error) throw new Error(event.error.message);
     }
 
     return {
@@ -367,34 +305,15 @@ export const generateCalendarFromLearningPath = createServerFn({ method: "POST" 
     if (exErr) throw new Error(exErr.message);
     const haveLesson = new Set((existingLessons ?? []).map((l: any) => l.learning_path_item_id));
 
-    const lessonRows = items!
-      .filter((it: any) => !haveLesson.has(it.id))
-      .map((it: any) => ({
-        user_id: context.userId,
-        student_profile_id: profileId,
-        learning_path_id: data.path_id,
-        learning_path_item_id: it.id,
-        subject_id: it.subject_id,
-        topic_id: it.topic_id,
-        lesson_date: it.planned_date,
-        title: it.title,
-        duration_minutes: it.duration_minutes,
-      }));
-
-    let created: any[] = [];
-    if (lessonRows.length > 0) {
-      const lessonsIns = await sb
-        .from("lessons")
-        .insert(lessonRows)
-        .select("id, lesson_date, title, subject_id, topic_id, student_profile_id, status");
-      if (lessonsIns.error) throw new Error(lessonsIns.error.message);
-      created = lessonsIns.data ?? [];
+    const missing = items!.filter((it: any) => !haveLesson.has(it.id));
+    for (const item of missing) {
+      await buildLessonFromPathItemForUser(context, item.id, false);
     }
-
-    const allLessons = [
-      ...(existingLessons ?? []).filter((l: any) => l.status !== "rescheduled"),
-      ...created,
-    ];
+    const refreshed = await sb.from("lessons")
+      .select("id, learning_path_item_id, lesson_date, title, subject_id, topic_id, student_profile_id, status")
+      .in("learning_path_item_id", itemIds);
+    if (refreshed.error) throw new Error(refreshed.error.message);
+    const allLessons = (refreshed.data ?? []).filter((l: any) => l.status !== "rescheduled");
     const allIds = allLessons.map((l: any) => l.id);
     const { data: activeEvents } = allIds.length
       ? await sb.from("calendar_events").select("lesson_id").in("lesson_id", allIds).neq("status", "cancelled")
@@ -420,7 +339,7 @@ export const generateCalendarFromLearningPath = createServerFn({ method: "POST" 
       if (e.error) throw new Error(e.error.message);
     }
 
-    return { created: created.length };
+    return { created: missing.length };
   });
 
 export const listCalendarEvents = createServerFn({ method: "POST" })

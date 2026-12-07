@@ -1,10 +1,9 @@
-import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, redirect, useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { LessonEditorDialog } from "@/components/oge/lesson-editor-dialog";
 import { UserMenu } from "@/components/oge/user-menu";
 import { checkLessonAnswers, answerValueSchema } from "@/lib/oge-lesson.functions";
 import type { LessonPracticeTask } from "@/lib/oge-mvp-data";
@@ -14,6 +13,9 @@ import { loadLocalLessonOverrides } from "@/lib/oge-lesson-overrides";
 
 export const Route = createFileRoute("/_authenticated/lesson/$lessonId")({
   loader: async ({ params }) => {
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(params.lessonId)) {
+      throw redirect({ to: "/student/lesson/$lessonId", params: { lessonId: params.lessonId } });
+    }
     const baseState = await loadMvpState();
     const state = applyLocalOverridesToState(baseState, loadLocalLessonOverrides());
     const detail = getLessonDetail(state, params.lessonId);
@@ -47,7 +49,7 @@ function LessonPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [result, setResult] = useState<null | Awaited<ReturnType<typeof checkLessonAnswers>>>(null);
   const [isChecking, setIsChecking] = useState(false);
-  const [editorOpen, setEditorOpen] = useState(false);
+
 
   const progressLabel = useMemo(() => {
     if (step === 1) return "Шаг 1 из 3 · Теория";
@@ -112,11 +114,7 @@ function LessonPage() {
               <h1 className="display-title lesson-display-title">{detail.lesson.subject}</h1>
               <p className="lead-copy lesson-subtitle">{detail.lesson.topic}</p>
               <p className="lead-copy">{detail.coachIntro}</p>
-              <div className="mt-3">
-                <Button size="sm" variant="outline" onClick={() => setEditorOpen(true)}>
-                  ✎ Редактировать занятие
-                </Button>
-              </div>
+              <p className="mt-3">Историческое занятие доступно только для просмотра.</p>
             </div>
             <UserMenu />
           </div>
@@ -171,6 +169,7 @@ function LessonPage() {
                     <label className="editor-field">
                       <span>Ваш ответ</span>
                       <input
+                        disabled
                         value={answers[task.id] ?? ""}
                         onChange={(event) => handleAnswerChange(task.id, event.target.value)}
                         maxLength={200}
@@ -181,9 +180,7 @@ function LessonPage() {
                   </article>
                 ))}
                 <div className="lesson-actions-row">
-                  <button type="button" className="tab-chip is-active" onClick={handleCheck} disabled={isChecking}>
-                    {isChecking ? "Проверяем…" : "Проверить"}
-                  </button>
+                  <p>Проверка ответов в историческом занятии недоступна.</p>
                 </div>
               </CardContent>
             </Card>
@@ -346,13 +343,6 @@ function LessonPage() {
           </aside>
         </section>
       </div>
-      <LessonEditorDialog
-        open={editorOpen}
-        onOpenChange={setEditorOpen}
-        lesson={detail.lesson}
-        initialTasks={detail.practiceTasks}
-        onSaved={() => router.invalidate()}
-      />
     </main>
   );
 }

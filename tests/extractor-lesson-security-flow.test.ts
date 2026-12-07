@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
   attempts: [] as any[], assigned: true, completed: false, owner: 'student',
-  rpc: vi.fn(),
+  rpc: vi.fn(), key: 'yes' as string | null,
 }));
 vi.mock('@tanstack/react-start', () => ({
   createServerFn: () => {
@@ -20,7 +20,7 @@ vi.mock('@/integrations/supabase/client.server', () => ({
         select: () => q,
         eq: (k: string, v: unknown) => { filters[k] = v; return q; },
         maybeSingle: async () => ({ data: state.attempts.find(a => Object.entries(filters).every(([k,v]) => a[k] === v)) ?? null, error: null }),
-        single: async () => ({ data: table === 'tasks' ? { correct_answer: 'yes', subject_id: 'subject' } : null, error: null }),
+        single: async () => ({ data: table === 'tasks' ? { correct_answer: state.key, subject_id: 'subject' } : null, error: null }),
         insert: async (row: any) => { state.attempts.push({ ...row, id: 'attempt' }); return { error: null }; },
       };
       return q;
@@ -39,7 +39,7 @@ const context = () => ({ userId: 'student', supabase: {
 } });
 const submit = (answer = 'yes') => (submitLessonTaskAttempt as any)({ data: { lesson_id:'lesson', task_id:'task', student_answer:answer }, context:context() });
 
-beforeEach(() => { state.attempts=[]; state.assigned=true; state.completed=false; state.owner='student'; state.rpc.mockReset(); });
+beforeEach(() => { state.attempts=[]; state.assigned=true; state.completed=false; state.owner='student'; state.key='yes'; state.rpc.mockReset(); });
 describe('authenticated lesson server functions', () => {
   it('rejects unowned lessons and unassigned tasks before privileged writes', async () => {
     state.owner='other'; await expect(submit()).rejects.toThrow('Forbidden');
@@ -51,6 +51,10 @@ describe('authenticated lesson server functions', () => {
     expect(await submit()).toMatchObject({ is_correct:true, already_submitted:false });
     expect(await submit('different')).toMatchObject({ is_correct:true, already_submitted:true });
     expect(state.attempts).toHaveLength(2);
+  });
+  it('does not score or save an answer without a key', async () => {
+    state.key=null; await expect(submit()).rejects.toThrow('нет ключа');
+    expect(state.attempts).toHaveLength(0);
   });
   it('binds the atomic completion RPC to the authenticated user and has no partial-write fallback', async () => {
     state.rpc.mockResolvedValue({ data:null, error:{ message:'RPC unavailable' } });

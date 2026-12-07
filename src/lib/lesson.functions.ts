@@ -9,16 +9,15 @@ import { LESSON_THEORY_MATERIAL_TYPES, getLinkedMaterialIds, materialTopicOrFilt
 import { isTaskAssignedToLesson } from "@/lib/lesson-security";
 import { completeLessonForUser } from "@/lib/lesson-completion.server";
 
-export const buildLessonFromPathItem = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ path_item_id: z.string().uuid() }).parse(d))
-  .handler(async ({ data, context }) => {
+// Shared by route creation and calendar/path generation; the authenticated
+// identity and RLS-scoped client always come from the server handler.
+export async function buildLessonFromPathItemForUser(context: any, pathItemId: string, initializeAssignments = true) {
     const sb = context.supabase;
 
     const { data: item, error: iErr } = await sb
       .from("learning_path_items")
       .select("*")
-      .eq("id", data.path_item_id)
+      .eq("id", pathItemId)
       .eq("user_id", context.userId)
       .single();
     if (iErr) throw new Error(iErr.message);
@@ -27,7 +26,7 @@ export const buildLessonFromPathItem = createServerFn({ method: "POST" })
     const existing = await sb
       .from("lessons")
       .select("id, status")
-      .eq("learning_path_item_id", data.path_item_id)
+      .eq("learning_path_item_id", pathItemId)
       .eq("user_id", context.userId)
       .maybeSingle();
     if (existing.error) throw new Error(existing.error.message);
@@ -57,6 +56,9 @@ export const buildLessonFromPathItem = createServerFn({ method: "POST" })
       if (ins.error) throw new Error(ins.error.message);
       lessonId = ins.data.id;
     }
+
+    // Calendar generation only creates the shell; content is selected on open.
+    if (!initializeAssignments) return { lesson_id: lessonId };
 
     // Get mastery for this topic
     let mastery = 0;
@@ -132,7 +134,12 @@ export const buildLessonFromPathItem = createServerFn({ method: "POST" })
     if (!initialized) throw new Error("Не удалось открыть занятие.");
     return initialized;
 
-  });
+}
+
+export const buildLessonFromPathItem = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ path_item_id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => buildLessonFromPathItemForUser(context, data.path_item_id));
 
 export const getLessonDetail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -308,7 +315,13 @@ export const submitLessonTaskAttempt = createServerFn({ method: "POST" })
       .single();
     if (taskRes.error) throw new Error(taskRes.error.message);
 
-    const isCorrect = isAnswerCorrect(taskRes.data.correct_answer, data.student_answer) === true;
+    const key = taskRes.data.correct_answer;
+    if (key == null || (typeof key === "string" && key.trim() === "") || (Array.isArray(key) && key.length === 0)) {
+      throw new Error("У задания нет ключа ответа.");
+    }
+    const checked = isAnswerCorrect(key, data.student_answer);
+    if (checked === null) throw new Error("Ответ не может быть проверен.");
+    const isCorrect = checked;
 
     const row = {
       user_id: context.userId,
