@@ -349,7 +349,7 @@ function CompletedView({
         <h2 className="pf-h2 mb-4">Слабые темы</h2>
         {(weak ?? []).length === 0 ? (
           <p className="text-sm text-[color:var(--pf-muted)]">
-            Слабых тем не выявлено — отличный результат.
+            По результатам этого теста темы для повторения не определены.
           </p>
         ) : (
           <ul className="grid gap-2">
@@ -387,10 +387,10 @@ function CompletedView({
         <p className="pf-eyebrow mb-4">следующие действия</p>
         <div className="flex flex-wrap gap-3">
           <Button onClick={() => navigate({ to: "/student/calendar" })}>
-            Создать план по слабым темам
+            Открыть календарь
           </Button>
           <Button variant="outline" onClick={() => navigate({ to: "/student/materials" })}>
-            Подобрать материалы
+            Найти материалы
           </Button>
           <Button variant="outline" onClick={() => navigate({ to: "/student/assistant" })}>
             Спросить помощника
