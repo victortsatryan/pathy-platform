@@ -121,7 +121,7 @@ function PathPage() {
         <div className="pathy-route-actions__heading">
           <Compass size={22} aria-hidden />
           <div>
-            <h2>Управление маршрутом</h2>
+            <h2>Ваш маршрут</h2>
             <p>Порядок действий можно пересматривать. Диагностика не обязательна для каждого сценария.</p>
           </div>
         </div>
@@ -153,7 +153,7 @@ function PathPage() {
               disabled={buildCalendar.isPending}
               className="pf-btn pf-btn--ghost"
             >
-              {buildCalendar.isPending ? "Формируем…" : "Сформировать календарь"}
+              {buildCalendar.isPending ? "Формируем…" : "Добавить занятия в календарь"}
               <CalendarDays size={16} aria-hidden />
             </button>
           )}
