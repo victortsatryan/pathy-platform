@@ -232,7 +232,7 @@ export const generateLearningPath = createServerFn({ method: "POST" })
         student_profile_id: profileId,
         user_id: context.userId,
         title: data.title ?? `Маршрут на ${data.weeks} нед.`,
-        description: `Сформирован по ${weak.length} слабым темам.`,
+        description: data.topic_id ? "Выбранная тема для изучения." : `Сформирован по ${weak.length} темам.`,
         goal: data.goal ?? null,
         start_date: startDate.toISOString().slice(0, 10),
         end_date: endDate.toISOString().slice(0, 10),

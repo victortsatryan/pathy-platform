@@ -47,7 +47,7 @@ export async function buildLessonFromPathItemForUser(context: any, pathItemId: s
           learning_objective_id: item.learning_objective_id,
           lesson_date: item.planned_date ?? new Date().toISOString().slice(0, 10),
           title: item.title,
-          goal: `Закрыть слабую тему: ${item.title}`,
+          goal: `Изучить тему: ${item.title}`,
           description: item.description,
           duration_minutes: item.duration_minutes,
         })
