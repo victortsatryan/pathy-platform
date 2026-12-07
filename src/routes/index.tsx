@@ -20,7 +20,7 @@ const copy = {
     eyebrow:"ОБРАЗОВАТЕЛЬНАЯ ПЛАТФОРМА", title:"У каждого — свой маршрут обучения.",
     intro:"Pathy помогает выбирать, что изучать дальше. Темы, занятия и результаты — в одном месте. Преподаватель видит прогресс учеников, которые добавили его в свой профиль.",
     select:"Выберите, как будете пользоваться Pathy",
-    selectHint:"Выберите, как будете пользоваться Pathy. Доступ администратора предоставляется отдельно.",
+    selectHint:"Доступ администратора предоставляется отдельно.",
     roles:{
       student:{tag:"Учусь",title:"Ученик",text:"Предметы, занятия, календарь, карта тем и результаты обучения."},
       teacher:{tag:"Преподаю",title:"Преподаватель",text:"Ученики, занятия, результаты и учебные материалы."},
@@ -32,7 +32,7 @@ const copy = {
     steps:[
       {n:"01",title:"Определите цель",text:"Выберите предмет и направление обучения."},
       {n:"02",title:"Начните с темы",text:"Диагностика помогает уточнить маршрут, но не обязательна."},
-      {n:"03",title:"Следите за результатом",text:"Следите за пройденными занятиями и результатами в кабинете."},
+      {n:"03",title:"Следите за результатом",text:"Завершённые занятия и результаты можно посмотреть в кабинете."},
     ],
     footer:"Pathy — обучение по собственному маршруту.",
     scope:"Набор материалов зависит от учебной программы.",
@@ -42,7 +42,7 @@ const copy = {
     eyebrow:"LEARNING PLATFORM",title:"Your own path through learning.",
     intro:"Pathy helps you decide what to study next. Topics, lessons and results are in one place. Teachers can follow the progress of students who have added them.",
     select:"Choose how you'll use Pathy",
-    selectHint:"Choose how you’ll use Pathy. Administrator access is assigned separately.",
+    selectHint:"Administrator access is assigned separately.",
     roles:{
       student:{tag:"I'm learning",title:"Student",text:"Subjects, lessons, calendar, topic map and learning results."},
       teacher:{tag:"I'm teaching",title:"Teacher",text:"Students, lessons, results and learning materials."},
