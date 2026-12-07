@@ -138,40 +138,20 @@ export const linkMyTeacher = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const sb = context.supabase as any;
     const spId = await myStudentProfileId(sb, context.userId);
-    // Separate INSERT from UPDATE: column-level ACL permits existing
-    // student-approved links to change status, but forbids changing either FK.
-    // PostgREST upsert would demand UPDATE on the FK columns even on insert.
-    const { data: existing, error: lookupError } = await sb
+    const { data: row, error } = await sb
       .from("teacher_student_links")
+      .upsert(
+        {
+          teacher_profile_id: data.teacher_profile_id,
+          student_profile_id: spId,
+          status: "active",
+        },
+        { onConflict: "teacher_profile_id,student_profile_id" },
+      )
       .select("id")
-      .eq("teacher_profile_id", data.teacher_profile_id)
-      .eq("student_profile_id", spId)
       .maybeSingle();
-    if (lookupError) throw lookupError;
-
-    if (existing) {
-      const { data: updated, error } = await sb
-        .from("teacher_student_links")
-        .update({ status: "active", ended_at: null })
-        .eq("id", existing.id)
-        .eq("student_profile_id", spId)
-        .select("id")
-        .single();
-      if (error) throw error;
-      return { ok: true, link_id: updated.id as string };
-    }
-
-    const { data: created, error } = await sb
-      .from("teacher_student_links")
-      .insert({
-        teacher_profile_id: data.teacher_profile_id,
-        student_profile_id: spId,
-        status: "active",
-      })
-      .select("id")
-      .single();
     if (error) throw error;
-    return { ok: true, link_id: created.id as string };
+    return { ok: true, link_id: row?.id ?? null };
   });
 
 export const listMyTeachers = createServerFn({ method: "GET" })
@@ -376,9 +356,38 @@ export const listMyTeacherStudents = createServerFn({ method: "GET" })
     return { teacher: tp, students };
   });
 
-// Teacher-side arbitrary linking is intentionally unavailable. Students choose
-// and confirm their teacher from their own profile, so their records are not
-// exposed to an unrelated teacher merely because the teacher knows a UUID.
+export const linkStudent = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ student_profile_id: uuid }).parse(i))
+  .handler(async ({ context, data }) => {
+    const sb = context.supabase as any;
+    const tp = await ensureTeacherProfile(sb, context.userId);
+    {
+      const { supabaseAdmin: a } = await import("@/integrations/supabase/client.server");
+      const { data: exists } = await a
+        .from("student_profiles")
+        .select("id")
+        .eq("id", data.student_profile_id)
+        .maybeSingle();
+      if (!exists) throw new Error("Ученик с таким ID профиля не найден");
+    }
+    const { data: row, error } = await sb
+      .from("teacher_student_links")
+      .upsert(
+        { teacher_profile_id: tp.id, student_profile_id: data.student_profile_id, status: "active" },
+        { onConflict: "teacher_profile_id,student_profile_id" },
+      )
+      .select("*")
+      .single();
+    if (error) throw error;
+    await logActivity(sb, tp.id, {
+      student_profile_id: data.student_profile_id,
+      action_type: "link_student",
+      entity_type: "teacher_student_links",
+      entity_id: row.id,
+    });
+    return row;
+  });
 
 export const updateLinkStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
