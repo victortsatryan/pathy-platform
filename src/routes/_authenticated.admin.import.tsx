@@ -275,7 +275,7 @@ function ImportPage() {
         : adminQ.isLoading
           ? "Проверяем роль аккаунта…"
           : !isAdmin
-            ? "У этого аккаунта нет роли admin."
+            ? "У вашей учётной записи нет прав администратора."
             : null;
 
   return (
