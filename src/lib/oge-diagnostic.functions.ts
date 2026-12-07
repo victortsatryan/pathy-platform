@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { PATHY_TARGET_SUPABASE_URL, PATHY_TARGET_SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/pathy-target-config";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -334,8 +333,8 @@ export const listDiagnosticHistory = createServerFn({ method: "GET" })
     }
     const token = authHeader.replace("Bearer ", "");
     const supabase = createClient(
-      PATHY_TARGET_SUPABASE_URL,
-      PATHY_TARGET_SUPABASE_PUBLISHABLE_KEY,
+      process.env.SUPABASE_URL!,
+      process.env.SUPABASE_PUBLISHABLE_KEY!,
       { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false, autoRefreshToken: false } },
     );
     const { data: claimsData } = await supabase.auth.getClaims(token);
