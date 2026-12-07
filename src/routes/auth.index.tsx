@@ -53,7 +53,7 @@ const words = {
   en: {
     back:"Back to home", signIn:"Sign in",signUp:"Register",title:"Sign in to Pathy",signUpTitle:"Create an account",
     description:"Use your email and password or continue with Google.",
-    registerDescription:"Register with your email address. Access roles are assigned separately after sign-in.",
+    registerDescription:"Enter your email and create a password. Then choose how you’ll use Pathy.",
     email:"Email address",password:"Password",confirm:"Repeat password",
     enter:"Sign in",create:"Create account",working:"Signing in…",creating:"Creating account…",
     google:"Continue with Google",googlePending:"Opening Google…",separator:"or",
@@ -67,12 +67,12 @@ const words = {
     invalid:"Enter a valid email address.",tooShort:"Use at least 8 characters for your password.",
     mismatch:"Passwords do not match.",badLogin:"We couldn't sign you in. Check your email and password.",
     badSignup:"We couldn't create the account. Check your details or try later.",
-    badGoogle:"Google sign-in couldn't start. Check whether the Google provider is configured for Pathy.",
+    badGoogle:"We couldn’t sign you in with Google. Try again or use your email.",
     badReset:"We couldn't send the email. Try again later.",
     rate:"Too many attempts. Please try later.",
     noSession:"No session was created. Try signing in again.",
     role:"Selected role",roles:{student:"Student",teacher:"Teacher",admin:"Administrator"},
-    rights:"Choosing a journey doesn't grant access. Your role is verified after sign-in.",
+    rights:"Administrator access is assigned separately.",
     resetLink:"Set a password",recoveryNote:"Previously used email-link sign-in? Set a password through account recovery.",
   },
 } as const;
