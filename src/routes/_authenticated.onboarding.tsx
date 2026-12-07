@@ -31,7 +31,7 @@ const EDUCATION_SYSTEMS: {
   disabled?: boolean;
 }[] = [
   { id: "ru_school", label: "Российская школа" },
-  { id: "es_school", label: "Испанская школа", hint: "скоро появится", disabled: true },
+  { id: "es_school", label: "Испанская школа", hint: "пока недоступно", disabled: true },
   { id: "ib", label: "IB", hint: "скоро появится", disabled: true },
   { id: "a_level", label: "A-Level", hint: "скоро появится", disabled: true },
   { id: "other", label: "Другая программа", hint: "скоро появится", disabled: true },
@@ -380,7 +380,7 @@ function RolePicker({
             className="pf-h1 leading-[0.95]"
             style={{ fontSize: "clamp(48px, 7vw, 88px)" }}
           >
-            Кто вы <span style={{ color: "var(--pf-mustard)" }}>сегодня</span>?
+            Как вы будете <span style={{ color: "var(--pf-mustard)" }}>пользоваться Pathy</span>?
           </h1>
           <span
             aria-hidden
@@ -391,7 +391,7 @@ function RolePicker({
 
         {suggestedRole && (
           <p className="mb-5 text-sm" style={{ color: "var(--pathy-color-blue-deep)" }}>
-            {suggestedRole === "student" ? "Вы выбрали направление «Ученик». Подтвердите его ниже." : "Вы выбрали направление «Преподаватель». Подтвердите его ниже."}
+            {suggestedRole === "student" ? "Вы выбрали роль «Ученик». Подтвердите выбор ниже." : "Вы выбрали роль «Преподаватель». Подтвердите выбор ниже."}
           </p>
         )}
         <div>
@@ -451,8 +451,8 @@ function StepWelcome({ answers, setAnswers, onNext, canNext }: StepProps) {
         style={{ width: 72, height: 2, background: "var(--pf-cinnabar)" }}
       />
       <p className="pf-lead mt-8" style={{ maxWidth: "52ch" }}>
-        Несколько коротких вопросов помогут настроить обучение под вашу
-        ситуацию. Займёт три-пять минут.
+        Ответьте на несколько вопросов — это поможет нам предложить
+        подходящие предметы и настройки обучения.
       </p>
 
       <div className="mt-10 max-w-md">
@@ -883,7 +883,7 @@ function StepSummary({ answers }: { answers: Answers }) {
         className="pf-h1"
         style={{ fontSize: "clamp(36px, 5vw, 60px)", maxWidth: "20ch" }}
       >
-        Остался последний <span style={{ color: "var(--pf-mustard)" }}>шаг</span>
+        Вы готовы <span style={{ color: "var(--pf-mustard)" }}>начать</span>
       </h1>
       <span
         aria-hidden
@@ -907,9 +907,8 @@ function StepSummary({ answers }: { answers: Answers }) {
         className="mt-10 text-[15px] leading-relaxed"
         style={{ color: "var(--pf-muted)", maxWidth: "58ch" }}
       >
-        Мы уже понимаем вашу цель и условия обучения. Теперь нужно определить
-        стартовый уровень знаний — после этого Pathy сможет построить
-        персональный маршрут.
+        Вы указали цель и условия обучения. Можно начать с диагностики, чтобы
+        уточнить рекомендации, или сразу перейти к занятиям.
       </p>
 
       <div className="mt-12 grid gap-3 sm:flex sm:items-center sm:gap-6">
@@ -1232,26 +1231,26 @@ function buildSummary(a: Answers, subjectNames: string[]): string[] {
 
   if (assessmentPhrase && barrierNeeds.length > 0) {
     paragraphs.push(
-      `По вашим ответам видно, что ${assessmentPhrase}, и сейчас важнее всего ${joinRu(
+      `Вы оцениваете свою подготовку так: ${assessmentPhrase}. Вы хотели бы ${joinRu(
         barrierNeeds,
       )}.`,
     );
   } else if (assessmentPhrase) {
-    paragraphs.push(`По вашим ответам видно, что ${assessmentPhrase}.`);
+    paragraphs.push(`Вы оцениваете свою подготовку так: ${assessmentPhrase}.`);
   } else if (barrierNeeds.length > 0) {
     paragraphs.push(
-      `По вашим ответам видно, что сейчас важнее всего ${joinRu(barrierNeeds)}.`,
+      `Вы хотели бы ${joinRu(barrierNeeds)}.`,
     );
   }
 
   const timeLabel = TIME_OPTIONS.find((t) => t.id === a.time)?.label;
   if (timeLabel) {
     paragraphs.push(
-      `Комфортный ритм — ${timeLabel.toLowerCase()}. Следующий шаг — определить стартовый уровень знаний.`,
+      `Время на занятия: ${timeLabel.toLowerCase()}. Диагностику можно пройти сейчас или позже.`,
     );
   } else {
     paragraphs.push(
-      "Следующий шаг — определить стартовый уровень знаний. После этого Pathy сможет предложить маршрут.",
+      "Вы можете пройти диагностику или сразу перейти к занятиям.",
     );
   }
 
