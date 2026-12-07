@@ -135,9 +135,9 @@ function DiagnosticSessionPage() {
           title={test?.title ?? "Диагностика"}
           lead={
             isCompleted
-              ? "Готово. Карта знаний обновлена. Ниже — общий балл, темы и слабые места."
+              ? "Диагностика завершена. Посмотрите результат по заданиям и темам."
               : test?.description ||
-                "Отметьте ответы. Можно вернуться и продолжить позже."
+                "Введите ответы на задания. К диагностике можно вернуться позже."
           }
         />
 
@@ -277,8 +277,8 @@ function CompletedView({
 
       {(strongNumbers.length > 0 || weakNumbers.length > 0) && (
         <section className="pf-block mb-8">
-          <p className="pf-eyebrow mb-2">по номерам ЕГЭ</p>
-          <h2 className="pf-h2 mb-4">Сильные и слабые задания</h2>
+          <p className="pf-eyebrow mb-2">Результаты по заданиям</p>
+          <h2 className="pf-h2 mb-4">Верные ответы и задания с ошибками</h2>
           <div className="grid sm:grid-cols-2 gap-6">
             <div>
               <p className="pf-eyebrow mb-2">верно</p>
@@ -366,7 +366,7 @@ function CompletedView({
 
       <section className="pf-block mb-8">
         <p className="pf-eyebrow mb-2">типичные ошибки</p>
-        <h2 className="pf-h2 mb-4">Что чаще всего ломалось</h2>
+        <h2 className="pf-h2 mb-4">Какие ошибки повторялись</h2>
         {mistakeAgg.size === 0 ? (
           <p className="text-sm text-[color:var(--pf-muted)]">Ошибок не зафиксировано.</p>
         ) : (
@@ -393,7 +393,7 @@ function CompletedView({
             Подобрать материалы
           </Button>
           <Button variant="outline" onClick={() => navigate({ to: "/student/assistant" })}>
-            Спросить AI
+            Спросить помощника
           </Button>
           <Button variant="outline" onClick={() => navigate({ to: "/profile" })}>
             Открыть профиль
