@@ -50,7 +50,7 @@ const RU_GRADES = Array.from({ length: 11 }, (_, i) => {
 
 
 const GOAL_OPTIONS_BASE = [
-  { id: "school", label: "Подтянуть школьную программу" },
+  { id: "school", label: "Лучше разобраться в школьной программе" },
   { id: "gaps", label: "Закрыть пробелы" },
   { id: "confidence", label: "Стать увереннее в предмете" },
   { id: "grades", label: "Улучшить оценки" },
@@ -61,7 +61,7 @@ const GOAL_OPTIONS_BASE = [
 const ASSESSMENT_OPTIONS = [
   { id: "beginner", label: "Пока только начинаю", n: 1 },
   { id: "basic", label: "Есть базовые знания", n: 2 },
-  { id: "mixed", label: "Где-то понимаю, где-то теряюсь", n: 3 },
+  { id: "mixed", label: "Одни темы понимаю лучше, другие хуже", n: 3 },
   { id: "confident", label: "Чувствую себя уверенно", n: 4 },
   { id: "ready", label: "Почти готов к экзамену", n: 5 },
 ];
@@ -399,8 +399,8 @@ function RolePicker({
             index="01"
             accent="var(--pf-mustard)"
             role="ученик"
-            title="Я исследую территорию предмета"
-            description="Настроим цели, посмотрим на пробелы и построим маршрут подготовки."
+            title="Я учусь"
+            description="Выберите предмет и цель обучения. Маршрут можно настроить позже."
             action="Продолжить как ученик →"
             onClick={onStudent}
           />
@@ -408,8 +408,8 @@ function RolePicker({
             index="02"
             accent="var(--pf-cinnabar)"
             role="преподаватель"
-            title="Я веду учеников по карте"
-            description="Профили учеников, слабые темы, индивидуальные маршруты."
+            title="Я преподаю"
+            description="Ученики, занятия, результаты и учебные материалы."
             action={teacherPending ? "Сохранение…" : "Войти как преподаватель →"}
             disabled={teacherPending}
             onClick={onTeacher}
@@ -457,7 +457,7 @@ function StepWelcome({ answers, setAnswers, onNext, canNext }: StepProps) {
 
       <div className="mt-10 max-w-md">
         <label htmlFor="onb-name" className="pf-eyebrow mb-2 block">
-          как вас зовут
+          Как к вам обращаться?
         </label>
         <input
           id="onb-name"
@@ -526,7 +526,7 @@ function StepGrade({ answers, setAnswers, onNext, canNext }: StepProps) {
           В каком вы <span style={{ color: "var(--pf-mustard)" }}>классе</span>?
         </>
       }
-      lead="Пока доступны 9 и 11 классы. Остальные скоро появятся."
+      lead="Сейчас доступны программы для 9-го и 11-го классов."
       onNext={onNext}
       canNext={canNext}
     >
@@ -678,7 +678,7 @@ function StepAssessment({ answers, setAnswers, onNext, canNext }: StepProps) {
           Как оцениваете свою <span style={{ color: "var(--pf-mustard)" }}>подготовку</span>?
         </>
       }
-      lead="Не школьная оценка — субъективное ощущение."
+      lead="Здесь нет правильного ответа. Выберите, как сами оцениваете свою подготовку."
       onNext={onNext}
       canNext={canNext}
     >
@@ -748,7 +748,7 @@ function StepTime({ answers, setAnswers, onNext, canNext }: StepProps) {
           Сколько времени готовы <span style={{ color: "var(--pf-mustard)" }}>уделять</span>?
         </>
       }
-      lead="Реалистично, а не идеально."
+      lead="Выберите вариант, который подходит вам сейчас."
       onNext={onNext}
       canNext={canNext}
     >
