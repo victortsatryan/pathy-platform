@@ -93,7 +93,7 @@ function UploadPage() {
     mutationFn: async () => {
       if (!file) throw new Error("Выберите файл");
       if (!sourceExtension(file.name)) throw new Error("Поддерживаются: " + SOURCE_EXTENSIONS.join(", "));
-      if (file.size > MAX_SOURCE_BYTES) throw new Error("Файл больше 160 MB");
+      if (file.size > MAX_SOURCE_BYTES) throw new Error("Файл превышает допустимый размер — 160 МБ.");
       const sha = await sha256(file);
       const path = `${sha}/${file.name.replace(/[^\w.\-]+/g, "_")}`;
       setUpPct(0);
@@ -355,7 +355,7 @@ function SourceTopicSections({ jobId }: { jobId: string }) {
               <span className="font-medium">§ {s.number}. {s.title}</span>
               <span className="ml-2 text-xs text-muted-foreground">
                 {s.topic_id ? (s.imported ? "Материал существует — можно связать с темой" : "Можно связать") :
-                  s.match_status === "draft_exact" ? "Совпадает с черновиком — ждёт утверждения" :
+                  s.match_status === "draft_exact" ? "Совпадает с неутверждённой темой — требуется проверка" :
                   s.match_status === "ambiguous" ? "Несколько совпадений — ревью" : "Нужна проверка"}
                 {" · "}{s.characters} символов
               </span>
