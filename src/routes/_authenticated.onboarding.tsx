@@ -1108,7 +1108,7 @@ function RoleRow({
       </p>
       <span
         className="pl-[64px] pf-eyebrow mt-2"
-        style={{ color: hover ? accent : "var(--pf-mustard)" }}
+        style={{ color: hover && accent !== "var(--pf-mustard)" ? accent : "var(--pathy-color-ochre-deep)" }}
       >
         {action}
       </span>
