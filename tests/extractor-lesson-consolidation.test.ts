@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 
-const state = vi.hoisted(() => ({ lessons: [] as any[], inserts: 0, linked: false, init: vi.fn() }));
+const state = vi.hoisted(() => ({ lessons: [] as any[], inserts: 0, linked: false, init: vi.fn(), adminFrom: vi.fn(), race: false }));
 vi.mock('@tanstack/react-start', () => ({ createServerFn: () => {
   const c = { middleware: () => c, inputValidator: () => c, handler: (fn: unknown) => fn }; return c;
 } }));
 vi.mock('@/integrations/supabase/auth-middleware', () => ({ requireSupabaseAuth: {} }));
-vi.mock('@/integrations/supabase/client.server', () => ({ supabaseAdmin: { rpc: state.init } }));
+vi.mock('@/integrations/supabase/client.server', () => ({ supabaseAdmin: { rpc: state.init, from: state.adminFrom } }));
 vi.mock('@/lib/oge-ai.functions', () => ({ generateLessonAiFeedback: vi.fn() }));
 vi.mock('@/lib/oge-mvp-state.server', () => ({ loadMvpStateForUser: vi.fn() }));
 import { buildLessonFromPathItem, getLessonDetail } from '../src/lib/lesson.functions';
@@ -23,6 +23,7 @@ function context(viewer=user) {
         maybeSingle: async () => ({data: table === 'lessons' ? state.lessons.find(l => l.learning_path_item_id===filters.learning_path_item_id && l.user_id===filters.user_id) ?? null : null,error:null}),
         single: async () => {
           if (table==='learning_path_items') return {data:{ id:path, student_profile_id:'profile', subject_id:'subject', topic_id:null },error:null};
+          if (table==='lessons' && inserting && state.race) { state.race=false; state.lessons.push({...inserting,id:'winner',status:'planned'}); return {data:null,error:{code:'23505',message:'duplicate'}}; }
           if (table==='lessons' && inserting) { const lesson={...inserting,id:'lesson',status:'planned'}; state.lessons.push(lesson); state.inserts++; return {data:{id:lesson.id},error:null}; }
           if (table==='lessons') return {data:state.lessons[0],error:null};
           return {data:null,error:null};
@@ -32,7 +33,7 @@ function context(viewer=user) {
     },
   } };
 }
-beforeEach(() => { state.lessons=[]; state.inserts=0; state.linked=false; state.init.mockReset(); state.init.mockResolvedValue({data:{lesson_id:'lesson'},error:null}); });
+beforeEach(() => { state.lessons=[]; state.inserts=0; state.linked=false; state.race=false; state.adminFrom.mockReset(); state.adminFrom.mockImplementation((table:string) => context().supabase.from(table)); state.init.mockReset(); state.init.mockResolvedValue({data:{lesson_id:'lesson'},error:null}); });
 describe('one lesson path', () => {
   it('creates once and reopens the same lesson sequentially', async () => {
     const call=() => (buildLessonFromPathItem as any)({data:{path_item_id:path},context:context()});
@@ -40,6 +41,13 @@ describe('one lesson path', () => {
     expect(await call()).toMatchObject({lesson_id:'lesson'});
     expect(state.inserts).toBe(1);
     expect(state.init).toHaveBeenCalledTimes(2);
+  });
+  it('returns the owner’s winning lesson after a concurrent unique conflict', async () => {
+    state.race=true;
+    const result=await (buildLessonFromPathItem as any)({data:{path_item_id:path},context:context()});
+    expect(result).toMatchObject({lesson_id:'lesson'}); // initialization RPC result
+    expect(state.init).toHaveBeenCalledWith('initialize_lesson_assignments', expect.objectContaining({p_lesson_id:'winner',p_user_id:user}));
+    expect(state.lessons).toHaveLength(1);
   });
   it('allows a linked teacher to read, rejects an unlinked viewer before reading children', async () => {
     state.lessons=[{id:'lesson',user_id:user,status:'completed',student_profile_id:'profile'}];

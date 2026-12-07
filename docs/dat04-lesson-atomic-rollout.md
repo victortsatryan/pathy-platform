@@ -108,3 +108,27 @@ empty isolated local database named `pathy_test_*` on a Unix socket under
 node tests/lesson-real-schema-pglite.mjs` and set `PATHY_TEST_PSQL`,
 `PATHY_TEST_PG_SOCKET`, `PATHY_TEST_PG_PORT`, and `PATHY_TEST_PG_DATABASE`.
 The dump creates roles and schema; never apply it to a shared database.
+
+## DAT-01 lesson creation contract (PR #37)
+
+The `20261207110000` migration must be sequenced with the server revision that
+creates lessons with service role. Its preflight aborts on any duplicate non-null
+path item; it does not reconcile or delete history. Re-run the existing DAT-06
+read-only gate, independently verify backup/restore and deployed revision, and
+stop and drain all old servers and direct clients before applying this migration.
+An old server cannot create lessons after INSERT is revoked. Conversely, the
+new server without the index still permits concurrent duplicate creation, so
+neither mixed operation nor application-only rollout is safe. Under the same
+maintenance boundary, apply and register the migration using the approved
+mechanism, deploy the tested application, confirm the actual revision/target,
+then verify two simultaneous openings, owner and linked-teacher reads, denied
+client INSERT, attempts, and history before allowing traffic. Confirm grants in
+the actual target; do not copy SOURCE grants into TARGET. If any prerequisite,
+ledger entry, or traffic drain is unverified, stop.
+
+If validation fails, keep traffic stopped. Prefer a previously tested server
+revision compatible with the new contract. Restoring an old server or INSERT
+privileges needs separately approved, rehearsed rollback with explicit risk
+acceptance; do not drop the unique index to hide duplicate or historic records.
+Backups, ledger, writes since the snapshot and restore points must be accounted
+for before any rollback. This document authorizes no live operation.

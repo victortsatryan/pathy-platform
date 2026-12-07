@@ -34,7 +34,7 @@ export async function buildLessonFromPathItemForUser(context: any, pathItemId: s
     if (lessonId && existing.data?.status === "completed") return { lesson_id: lessonId };
 
     if (!lessonId) {
-      const ins = await sb
+      const ins = await (supabaseAdmin as any)
         .from("lessons")
         .insert({
           user_id: context.userId,
@@ -53,8 +53,19 @@ export async function buildLessonFromPathItemForUser(context: any, pathItemId: s
         })
         .select("id")
         .single();
-      if (ins.error) throw new Error(ins.error.message);
-      lessonId = ins.data.id;
+      if (ins.error) {
+        if (ins.error.code !== "23505") throw new Error(ins.error.message);
+        // Another request won the unique path-item insert. Only return the
+        // authenticated owner's same item, never an unrelated constraint hit.
+        const winner = await sb.from("lessons").select("id, status")
+          .eq("learning_path_item_id", pathItemId).eq("user_id", context.userId).maybeSingle();
+        if (winner.error) throw new Error(winner.error.message);
+        if (!winner.data?.id) throw new Error("Не удалось безопасно открыть занятие.");
+        lessonId = winner.data.id;
+        if (winner.data.status === "completed") return { lesson_id: lessonId };
+      } else {
+        lessonId = ins.data.id;
+      }
     }
 
     // Calendar generation only creates the shell; content is selected on open.
