@@ -15,9 +15,9 @@ import {
 
 export const Route = createFileRoute("/_authenticated/student/lesson/$lessonId")({
   component: LessonPage,
-  errorComponent: ({ error }) => (
+  errorComponent: () => (
     <div className="pf-reader py-16 text-sm" style={{ color: "var(--pf-cinnabar)" }}>
-      Ошибка: {String((error as any)?.message ?? error)}
+      Не удалось открыть занятие. Попробуйте ещё раз.
     </div>
   ),
 });
@@ -289,7 +289,7 @@ function LessonPage() {
               <div>
                 {unanswered > 0 && (
                   <p className="text-[14px] mb-4" style={{ color: "var(--pf-cinnabar)" }}>
-                    Осталось заданий без ответа: {unanswered}.
+                    Заданий без ответа: {unanswered}.
                   </p>
                 )}
                 <button
@@ -302,7 +302,7 @@ function LessonPage() {
                 </button>
                 {completeMut.error && (
                   <p className="text-sm mt-3" style={{ color: "var(--pf-cinnabar)" }}>
-                    {(completeMut.error as Error).message}
+                    Не удалось завершить занятие. Попробуйте ещё раз.
                   </p>
                 )}
               </div>
