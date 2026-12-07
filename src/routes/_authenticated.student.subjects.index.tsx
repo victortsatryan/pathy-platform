@@ -83,7 +83,7 @@ function SubjectsList() {
                 </span>
                 <span className="pathy-student-subject-facts">
                   <span><small>Освоение</small><strong>{analytics.isError || (analytics.isSuccess && !Array.isArray(analytics.data)) ? "Недоступно" : analytics.isPending ? "Загрузка…" : hasMeasurements ? stat.avg_mastery + "%" : "Нет данных"}</strong></span>
-                  <span><small>Изученных тем</small><strong>{analytics.isError || (analytics.isSuccess && !Array.isArray(analytics.data)) ? "—" : analytics.isPending ? "…" : stat ? stat.topics_total : "—"}</strong></span>
+                  <span><small>Всего тем</small><strong>{analytics.isError || (analytics.isSuccess && !Array.isArray(analytics.data)) ? "—" : analytics.isPending ? "…" : stat ? stat.topics_total : "—"}</strong></span>
                 </span>
                 <ArrowRight className="pathy-student-list__arrow" size={18} aria-hidden />
               </>
