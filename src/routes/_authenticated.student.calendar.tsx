@@ -38,7 +38,7 @@ function CalendarRoute() {
         <span className="pf-crumb">Обучение / календарь</span>
         <Link to="/student/path" className="pathy-student-utility">Мой маршрут <ArrowRight size={15} className="inline" aria-hidden /></Link>
       </div>
-      <PageHeader title="Календарь" lead="Здесь собраны запланированные занятия и другие учебные события. Маршрут и диагностику можно использовать по желанию." />
+      <PageHeader title="Календарь" lead="Здесь собраны запланированные занятия и другие учебные события. Здесь собраны запланированные занятия и другие учебные события." />
       {q.isError ? (
         <p className="pathy-student-error" role="alert">Не удалось загрузить календарь. Попробуйте обновить страницу.</p>
       ) : q.isFetching && !q.data.length ? (

@@ -29,7 +29,7 @@ function LessonsList() {
         <span className="pf-crumb">Обучение / занятия</span>
         <Link to="/student/path" className="pathy-student-utility">Мой маршрут <ArrowRight size={15} className="inline" aria-hidden /></Link>
       </div>
-      <PageHeader title="Занятия" lead="Здесь доступны занятия из вашего календаря. Вы можете выбрать любое из них." />
+      <PageHeader title="Занятия" lead="Здесь собраны ваши занятия. Откройте любое, чтобы продолжить обучение." />
       {q.isError ? (
         <p className="pathy-student-error" role="alert">Не удалось загрузить занятия. Попробуйте ещё раз.</p>
       ) : q.isFetching && q.data.length === 0 ? (

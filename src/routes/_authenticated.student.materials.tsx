@@ -58,7 +58,7 @@ function MaterialsPage() {
   return (
     <article className="pathy-student-content">
       <div className="pf-topbar">
-        <div className="pf-crumb"><b>Архив</b> · материалы</div>
+        <div className="pf-crumb"><b>Учебные материалы</b></div>
         {!materials.isPending && !materials.isError && <div className="pf-crumb">{rows.length} материалов</div>}
       </div>
 

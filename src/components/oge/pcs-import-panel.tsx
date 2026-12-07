@@ -41,7 +41,7 @@ export function PcsImportPanel({ json, filename, canWrite, onReset }: {
     {preview && !preview.ok && <ul className="text-sm text-destructive">{(Array.isArray(preview.errors) ? preview.errors : [{ path: "root", message: "Неизвестная ошибка PCS" }]).map((e:any,i:number)=><li key={i}>{e.path}: {e.message}</li>)}</ul>}
     {preview?.ok && <div className="space-y-3">
       <p>Тип: {preview.kind}; предмет: {preview.summary?.subject}; программа: {preview.summary?.program || "—"}</p>
-      <p className="text-sm">Структура PCS подтверждена. Перед записью выбери режим существующего материала.</p>
+      <p className="text-sm">Структура PCS подтверждена. Перед импортом выберите, что сделать с существующим материалом.</p>
       <select className="border rounded px-2 py-1" value={mode} onChange={e=>setMode(e.target.value as typeof mode)}>
         <option value="update">Обновить</option><option value="new_version">Новая версия</option><option value="skip">Не импортировать</option>
       </select>

@@ -140,7 +140,7 @@ function LessonPage() {
             <Card className="panel content-panel">
               <CardHeader>
                 <CardTitle>1. Теория</CardTitle>
-                <CardDescription>Сначала разбираем тему коротко и по делу, как на уроке с репетитором.</CardDescription>
+                <CardDescription>Сначала разберём тему и посмотрим примеры.</CardDescription>
               </CardHeader>
               <CardContent className="content-stack">
                 <div className="theory-card">
@@ -157,7 +157,7 @@ function LessonPage() {
             <Card className="panel content-panel">
               <CardHeader>
                 <CardTitle>2. Практика</CardTitle>
-                <CardDescription>Решаем задания по шагам, без перегруза интерфейса.</CardDescription>
+                <CardDescription>Попробуйте решить задания и проверьте свои ответы.</CardDescription>
               </CardHeader>
               <CardContent className="content-stack">
                 {detail.practiceTasks.map((task: LessonPracticeTask, index: number) => (

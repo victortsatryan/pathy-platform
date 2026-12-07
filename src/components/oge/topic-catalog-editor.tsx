@@ -89,7 +89,7 @@ export function TopicCatalogEditor() {
         <h3 className="font-medium">Каталог существующих тем ({topics.length})</h3>
         <Input placeholder="Поиск темы" value={filter} onChange={(e) => setFilter(e.target.value)} />
         <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={onlyDraft} onChange={(e) => setOnlyDraft(e.target.checked)} /> Только черновики программы</label>
-        <p className="text-xs text-muted-foreground">Каталог ФРП 1–11 классов — рабочая нормализация для методологического ревью. Только администратор утверждает темы; до этого они недоступны для автоматического включения в маршрут.</p>
+        <p className="text-xs text-muted-foreground">Темы загружены для проверки. Утверждённые темы можно использовать в учебных маршрутах. Только администратор утверждает темы; до этого они недоступны для автоматического включения в маршрут.</p>
         <div className="max-h-96 divide-y overflow-y-auto rounded border">
           {topics.map((t) => (
             <div key={t.id} className="px-3 py-2 text-sm">

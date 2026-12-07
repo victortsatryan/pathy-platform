@@ -6,7 +6,7 @@ export const Route = createFileRoute("/_authenticated/teacher/topics")({
   component: () => (
     <article className="pathy-teacher-page">
       <div className="pathy-teacher-section-top">
-        <PageHeader title="Темы учебной программы" lead="Каталог тем и разделов, используемых в обучении. Доступные действия определяются вашими полномочиями." />
+        <PageHeader title="Темы учебной программы" lead="Каталог тем и разделов, используемых в обучении. Здесь можно посмотреть темы и разделы учебной программы." />
       </div>
       <div className="pathy-teacher-panel">
         <TopicCatalogEditor />

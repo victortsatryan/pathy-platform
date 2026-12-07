@@ -56,8 +56,8 @@ export function RoleGate({ required, alsoAllow, children }: Props) {
     return (
       <ErrorScreen
         title="Нужно завершить регистрацию"
-        message="У вашего аккаунта пока нет роли. Пройдите короткий онбординг."
-        primary={{ label: "К онбордингу", to: "/onboarding" }}
+        message="Настройка аккаунта ещё не завершена. Выберите, как будете пользоваться Pathy."
+        primary={{ label: "Продолжить настройку", to: "/onboarding" }}
       />
     );
   }
@@ -68,7 +68,7 @@ export function RoleGate({ required, alsoAllow, children }: Props) {
   if (!allowed) {
     return (
       <ErrorScreen
-        title="403 · Доступ запрещён"
+        title="Нет доступа к разделу"
         message={`Раздел доступен только пользователям с ролью «${required}».`}
         primary={{ label: "На главную", to: "/" }}
       />
