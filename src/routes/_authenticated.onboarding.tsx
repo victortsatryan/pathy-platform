@@ -32,9 +32,9 @@ const EDUCATION_SYSTEMS: {
 }[] = [
   { id: "ru_school", label: "Российская школа" },
   { id: "es_school", label: "Испанская школа", hint: "пока недоступно", disabled: true },
-  { id: "ib", label: "IB", hint: "скоро появится", disabled: true },
-  { id: "a_level", label: "A-Level", hint: "скоро появится", disabled: true },
-  { id: "other", label: "Другая программа", hint: "скоро появится", disabled: true },
+  { id: "ib", label: "IB", hint: "пока недоступно", disabled: true },
+  { id: "a_level", label: "A-Level", hint: "пока недоступно", disabled: true },
+  { id: "other", label: "Другая программа", hint: "пока недоступно", disabled: true },
 ];
 
 const RU_GRADES = Array.from({ length: 11 }, (_, i) => {
@@ -1198,15 +1198,15 @@ function buildSummary(a: Answers, subjectNames: string[]): string[] {
   const assessmentPhrase = (() => {
     switch (a.assessment) {
       case "beginner":
-        return "вы только начинаете погружение в материал";
+        return "вы только начинаете разбираться в материале";
       case "basic":
         return "у вас уже есть базовые знания, на которые можно опереться";
       case "mixed":
-        return "в одних темах вы уверены, в других теряетесь";
+        return "одни темы вам понятны лучше, другие хуже";
       case "confident":
         return "вы уверенно чувствуете себя в материале";
       case "ready":
-        return "вы уже близки к экзаменационному уровню";
+        return "вы считаете, что почти готовы к экзамену";
       default:
         return null;
     }
@@ -1231,7 +1231,7 @@ function buildSummary(a: Answers, subjectNames: string[]): string[] {
 
   if (assessmentPhrase && barrierNeeds.length > 0) {
     paragraphs.push(
-      `Вы оцениваете свою подготовку так: ${assessmentPhrase}. Вы хотели бы ${joinRu(
+      `По вашей оценке, ${assessmentPhrase}. Вы хотели бы ${joinRu(
         barrierNeeds,
       )}.`,
     );
