@@ -28,17 +28,9 @@ export const pcsDashboardCounts = createServerFn({ method: "GET" })
       "subject_programs", "subjects", "topics", "learning_objectives",
       "materials", "task_patterns", "content_imports",
     ];
-    // task_patterns are intentionally not readable by ordinary authenticated
-    // clients. The caller has already passed the admin-role check above, so
-    // read that one count through the trusted server connection only.
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const counts: Record<string, number> = {};
     for (const t of tables) {
-      const reader = t === "task_patterns" ? supabaseAdmin : sb;
-      const { count, error } = await reader
-        .from(t)
-        .select("*", { count: "exact", head: true });
-      if (error) throw error;
+      const { count } = await sb.from(t).select("*", { count: "exact", head: true });
       counts[t] = count ?? 0;
     }
     const { count: sectionCount } = await sb.from("topics")

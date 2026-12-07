@@ -3,11 +3,11 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ArrowRight, UsersRound } from "lucide-react";
+import { ArrowRight, UserRoundPlus, UsersRound } from "lucide-react";
 
 import { SectionEyebrow } from "@/components/oge/section-eyebrow";
 import { EmptyState } from "@/components/ui/empty-state";
-import { listMyTeacherStudents, updateLinkStatus, unlinkStudent } from "@/lib/teacher.functions";
+import { linkStudent, listMyTeacherStudents, updateLinkStatus, unlinkStudent } from "@/lib/teacher.functions";
 
 export const Route = createFileRoute("/_authenticated/teacher/students/")({
   component: StudentsPage,
@@ -30,6 +30,7 @@ const STATUS_LABEL: Record<string, string> = {
 function StudentsPage() {
   const qc = useQueryClient();
   const fetchStudents = useServerFn(listMyTeacherStudents);
+  const linkFn = useServerFn(linkStudent);
   const statusFn = useServerFn(updateLinkStatus);
   const unlinkFn = useServerFn(unlinkStudent);
 
@@ -46,9 +47,25 @@ function StudentsPage() {
   });
   const students = Array.isArray(query.data?.students) ? query.data.students : [];
   const [filter, setFilter] = useState<FilterKey>("all");
+  const [studentId, setStudentId] = useState("");
+  const [errorText, setErrorText] = useState<string | null>(null);
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["teacher", "students"] });
 
+  const linkMut = useMutation({
+    mutationFn: (id: string) => linkFn({ data: { student_profile_id: id } }),
+    onSuccess: () => {
+      setStudentId("");
+      setErrorText(null);
+      toast.success("Связь с учеником добавлена");
+      refresh();
+    },
+    onError: (error: unknown) => {
+      const message = error instanceof Error ? error.message : "Не удалось привязать ученика";
+      setErrorText(message);
+      toast.error(message);
+    },
+  });
   const statusMut = useMutation({
     mutationFn: (params: { link_id: string; status: "active" | "paused" | "archived" }) =>
       statusFn({ data: params }),
@@ -90,10 +107,35 @@ function StudentsPage() {
 
       <section className="pathy-teacher-section">
         <SectionEyebrow section="Связь с учеником" mark="mustard" />
-        <p className="pathy-teacher-help">
-          Ученик добавляет преподавателя самостоятельно: в своём профиле он может найти вас
-          по email, с которым вы зарегистрированы в Pathy. Связь появится здесь после его действия.
-        </p>
+        <div className="pathy-teacher-link-form">
+          <div className="min-w-0">
+            <label htmlFor="teacher-student-id" className="pathy-teacher-label">
+              ID профиля ученика
+            </label>
+            <input
+              id="teacher-student-id"
+              className="pathy-teacher-input"
+              value={studentId}
+              onChange={(event) => setStudentId(event.target.value)}
+              placeholder="Идентификатор профиля"
+              autoComplete="off"
+              aria-describedby="teacher-student-id-hint"
+            />
+            <p id="teacher-student-id-hint" className="pathy-teacher-help">
+              Ученик может скопировать ID в своём профиле и передать вам.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="pf-btn"
+            disabled={!studentId.trim() || linkMut.isPending}
+            onClick={() => linkMut.mutate(studentId.trim())}
+          >
+            <UserRoundPlus size={17} aria-hidden />
+            {linkMut.isPending ? "Добавляем…" : "Привязать"}
+          </button>
+        </div>
+        {errorText && <p className="pathy-teacher-error" role="alert">{errorText}</p>}
       </section>
 
       <section className="pathy-teacher-section">
@@ -130,7 +172,7 @@ function StudentsPage() {
             icon={<UsersRound size={23} />}
             title={filter === "all" ? "Пока нет связанных учеников" : "По этому фильтру учеников нет"}
             description={filter === "all"
-              ? "Попросите ученика найти вас по email в своём профиле и добавить преподавателя."
+              ? "Введите ID профиля ученика в форме выше. Существующие данные ученика при этом не изменятся."
               : "Выберите другой фильтр, чтобы увидеть остальные связи."}
           />
         ) : (

@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PATHY_TARGET_SUPABASE_URL, PATHY_TARGET_SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/pathy-target-config";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -41,12 +40,12 @@ async function resumableUpload(file: File, path: string, onProgress: (p: number)
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new Error("Нет сессии");
-  const base = PATHY_TARGET_SUPABASE_URL;
+  const base = import.meta.env.VITE_SUPABASE_URL as string;
   await new Promise<void>((resolve, reject) => {
     const up = new tus.Upload(file, {
       endpoint: `${base}/storage/v1/upload/resumable`,
       retryDelays: [0, 3000, 5000, 10000, 20000],
-      headers: { authorization: `Bearer ${token}`, apikey: PATHY_TARGET_SUPABASE_PUBLISHABLE_KEY, "x-upsert": "false" },
+      headers: { authorization: `Bearer ${token}`, apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string, "x-upsert": "false" },
       uploadDataDuringCreation: true, removeFingerprintOnSuccess: true, chunkSize: 6 * 1024 * 1024,
       metadata: { bucketName: "extractor-sources", objectName: path, contentType: file.type || "application/octet-stream", cacheControl: "3600" },
       onError: (e) => (/already exists|409/i.test(String(e)) ? resolve() : reject(e)),
