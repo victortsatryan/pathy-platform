@@ -64,7 +64,7 @@ function SubjectMapPage() {
             <ArrowLeft className="h-3 w-3 inline mr-1" /> к профилю
           </Link>
           <div className="pf-crumb">
-            <b>карта тем</b>
+            <b>Карта тем</b>
             {meta?.subject?.name ? ` · ${meta.subject.name}` : ""}
             {meta?.program?.title ? ` · ${meta.program.title}` : ""}
           </div>
@@ -75,7 +75,7 @@ function SubjectMapPage() {
           title={meta?.subject?.name ?? "Предмет"}
           lead={
             meta?.program?.title
-              ? `Программа: ${meta.program.title}. Темы и подтемы с текущим уровнем освоения.`
+              ? `Программа: ${meta.program.title}. Темы программы и результаты ваших занятий — там, где они уже есть.`
               : "Свободное изучение. Список публичных тем предмета."
           }
         />
