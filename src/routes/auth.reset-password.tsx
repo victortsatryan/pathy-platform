@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, type SearchSchemaInput } from "@tanstack/react-router";
 import { ArrowRight, KeyRound } from "lucide-react";
 import { PathyLogo } from "@/components/oge/logo";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,7 +8,7 @@ import { landingLanguage } from "@/lib/landing-intent";
 type RecoverySearch = { lang: "ru" | "en" };
 export const Route = createFileRoute("/auth/reset-password")({
   ssr: false,
-  validateSearch: (search: Record<string, unknown>): RecoverySearch => ({
+  validateSearch: (search: Record<string, unknown> & SearchSchemaInput): RecoverySearch => ({
     lang: landingLanguage(search.lang),
   }),
   component: ResetPasswordPage,

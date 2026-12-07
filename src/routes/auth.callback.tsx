@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, type SearchSchemaInput } from "@tanstack/react-router";
 
 import { supabase } from "@/integrations/supabase/client";
 import { getMyAccessOptional } from "@/lib/role.functions";
@@ -11,7 +11,7 @@ type CallbackSearch = { redirect?: string; lang: "ru" | "en"; intent: "student" 
 
 export const Route = createFileRoute("/auth/callback")({
   ssr: false,
-  validateSearch: (search: Record<string, unknown>): CallbackSearch => ({
+  validateSearch: (search: Record<string, unknown> & SearchSchemaInput): CallbackSearch => ({
     redirect: typeof search.redirect === "string" ? search.redirect : undefined,
     lang: landingLanguage(search.lang),
     intent: onboardingIntent(search.intent),

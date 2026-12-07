@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, type SearchSchemaInput } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, KeyRound, Mail, ShieldCheck } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -15,7 +15,7 @@ function parseMode(value: unknown): AuthMode {
 }
 
 export const Route = createFileRoute("/auth/")({
-  validateSearch: (search: Record<string, unknown>): AuthSearch => ({
+  validateSearch: (search: Record<string, unknown> & SearchSchemaInput): AuthSearch => ({
     redirect: typeof search.redirect === "string" ? search.redirect : undefined,
     lang: landingLanguage(search.lang),
     intent: landingIntent(search.intent),

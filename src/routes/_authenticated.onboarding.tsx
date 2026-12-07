@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, type SearchSchemaInput } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -18,7 +18,7 @@ import {
 } from "@/lib/student-profile.functions";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
-  validateSearch: (search: Record<string, unknown>) => ({ intent: onboardingIntent(search.intent) }),
+  validateSearch: (search: Record<string, unknown> & SearchSchemaInput) => ({ intent: onboardingIntent(search.intent) }),
   component: OnboardingPage,
 });
 

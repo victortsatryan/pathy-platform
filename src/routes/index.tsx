@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, type SearchSchemaInput } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { ArrowRight, BookOpenText, GraduationCap, ShieldCheck } from "lucide-react";
 import { PathyLogo } from "@/components/oge/logo";
@@ -7,7 +7,7 @@ import { landingIntent, landingLanguage, type LandingIntent, type LandingLanguag
 type LandingSearch = { lang: LandingLanguage; role: LandingIntent };
 
 export const Route = createFileRoute("/")({
-  validateSearch: (search: Record<string, unknown>): LandingSearch => ({
+  validateSearch: (search: Record<string, unknown> & SearchSchemaInput): LandingSearch => ({
     lang: landingLanguage(search.lang),
     role: landingIntent(search.role),
   }),
