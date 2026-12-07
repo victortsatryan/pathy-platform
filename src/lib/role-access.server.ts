@@ -2,7 +2,6 @@ import { getRequest } from "@tanstack/react-start/server";
 import { createClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
-import { PATHY_TARGET_SUPABASE_URL, PATHY_TARGET_SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/pathy-target-config";
 
 export type UserRole = "student" | "teacher" | "admin";
 
@@ -19,8 +18,8 @@ export type MyAccess = {
 // Response) when there is no valid session, so callers can treat
 // "not signed in" as a normal state instead of a runtime error.
 export async function readMyAccess(): Promise<MyAccess | null> {
-  const SUPABASE_URL = PATHY_TARGET_SUPABASE_URL;
-  const SUPABASE_PUBLISHABLE_KEY = PATHY_TARGET_SUPABASE_PUBLISHABLE_KEY;
+  const SUPABASE_URL = process.env.SUPABASE_URL;
+  const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) return null;
 
   const request = getRequest();
