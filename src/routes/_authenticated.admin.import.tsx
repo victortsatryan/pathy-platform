@@ -283,7 +283,7 @@ function ImportPage() {
       <Card>
         <CardHeader>
           <CardTitle>Импорт материалов</CardTitle>
-          <CardDescription>CSV/JSON материалов или JSON книги из Pathy Extractor. Для книги не нужны поля PCS, учебные цели или конструирование заданий.</CardDescription>
+          <CardDescription>Загрузите CSV/JSON с материалами или результат разбора книги. Система проверит структуру перед импортом.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <Input
