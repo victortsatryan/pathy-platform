@@ -105,7 +105,7 @@ function StudentAnalytics() {
     return (
       <div className="pf-block">
         <PageHeader title="Аналитика" lead="Чтобы увидеть результаты обучения, заполните профиль и выберите предметы." />
-        <Link to="/onboarding" className="pf-btn mt-4">Перейти к онбордингу</Link>
+        <Link to="/onboarding" className="pf-btn mt-4">Заполнить профиль</Link>
       </div>
     );
   }
