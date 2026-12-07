@@ -90,7 +90,7 @@ function TeacherProfilePage() {
         </h1>
         <p className="pf-lead mb-8">
           {(profileErr as any)?.message ??
-            "Профиль преподавателя не найден и не удалось создать автоматически."}
+            "Не удалось открыть профиль преподавателя. Попробуйте ещё раз."}
         </p>
         <button className="pf-btn pf-btn--ghost" onClick={() => refetch()}>
           Повторить
