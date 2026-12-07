@@ -76,7 +76,7 @@ function DiagnosticHub() {
           <Link to="/student/path" className="pf-crumb hover:text-[color:var(--pf-ink)]">
             <ArrowLeft className="h-3 w-3 inline mr-1" /> к маршруту
           </Link>
-          <div className="pf-crumb"><b>диагностика</b> · карта пробелов</div>
+          <div className="pf-crumb"><b>диагностика</b></div>
         </div>
 
         <PageHeader
@@ -148,7 +148,7 @@ function DiagnosticHub() {
                     <span className="font-mono text-[12px] text-[color:var(--pf-muted)]">
                       {t.duration_minutes ? `≈ ${t.duration_minutes} мин · ` : ""}
                       {t.attempt_status === "completed"
-                        ? t.attempt_score_percent == null ? "пройдено · нет результата" : `пройдено · ${t.attempt_score_percent}%`
+                        ? t.attempt_score_percent == null ? "Диагностика завершена · результат недоступен" : `пройдено · ${t.attempt_score_percent}%`
                         : t.attempt_status === "in_progress"
                           ? "Не завершена"
                           : "Ещё не пройдена"}
