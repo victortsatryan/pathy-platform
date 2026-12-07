@@ -377,7 +377,7 @@ function AssistantPage() {
           style={{ width: 56, height: 2, background: "var(--pf-mustard)" }}
         />
         <p className="pf-lead mt-6" style={{ maxWidth: "60ch" }}>
-          Задавайте вопросы о занятиях и темах. Помощник может предложить следующий шаг, а решение остаётся за вами.
+          Спросите о теме, задании или ближайшем занятии. Помощник предложит варианты, а решение останется за вами.
         </p>
       </header>
 
@@ -401,7 +401,7 @@ function AssistantPage() {
 
           {conversations.length === 0 ? (
             <p className="text-[13px]" style={{ color: "var(--pf-muted)" }}>
-              История пока пуста. Задай первый вопрос — диалог сохранится в этом браузере.
+              Пока нет диалогов. Начните разговор — он сохранится в этом браузере.
             </p>
           ) : (
             <ul className="max-h-[420px] overflow-y-auto pr-1">
@@ -526,7 +526,7 @@ function AssistantPage() {
                     <Dot delay={0.15} />
                     <Dot delay={0.3} />
                   </span>
-                  думает над ответом
+                  Готовим ответ…
                 </div>
               </div>
             )}
@@ -616,7 +616,7 @@ function AssistantPage() {
                   send(input);
                 }
               }}
-              placeholder="Напиши сообщение… (Shift+Enter — новая строка)"
+              placeholder="Напишите сообщение…"
               disabled={sending}
               rows={1}
               className="w-full resize-none bg-transparent outline-none text-[15px] leading-relaxed"
@@ -656,7 +656,7 @@ function AssistantPage() {
           </form>
 
           <p className="mt-3 text-[12px] text-[color:var(--pathy-text-secondary)]" style={{ color: "var(--pf-muted)" }}>
-            enter — отправить · shift+enter — перенос · фото и pdf принимаются
+            Enter — отправить · Shift+Enter — новая строка · можно прикрепить фото или PDF
           </p>
         </section>
       </div>
