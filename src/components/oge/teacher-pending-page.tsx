@@ -7,7 +7,7 @@ export function TeacherPendingPage({
 }: { title: string; description: string }) {
   return (
     <article className="pathy-teacher-page">
-      <div className="pf-topbar"><span className="pf-crumb">Преподаватель / раздел в разработке</span></div>
+      <div className="pf-topbar"><span className="pf-crumb">Раздел пока недоступен</span></div>
       <div className="pathy-teacher-pending">
         <p className="pf-eyebrow">Функция пока недоступна</p>
         <h1>{title}</h1>
