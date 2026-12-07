@@ -201,9 +201,9 @@ function StudentAnalytics() {
       {/* Weak topics & recommendations */}
       <section className="grid lg:grid-cols-2 gap-10 mb-10">
         <div>
-          <p className="pf-eyebrow mb-4">Слабые темы</p>
+          <p className="pf-eyebrow mb-4">Темы для повторения</p>
           <div className="pf-block">
-            {weak.length === 0 && <div className="text-[14px] text-[color:var(--pf-muted)]">Нет слабых тем 🎉</div>}
+            {weak.length === 0 && <div className="text-[14px] text-[color:var(--pf-muted)]">{overview.total_topics > 0 ? "Темы для повторения пока не определены." : "Пока недостаточно данных для рекомендаций."}</div>}
             {weak.map((t) => (
               <Link
                 key={t.topic_id}
@@ -345,7 +345,7 @@ function StudentAnalytics() {
       <section className="mb-10">
         <p className="pf-eyebrow mb-4">Темы на повторение</p>
         <div className="pf-block">
-          {review.length === 0 && <div className="text-[14px] text-[color:var(--pf-muted)]">Все освоенные темы свежи в памяти.</div>}
+          {review.length === 0 && <div className="text-[14px] text-[color:var(--pf-muted)]">{overview.total_topics > 0 ? "Пока нет тем, запланированных к повторению." : "Пока недостаточно данных для рекомендаций."}</div>}
           {review.map((t) => (
             <Link
               key={t.topic_id}
