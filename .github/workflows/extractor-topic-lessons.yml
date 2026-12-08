@@ -31,6 +31,7 @@ jobs:
         run: npx vitest run --config vitest.extractor.config.ts
       - name: Check lesson security and transaction in PGlite
         run: |
+          python3 tests/dat06-pilot-baseline-test.py
           npx vitest run tests/security-pathy-lesson.test.ts
           node tests/security-sql-pglite.mjs
           node tests/atomic-lesson-pglite.mjs
