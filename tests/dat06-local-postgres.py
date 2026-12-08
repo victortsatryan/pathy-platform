@@ -14,7 +14,11 @@ def sql(statement):
     return out.stdout.strip()
 assert sql('SELECT inet_server_addr() IS NULL')=='t'
 # This schema and journal are synthetic local fixtures; no real migration SQL is run.
-sql('''CREATE SCHEMA supabase_migrations; CREATE TABLE supabase_migrations.schema_migrations(version text PRIMARY KEY);
+sql('''DO $$ BEGIN
+IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon; END IF;
+IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated; END IF;
+END $$;
+CREATE SCHEMA supabase_migrations; CREATE TABLE supabase_migrations.schema_migrations(version text PRIMARY KEY);
 CREATE SCHEMA auth; CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$SELECT NULL::uuid$$;
 CREATE FUNCTION public.has_role() RETURNS boolean LANGUAGE sql AS $$SELECT false$$;
 CREATE TABLE tasks(id int,correct_answer text,explanation text,is_published bool);
