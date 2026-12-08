@@ -85,8 +85,22 @@ versions=[f'20250101{i:06d}' for i in range(51)]
 for v in versions: sql(f"INSERT INTO supabase_migrations.schema_migrations VALUES ('{v}')")
 def snapshot(): return json.loads(next(line for line in sql(gate.SQL).splitlines() if line.startswith('{')))
 baseline=hashlib.md5(','.join(versions).encode('ascii'),usedforsecurity=False).hexdigest()
+# Dedicated metadata/journal role needs full visibility of only lesson path IDs,
+# not permission to read task answer columns. RLS-filtered visibility must fail.
+sql("DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='pathy_dat06_readonly_full') THEN CREATE ROLE pathy_dat06_readonly_full LOGIN BYPASSRLS; END IF; IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='pathy_dat06_readonly_filtered') THEN CREATE ROLE pathy_dat06_readonly_filtered LOGIN; END IF; END $$")
+sql("GRANT USAGE ON SCHEMA supabase_migrations TO pathy_dat06_readonly_full,pathy_dat06_readonly_filtered; GRANT SELECT ON supabase_migrations.schema_migrations TO pathy_dat06_readonly_full,pathy_dat06_readonly_filtered; GRANT SELECT(learning_path_item_id) ON lessons TO pathy_dat06_readonly_full,pathy_dat06_readonly_filtered")
+def snapshot_as(role):
+    r=subprocess.run(base+[gate.SQL],env={**env,'PGUSER':role},capture_output=True,text=True)
+    if r.returncode: raise RuntimeError(r.stderr)
+    return json.loads(next(line for line in r.stdout.splitlines() if line.startswith('{')))
 with patch.object(gate,'PILOT_JOURNAL_MD5',baseline):
     assert gate.evaluate([gate.PILOT_TARGET],snapshot(),gate.PILOT_TARGET).startswith('OK')
+    assert gate.evaluate([gate.PILOT_TARGET],snapshot_as('pathy_dat06_readonly_full'),gate.PILOT_TARGET).startswith('OK')
+    assert subprocess.run(base+['SELECT correct_answer FROM tasks'],env={**env,'PGUSER':'pathy_dat06_readonly_full'},capture_output=True,text=True).returncode
+    try:
+        gate.evaluate([gate.PILOT_TARGET],snapshot_as('pathy_dat06_readonly_filtered'),gate.PILOT_TARGET)
+        raise AssertionError('RLS-filtered lesson visibility was accepted')
+    except gate.GateError: pass
     sql("ALTER TABLE lessons DISABLE ROW LEVEL SECURITY")
     try:
         gate.evaluate([gate.PILOT_TARGET],snapshot(),gate.PILOT_TARGET)
