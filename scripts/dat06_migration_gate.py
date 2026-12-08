@@ -20,19 +20,20 @@ SQL = r"""BEGIN TRANSACTION READ ONLY;
 SELECT json_build_object(
  'readonly', current_setting('transaction_read_only'),
  'journal', COALESCE((SELECT json_agg(version::text ORDER BY version::text) FROM supabase_migrations.schema_migrations), '[]'::json),
- 'columns', COALESCE((SELECT json_agg(table_name || '.' || column_name ORDER BY table_name,column_name) FROM information_schema.columns WHERE table_schema='public' AND table_name IN ('tasks','lessons','lesson_tasks','lesson_results','task_attempts','student_topic_progress','diagnostic_sessions','diagnostic_answers')), '[]'::json),
+ 'columns', COALESCE((SELECT json_agg(c.relname || '.' || a.attname ORDER BY c.relname,a.attname) FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid=a.attrelid JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname IN ('tasks','lessons','lesson_tasks','lesson_results','task_attempts','student_topic_progress','diagnostic_sessions','diagnostic_answers') AND a.attnum>0 AND NOT a.attisdropped), '[]'::json),
  'rls', COALESCE((SELECT json_object_agg(c.relname,c.relrowsecurity) FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname IN ('tasks','lessons','lesson_tasks','task_attempts','student_topic_progress')), '{}'::json),
  'policies', COALESCE((SELECT json_object_agg(tablename,n) FROM (SELECT tablename,count(*) AS n FROM pg_catalog.pg_policies WHERE schemaname='public' AND cmd IN ('SELECT','ALL') AND tablename IN ('tasks','lessons','lesson_tasks','task_attempts','student_topic_progress') GROUP BY tablename) p), '{}'::json),
  'has_role', EXISTS(SELECT 1 FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname='has_role'),
  'auth_uid', EXISTS(SELECT 1 FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='auth' AND p.proname='uid'),
- 'path_item_column', EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='lessons' AND column_name='learning_path_item_id'),
+ 'path_item_column', EXISTS(SELECT 1 FROM pg_catalog.pg_attribute WHERE attrelid='public.lessons'::regclass AND attname='learning_path_item_id' AND attnum>0 AND NOT attisdropped),
+ 'full_lesson_visibility', NOT pg_catalog.row_security_active('public.lessons'::regclass),
  'duplicate_path_items', EXISTS(SELECT 1 FROM public.lessons WHERE learning_path_item_id IS NOT NULL GROUP BY learning_path_item_id HAVING count(*)>1),
  'lesson_unique_index', (to_regclass('public.lessons_one_per_path_item') IS NOT NULL) OR EXISTS(SELECT 1 FROM pg_catalog.pg_index i WHERE i.indrelid='public.lessons'::regclass AND i.indisunique AND (SELECT attnum FROM pg_catalog.pg_attribute WHERE attrelid='public.lessons'::regclass AND attname='learning_path_item_id')=ANY(i.indkey)),
  'authenticated_lesson_insert', has_table_privilege('authenticated','public.lessons','INSERT') OR has_any_column_privilege('authenticated','public.lessons','INSERT'),
  'client_answer_access', EXISTS(SELECT 1 FROM (VALUES ('anon'),('authenticated')) AS r(role_name) WHERE
-   CASE WHEN EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='tasks' AND column_name='correct_answer') THEN has_column_privilege(r.role_name,'public.tasks','correct_answer','SELECT') ELSE false END OR
-   CASE WHEN EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='tasks' AND column_name='explanation') THEN has_column_privilege(r.role_name,'public.tasks','explanation','SELECT') ELSE false END OR
-   CASE WHEN EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='task_attempts' AND column_name='correct_answer') THEN has_column_privilege(r.role_name,'public.task_attempts','correct_answer','SELECT') ELSE false END)
+   CASE WHEN EXISTS(SELECT 1 FROM pg_catalog.pg_attribute WHERE attrelid='public.tasks'::regclass AND attname='correct_answer' AND attnum>0 AND NOT attisdropped) THEN has_column_privilege(r.role_name,'public.tasks','correct_answer','SELECT') ELSE false END OR
+   CASE WHEN EXISTS(SELECT 1 FROM pg_catalog.pg_attribute WHERE attrelid='public.tasks'::regclass AND attname='explanation' AND attnum>0 AND NOT attisdropped) THEN has_column_privilege(r.role_name,'public.tasks','explanation','SELECT') ELSE false END OR
+   CASE WHEN EXISTS(SELECT 1 FROM pg_catalog.pg_attribute WHERE attrelid='public.task_attempts'::regclass AND attname='correct_answer' AND attnum>0 AND NOT attisdropped) THEN has_column_privilege(r.role_name,'public.task_attempts','correct_answer','SELECT') ELSE false END)
 )::text;
 COMMIT;"""
 
@@ -84,6 +85,8 @@ def evaluate(repo: list[str], snapshot: dict, target: str) -> str:
     if target == PILOT_TARGET:
         if snapshot.get('path_item_column') is not True:
             raise GateError('Не найден lessons.learning_path_item_id')
+        if snapshot.get('full_lesson_visibility') is not True:
+            raise GateError('RLS ограничивает проверку всех уроков; read-only роль не видит полную таблицу')
         if snapshot.get('duplicate_path_items') is not False:
             raise GateError('Есть дубли уроков по элементу маршрута или проверка недоступна')
         if snapshot.get('lesson_unique_index') is not False:
