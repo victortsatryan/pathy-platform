@@ -18,7 +18,7 @@ sql('''CREATE SCHEMA supabase_migrations; CREATE TABLE supabase_migrations.schem
 CREATE SCHEMA auth; CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$SELECT NULL::uuid$$;
 CREATE FUNCTION public.has_role() RETURNS boolean LANGUAGE sql AS $$SELECT false$$;
 CREATE TABLE tasks(id int,correct_answer text,explanation text,is_published bool);
-CREATE TABLE lessons(id int,user_id int,status text); CREATE TABLE lesson_tasks(lesson_id int,task_id int);
+CREATE TABLE lessons(id int,user_id int,status text,learning_path_item_id int); CREATE TABLE lesson_tasks(lesson_id int,task_id int);
 CREATE TABLE lesson_results(lesson_id int); CREATE TABLE task_attempts(lesson_id int,task_id int);
 CREATE TABLE student_topic_progress(student_profile_id int,topic_id int); CREATE TABLE diagnostic_sessions(id int);
 CREATE TABLE diagnostic_answers(diagnostic_session_id int);
@@ -70,4 +70,36 @@ with tempfile.TemporaryDirectory(prefix='pathy-dat06-fixture-') as directory:
     attempted=subprocess.run(base+["BEGIN READ ONLY; INSERT INTO supabase_migrations.schema_migrations VALUES ('20261110111111'); COMMIT"],capture_output=True,text=True)
     assert attempted.returncode and 'read-only' in attempted.stderr.lower()
     assert sql('SELECT string_agg(version,\',\' ORDER BY version) FROM supabase_migrations.schema_migrations')==before
+# Exercise the pinned-target evaluator against an actual READ ONLY snapshot.
+# The baseline digest is patched in this test process only; production has no override.
+import hashlib, importlib.util, json
+from unittest.mock import patch
+spec=importlib.util.spec_from_file_location('gate',Path('scripts/dat06_migration_gate.py'))
+gate=importlib.util.module_from_spec(spec);spec.loader.exec_module(gate)
+sql("DELETE FROM supabase_migrations.schema_migrations")
+versions=[f'20250101{i:06d}' for i in range(51)]
+for v in versions: sql(f"INSERT INTO supabase_migrations.schema_migrations VALUES ('{v}')")
+def snapshot(): return json.loads(next(line for line in sql(gate.SQL).splitlines() if line.startswith('{')))
+baseline=hashlib.md5(','.join(versions).encode('ascii'),usedforsecurity=False).hexdigest()
+with patch.object(gate,'PILOT_JOURNAL_MD5',baseline):
+    assert gate.evaluate([gate.PILOT_TARGET],snapshot(),gate.PILOT_TARGET).startswith('OK')
+    sql("ALTER TABLE lessons DISABLE ROW LEVEL SECURITY")
+    try:
+        gate.evaluate([gate.PILOT_TARGET],snapshot(),gate.PILOT_TARGET)
+        raise AssertionError('RLS drift was accepted')
+    except gate.GateError: pass
+    sql("ALTER TABLE lessons ENABLE ROW LEVEL SECURITY")
+    sql("INSERT INTO lessons(id,user_id,status,learning_path_item_id) VALUES(1,1,'planned',5),(2,1,'planned',5)")
+    try:
+        gate.evaluate([gate.PILOT_TARGET],snapshot(),gate.PILOT_TARGET)
+        raise AssertionError('Duplicate path items were accepted')
+    except gate.GateError: pass
+    sql("DELETE FROM lessons")
+    sql("INSERT INTO supabase_migrations.schema_migrations VALUES ('20250101999999')")
+    try:
+        gate.evaluate([gate.PILOT_TARGET],snapshot(),gate.PILOT_TARGET)
+        raise AssertionError('Changed journal was accepted')
+    except gate.GateError: pass
+    sql("DELETE FROM supabase_migrations.schema_migrations WHERE version='20250101999999'")
+    assert gate.evaluate([gate.PILOT_TARGET],snapshot(),gate.PILOT_TARGET).startswith('OK')
 print('PostgreSQL synthetic fixture: repeat read-only, partial execution, schema/RLS drift, already-applied target, unknown version and recovery passed')

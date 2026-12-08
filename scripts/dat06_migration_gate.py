@@ -2,6 +2,7 @@
 """Read-only preflight for one repository migration; never repairs or applies SQL."""
 from __future__ import annotations
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,9 @@ import sys
 
 HISTORICAL = frozenset(("20261104120000", "20261107180000", "20261107230000", "20261107233000", "20261108002000", "20261108004000", "20261108005000", "20261108005500", "20261118060054"))
 REQUIRED_COLUMNS = frozenset(("tasks.id", "tasks.correct_answer", "tasks.explanation", "tasks.is_published", "lessons.id", "lessons.user_id", "lessons.status", "lesson_tasks.lesson_id", "lesson_tasks.task_id", "lesson_results.lesson_id", "task_attempts.lesson_id", "task_attempts.task_id", "student_topic_progress.student_profile_id", "student_topic_progress.topic_id", "diagnostic_sessions.id", "diagnostic_answers.diagnostic_session_id"))
+PILOT_TARGET = '20261208070057'
+PILOT_JOURNAL_COUNT = 51
+PILOT_JOURNAL_MD5 = '57b6bf05622fe885f715bc56fe910e4d'
 RLS_TABLES = frozenset(('tasks', 'lessons', 'lesson_tasks', 'task_attempts', 'student_topic_progress'))
 SQL = r"""BEGIN TRANSACTION READ ONLY;
 SELECT json_build_object(
@@ -20,7 +24,11 @@ SELECT json_build_object(
  'rls', COALESCE((SELECT json_object_agg(c.relname,c.relrowsecurity) FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname IN ('tasks','lessons','lesson_tasks','task_attempts','student_topic_progress')), '{}'::json),
  'policies', COALESCE((SELECT json_object_agg(tablename,n) FROM (SELECT tablename,count(*) AS n FROM pg_catalog.pg_policies WHERE schemaname='public' AND cmd IN ('SELECT','ALL') AND tablename IN ('tasks','lessons','lesson_tasks','task_attempts','student_topic_progress') GROUP BY tablename) p), '{}'::json),
  'has_role', EXISTS(SELECT 1 FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname='has_role'),
- 'auth_uid', EXISTS(SELECT 1 FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='auth' AND p.proname='uid')
+ 'auth_uid', EXISTS(SELECT 1 FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='auth' AND p.proname='uid'),
+ 'path_item_column', EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='lessons' AND column_name='learning_path_item_id'),
+ 'duplicate_path_items', EXISTS(SELECT 1 FROM public.lessons WHERE learning_path_item_id IS NOT NULL GROUP BY learning_path_item_id HAVING count(*)>1),
+ 'lesson_unique_index', (to_regclass('public.lessons_one_per_path_item') IS NOT NULL) OR EXISTS(SELECT 1 FROM pg_catalog.pg_index i WHERE i.indrelid='public.lessons'::regclass AND i.indisunique AND (SELECT attnum FROM pg_catalog.pg_attribute WHERE attrelid='public.lessons'::regclass AND attname='learning_path_item_id')=ANY(i.indkey)),
+ 'authenticated_lesson_insert', has_table_privilege('authenticated','public.lessons','INSERT') OR has_any_column_privilege('authenticated','public.lessons','INSERT')
 )::text;
 COMMIT;"""
 
@@ -69,6 +77,26 @@ def evaluate(repo: list[str], snapshot: dict, target: str) -> str:
         raise GateError('Не найдены функции ролей public.has_role/auth.uid')
     if target not in repo:
         raise GateError('Целевая версия отсутствует в репозитории: ' + target)
+    if target == PILOT_TARGET:
+        if snapshot.get('path_item_column') is not True:
+            raise GateError('Не найден lessons.learning_path_item_id')
+        if snapshot.get('duplicate_path_items') is not False:
+            raise GateError('Есть дубли уроков по элементу маршрута или проверка недоступна')
+        if snapshot.get('lesson_unique_index') is not False:
+            raise GateError('Уникальный индекс элемента маршрута уже есть или проверка недоступна')
+        if snapshot.get('authenticated_lesson_insert') is not False:
+            raise GateError('Authenticated имеет INSERT lessons или проверка недоступна')
+        if target in journal:
+            raise GateError('Целевая версия уже зарегистрирована; повторное применение запрещено: ' + target)
+        if any(v > target for v in journal):
+            raise GateError('Журнал содержит версии после целевой')
+        # Matches CTO's SQL: md5(string_agg(version::text, ',' ORDER BY version)).
+        ordered = ','.join(sorted(journal))
+        fingerprint = hashlib.md5(ordered.encode('ascii'), usedforsecurity=False).hexdigest()
+        if len(journal) != PILOT_JOURNAL_COUNT or fingerprint != PILOT_JOURNAL_MD5:
+            raise GateError('Журнал target отличается от подтверждённого baseline 51 версии')
+        return 'OK: baseline target, объекты и ограничения совпали; разрешение на выпуск отдельно'
+
     missing_files = HISTORICAL.difference(repo)
     if missing_files:
         raise GateError('Отсутствуют файлы известных исторических версий: ' + ', '.join(sorted(missing_files)))
@@ -91,6 +119,15 @@ def evaluate(repo: list[str], snapshot: dict, target: str) -> str:
     return 'OK: предшествующие версии зарегистрированы, базовые объекты найдены; разрешение на выпуск отдельно'
 
 
+def validate_pilot_target(host: str, user: str) -> None:
+    ref = 'qdqrruhjaxygyyucdagg'
+    host = host.lower().rstrip('.')
+    direct = host == f'db.{ref}.supabase.co'
+    pooler = host.endswith('.pooler.supabase.com') and user.endswith('.' + ref)
+    if not (direct or pooler):
+        raise GateError('Read-only подключение не подтверждает target Supabase проекта Pathy')
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--target', required=True, help='одна 14-значная следующая версия из репозитория')
@@ -105,6 +142,8 @@ def main() -> int:
             raise GateError('Нет параметров read-only подключения PGHOST, PGDATABASE и PGUSER')
         env = {k: os.environ[k] for k in ('PATH', 'HOME', 'PGHOST', 'PGPORT', 'PGDATABASE', 'PGUSER', 'PGPASSWORD', 'PGSSLMODE', 'PGSSLROOTCERT', 'PGCONNECT_TIMEOUT') if os.environ.get(k)}
         env['PGOPTIONS'] = '-c default_transaction_read_only=on'
+        if args.target == PILOT_TARGET:
+            validate_pilot_target(env['PGHOST'], env['PGUSER'])
         if not env['PGHOST'].startswith('/') and env.get('PGSSLMODE') != 'verify-full':
             raise GateError('Для сетевого подключения требуется PGSSLMODE=verify-full')
         proc = subprocess.run([args.psql, '-X', '-qAt', '-v', 'ON_ERROR_STOP=1', '-c', SQL], env=env, capture_output=True, text=True, timeout=30, check=False)
