@@ -26,11 +26,10 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'Pilot topic missing'; END IF;
   SELECT learning_objective_id INTO v_current FROM public.tasks WHERE id=v_task FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Pilot task missing'; END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.material_topic_links
+  PERFORM material_id FROM public.material_topic_links
     WHERE material_id=v_material AND topic_id=v_topic AND link_type='explains'
-      AND link_source='explicit_admin' AND linked_by=v_actor) THEN
-    RAISE EXCEPTION 'Pilot material link changed or was created by another actor';
-  END IF;
+      AND link_source='explicit_admin' AND linked_by=v_actor FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Pilot material link changed or was created by another actor'; END IF;
   PERFORM id FROM public.learning_objectives
     WHERE id=v_objective AND topic_id=v_topic AND pcs_key='pathy-pilot-root-vowels-20261208'
       AND created_by=v_actor AND source_json->>'pilot'='first-lesson-20261208' FOR UPDATE;
