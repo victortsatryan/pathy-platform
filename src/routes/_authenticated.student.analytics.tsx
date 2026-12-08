@@ -104,8 +104,8 @@ function StudentAnalytics() {
   if (!overview?.profile) {
     return (
       <div className="pf-block">
-        <PageHeader title="Аналитика" lead="Чтобы увидеть аналитику, заполни профиль ученика и выбери предметы." />
-        <Link to="/onboarding" className="pf-btn mt-4">Перейти к онбордингу</Link>
+        <PageHeader title="Аналитика" lead="Чтобы увидеть результаты обучения, заполните профиль и выберите предметы." />
+        <Link to="/onboarding" className="pf-btn mt-4">Заполнить профиль</Link>
       </div>
     );
   }
@@ -121,10 +121,10 @@ function StudentAnalytics() {
       {/* Overview */}
       <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-px bg-[color:var(--pf-line-strong)] border border-[color:var(--pf-line-strong)] rounded mb-10">
         {[
-          { label: "Средний уровень", value: overview.total_topics > 0 ? `${overview.avg_mastery}%` : "Нет измерений" },
+          { label: "Средний результат по темам", value: overview.total_topics > 0 ? `${overview.avg_mastery}%` : "Нет измерений" },
           { label: "Освоено тем", value: overview.total_topics > 0 ? `${overview.mastered_topics} / ${overview.total_topics}` : "Нет измерений" },
           { label: "Темы для внимания", value: overview.total_topics > 0 ? overview.weak_topics : "Нет измерений" },
-          { label: "Серия дней", value: overview.lessons_count > 0 ? overview.streak_days : "Нет занятий" },
+          { label: "Дней подряд с занятиями", value: overview.lessons_count > 0 ? overview.streak_days : "Нет занятий" },
         ].map((s) => (
           <div key={s.label} className="bg-[color:var(--pf-paper)] p-5">
             <div className="pf-eyebrow mb-2">{s.label}</div>
@@ -182,7 +182,7 @@ function StudentAnalytics() {
               <div className="grid sm:grid-cols-2 gap-4 mt-3 text-[13px]">
                 {s.weak_topics.length > 0 && (
                   <div>
-                    <span className="text-[color:var(--pf-muted)]">Слабые: </span>
+                    <span className="text-[color:var(--pf-muted)]">Тем для повторения: </span>
                     {s.weak_topics.join(", ")}
                   </div>
                 )}
@@ -201,9 +201,9 @@ function StudentAnalytics() {
       {/* Weak topics & recommendations */}
       <section className="grid lg:grid-cols-2 gap-10 mb-10">
         <div>
-          <p className="pf-eyebrow mb-4">Слабые темы</p>
+          <p className="pf-eyebrow mb-4">Темы для повторения</p>
           <div className="pf-block">
-            {weak.length === 0 && <div className="text-[14px] text-[color:var(--pf-muted)]">Нет слабых тем 🎉</div>}
+            {weak.length === 0 && <div className="text-[14px] text-[color:var(--pf-muted)]">{overview.total_topics > 0 ? "Темы для повторения пока не определены." : "Пока недостаточно данных для рекомендаций."}</div>}
             {weak.map((t) => (
               <Link
                 key={t.topic_id}
@@ -227,7 +227,7 @@ function StudentAnalytics() {
         </div>
 
         <div>
-          <p className="pf-eyebrow mb-4">Рекомендации системы</p>
+          <p className="pf-eyebrow mb-4">Что можно изучить дальше</p>
           <div className="pf-block">
             {recs.length === 0 && <div className="text-[14px] text-[color:var(--pf-muted)]">Пока нет рекомендаций.</div>}
             {recs.map((r, i) => (
@@ -286,7 +286,7 @@ function StudentAnalytics() {
           <div className="pf-block">
             <div className="grid grid-cols-3 gap-4 mb-4">
               <div>
-                <div className="text-[12px] text-[color:var(--pf-muted)]">Δ уровень</div>
+                <div className="text-[12px] text-[color:var(--pf-muted)]">Изменение результата</div>
                 <div className="pf-h2" style={{ fontFamily: "var(--font-mono)" }}>{dynamics.total_delta > 0 ? "+" : ""}{dynamics.total_delta}</div>
               </div>
               <div>
@@ -345,7 +345,7 @@ function StudentAnalytics() {
       <section className="mb-10">
         <p className="pf-eyebrow mb-4">Темы на повторение</p>
         <div className="pf-block">
-          {review.length === 0 && <div className="text-[14px] text-[color:var(--pf-muted)]">Все освоенные темы свежи в памяти.</div>}
+          {review.length === 0 && <div className="text-[14px] text-[color:var(--pf-muted)]">{overview.total_topics > 0 ? "Пока нет тем, запланированных к повторению." : "Пока недостаточно данных для рекомендаций."}</div>}
           {review.map((t) => (
             <Link
               key={t.topic_id}

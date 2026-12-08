@@ -53,9 +53,9 @@ const STORAGE_KEY = "pathy.assistant.conversations.v2";
 
 const QUICK_PROMPTS = [
   "Что мне учить сегодня?",
-  "Разбери мою последнюю ошибку",
-  "Дай 5 заданий по слабой теме",
-  "Перестрой план на 2 недели",
+  "Объясните мою последнюю ошибку",
+  "Подберите пять заданий для повторения",
+  "Предложите изменения в плане на две недели",
 ];
 
 const ACTION_LABELS: Record<string, string> = {
@@ -69,7 +69,7 @@ const ACTION_LABELS: Record<string, string> = {
 const GREETING: ChatMessage = {
   role: "assistant",
   content:
-    "Привет. Я — навигатор Pathy. Вижу твой маршрут и последние диагностики. Могу разобрать ошибку, объяснить тему, подобрать задания из банка или предложить изменения в плане.",
+    "Я помощник Pathy. Могу объяснить тему, помочь разобрать ошибку и предложить задания. Если у вас есть маршрут и результаты диагностики, учту их в ответе.",
 };
 
 function loadStore(): StoredConversation[] {
@@ -325,7 +325,7 @@ function AssistantPage() {
       if (!conversationId) setConversationId(id);
     } catch (e) {
       console.error("chat failed", e);
-      setError(e instanceof Error ? e.message : "Не удалось получить ответ ассистента.");
+      setError("Не удалось получить ответ помощника. Попробуйте ещё раз.");
     } finally {
       setSending(false);
       limitQ.refetch();
@@ -377,7 +377,7 @@ function AssistantPage() {
           style={{ width: 56, height: 2, background: "var(--pf-mustard)" }}
         />
         <p className="pf-lead mt-6" style={{ maxWidth: "60ch" }}>
-          Задавайте вопросы о занятиях и темах. Помощник может предложить следующий шаг, а решение остаётся за вами.
+          Спросите о теме, задании или ближайшем занятии. Помощник предложит варианты, а решение останется за вами.
         </p>
       </header>
 
@@ -401,7 +401,7 @@ function AssistantPage() {
 
           {conversations.length === 0 ? (
             <p className="text-[13px]" style={{ color: "var(--pf-muted)" }}>
-              История пока пуста. Задай первый вопрос — диалог сохранится в этом браузере.
+              Пока нет диалогов. Начните разговор — он сохранится в этом браузере.
             </p>
           ) : (
             <ul className="max-h-[420px] overflow-y-auto pr-1">
@@ -471,7 +471,7 @@ function AssistantPage() {
 
             {pendingSuggestions.length > 0 && (
               <div className="py-6" style={{ borderTop: "1px solid var(--pf-line)" }}>
-                <div className="font-mono text-[11px] uppercase tracking-widest mb-3" style={{ color: "var(--pf-mustard)" }}>
+                <div className="font-mono text-[11px] uppercase tracking-widest mb-3" style={{ color: "var(--pathy-color-ochre-deep)" }}>
                   предложения к плану
                 </div>
                 <div className="grid gap-3">
@@ -499,14 +499,14 @@ function AssistantPage() {
                           className="pf-btn pf-btn--accent"
                           onClick={() => resolveSuggestion(s.id, "acknowledged")}
                         >
-                          <Check className="h-4 w-4" /> принять к сведению
+                          <Check className="h-4 w-4" /> Отметить как прочитанное
                         </button>
                         <button
                           type="button"
                           className="pf-btn pf-btn--ghost"
                           onClick={() => resolveSuggestion(s.id, "dismissed")}
                         >
-                          <X className="h-4 w-4" /> отклонить
+                          <X className="h-4 w-4" /> Отклонить
                         </button>
                       </div>
                     </div>
@@ -526,7 +526,7 @@ function AssistantPage() {
                     <Dot delay={0.15} />
                     <Dot delay={0.3} />
                   </span>
-                  думает над ответом
+                  Готовим ответ…
                 </div>
               </div>
             )}
@@ -616,7 +616,7 @@ function AssistantPage() {
                   send(input);
                 }
               }}
-              placeholder="Напиши сообщение… (Shift+Enter — новая строка)"
+              placeholder="Напишите сообщение…"
               disabled={sending}
               rows={1}
               className="w-full resize-none bg-transparent outline-none text-[15px] leading-relaxed"
@@ -656,7 +656,7 @@ function AssistantPage() {
           </form>
 
           <p className="mt-3 text-[12px] text-[color:var(--pathy-text-secondary)]" style={{ color: "var(--pf-muted)" }}>
-            enter — отправить · shift+enter — перенос · фото и pdf принимаются
+            Enter — отправить · Shift+Enter — новая строка · можно прикрепить фото или PDF
           </p>
         </section>
       </div>

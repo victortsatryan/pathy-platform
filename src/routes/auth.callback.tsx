@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, type SearchSchemaInput } from "@tanstack/react-router";
 
 import { supabase } from "@/integrations/supabase/client";
 import { getMyAccessOptional } from "@/lib/role.functions";
@@ -11,7 +11,7 @@ type CallbackSearch = { redirect?: string; lang: "ru" | "en"; intent: "student" 
 
 export const Route = createFileRoute("/auth/callback")({
   ssr: false,
-  validateSearch: (search: Record<string, unknown>): CallbackSearch => ({
+  validateSearch: (search: Record<string, unknown> & SearchSchemaInput): CallbackSearch => ({
     redirect: typeof search.redirect === "string" ? search.redirect : undefined,
     lang: landingLanguage(search.lang),
     intent: onboardingIntent(search.intent),
@@ -125,7 +125,7 @@ function explainError(msg: string, lang: "ru" | "en"): string {
     return "We could not complete sign-in. Please try again.";
   }
   const m = msg.toLowerCase();
-  if (m.includes("oauth-provider")) return "Вход через Google не завершён. Проверьте настройки провайдера или выберите другой способ.";
+  if (m.includes("oauth-provider")) return "Не удалось войти через Google. Попробуйте ещё раз или войдите по почте.";
   if (m.includes("no-session") || m.includes("no-user")) {
     return "Ссылка не сработала или уже была использована. Попробуйте войти ещё раз.";
   }

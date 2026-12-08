@@ -12,7 +12,7 @@ const CARDS = [
     to: "/admin/content" as const,
     num: "01",
     title: "Pathy Studio",
-    desc: "PCS JSON, дерево программы, карточки Learning Objectives.",
+    desc: "Учебные программы, темы и результаты обучения (PCS).",
   },
   {
     to: "/admin/import" as const,

@@ -74,11 +74,11 @@ function NewMaterialPage() {
           <Field label="Описание" className="md:col-span-2"><Textarea rows={2} value={form.description} onChange={(e) => set("description", e.target.value)} /></Field>
           <Field label="Источник (название)"><Input value={form.source_name} onChange={(e) => set("source_name", e.target.value)} /></Field>
           <Field label="Источник (ссылка)"><Input value={form.source_url} onChange={(e) => set("source_url", e.target.value)} /></Field>
-          <Field label="Видео URL"><Input value={form.video_url} onChange={(e) => set("video_url", e.target.value)} /></Field>
-          <Field label="Файл URL"><Input value={form.file_url} onChange={(e) => set("file_url", e.target.value)} /></Field>
+          <Field label="Ссылка на видео"><Input value={form.video_url} onChange={(e) => set("video_url", e.target.value)} /></Field>
+          <Field label="Ссылка на файл"><Input value={form.file_url} onChange={(e) => set("file_url", e.target.value)} /></Field>
           <Field label="Сложность (1-5)"><Input type="number" min={1} max={5} value={form.difficulty} onChange={(e) => set("difficulty", e.target.value)} /></Field>
           <Field label="Время (мин)"><Input type="number" min={0} value={form.estimated_time_minutes} onChange={(e) => set("estimated_time_minutes", e.target.value)} /></Field>
-          <Field label="Лицензионная заметка" className="md:col-span-2"><Input value={form.license_note} onChange={(e) => set("license_note", e.target.value)} /></Field>
+          <Field label="Условия использования материала" className="md:col-span-2"><Input value={form.license_note} onChange={(e) => set("license_note", e.target.value)} /></Field>
           <Field label="Текст материала" className="md:col-span-2"><Textarea rows={6} value={form.content_text} onChange={(e) => set("content_text", e.target.value)} /></Field>
           <div className="md:col-span-2">
             <Button type="submit" disabled={mut.isPending}>Сохранить материал</Button>

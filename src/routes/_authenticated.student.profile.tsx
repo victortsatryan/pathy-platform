@@ -155,7 +155,7 @@ function StudentProfilePage() {
         {/* Паспорт ученика */}
         <section className="mb-16">
           <SectionEyebrow
-            section="паспорт"
+            section="О вас"
             sub="данные профиля"
             right={<ProfileEditDialog profile={p ?? null} />}
           />
@@ -202,7 +202,7 @@ function StudentProfilePage() {
         <section className="mb-16">
           <SectionEyebrow
             section="мои предметы"
-            sub="карта территорий"
+            sub="Предметы и программы"
             right={
               <AddSubjectDialog
                 available={available}
@@ -325,10 +325,10 @@ function StudentProfilePage() {
 
         {/* Слабые темы */}
         <section className="mb-16">
-          <SectionEyebrow section="внимание" sub="слабые зоны" mark="cinnabar" />
+          <SectionEyebrow section="внимание" sub="Темы для повторения" mark="cinnabar" />
           {weak.data.length === 0 ? (
             <p className="mt-6 text-sm text-[color:var(--pf-muted)]">
-              Слабых тем нет. Пройдите диагностику, чтобы получить срез.
+              Для рекомендаций по темам пока недостаточно результатов. Можно начать с любого занятия или пройти диагностику.
             </p>
           ) : (
             <ul className="mt-6 border-t border-[color:var(--pf-line-strong)]">
@@ -398,7 +398,7 @@ function StudentProfilePage() {
               <Link to="/student/analytics">Аналитика</Link>
             </Button>
             <Button asChild variant="outline">
-              <Link to="/student/assistant">Спросить AI</Link>
+              <Link to="/student/assistant">Спросить помощника Pathy</Link>
             </Button>
           </div>
         </section>
@@ -512,7 +512,7 @@ function AddSubjectDialog({
             <Input
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
-              placeholder="математика, english, история…"
+              placeholder="Например, математика, английский, история"
             />
           </div>
           <div className="grid gap-2">
@@ -566,7 +566,7 @@ function AddSubjectDialog({
             <Input
               value={goal}
               onChange={(e) => setGoal(e.target.value)}
-              placeholder="например, сдать на 5"
+              placeholder="Например, улучшить оценку по математике"
             />
           </div>
           <div className="grid gap-2">
@@ -780,8 +780,8 @@ function TeacherLinkSection() {
         <p className="mt-6 text-sm text-[color:var(--pf-muted)]">Загрузка…</p>
       ) : rows.length === 0 ? (
         <p className="mt-6 text-sm text-[color:var(--pf-muted)]">
-          Пока нет преподавателя. Введите его рабочую почту — он получит доступ к
-          вашему прогрессу и маршруту.
+          Преподаватель пока не добавлен. Найдите его по адресу электронной почты
+          и добавьте в свой профиль. После этого он сможет видеть доступные ему результаты.
         </p>
       ) : (
         <ul className="mt-6 border-t border-[color:var(--pf-line-strong)]">
@@ -801,7 +801,7 @@ function TeacherLinkSection() {
                 )}
               </div>
               <span className="font-mono text-[11px] uppercase tracking-widest text-[color:var(--pf-muted)]">
-                {t.status}
+                {({ active: "Активна", paused: "Приостановлена", completed: "Завершена", archived: "В архиве" } as Record<string, string>)[t.status ?? ""] ?? "Статус не указан"}
               </span>
               <button
                 type="button"
@@ -810,7 +810,7 @@ function TeacherLinkSection() {
                 disabled={removeMut.isPending}
                 onClick={() => removeMut.mutate(t.link_id)}
               >
-                отвязать
+                Удалить
               </button>
             </li>
           ))}

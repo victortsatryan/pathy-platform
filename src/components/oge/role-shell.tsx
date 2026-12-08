@@ -108,7 +108,7 @@ export function RoleShell({
             className="pf-rail__section text-left hover:text-[color:var(--pf-ink)] transition-colors"
             style={{ padding: "8px 10px 0", cursor: "pointer" }}
           >
-            → выйти
+            Выйти
           </button>
         </div>
       </aside>

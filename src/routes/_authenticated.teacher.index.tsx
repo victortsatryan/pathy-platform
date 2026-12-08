@@ -61,7 +61,7 @@ function TeacherDashboard() {
           <p className="pathy-hero__kicker">Рабочее пространство</p>
           <h1 className="pathy-hero__title">Работа с учениками</h1>
           <p className="pathy-hero__description">
-            Просматривайте связанные профили, открывайте результаты и планируйте дальнейшую работу.
+            Здесь вы можете посмотреть результаты учеников, их занятия и темы, которым стоит уделить внимание.
           </p>
           <div className="pathy-hero__actions">
             <Link to="/teacher/students" className="pf-btn">
@@ -95,7 +95,7 @@ function TeacherDashboard() {
           <section className="pathy-section">
             <SectionEyebrow
               section="Мои ученики"
-              sub="Последние связи"
+              sub="Недавно добавленные ученики"
               mark="mustard"
               right={<Link to="/teacher/students" className="pathy-section__link">Весь список <ArrowRight size={16} aria-hidden /></Link>}
             />
@@ -109,7 +109,7 @@ function TeacherDashboard() {
               <EmptyState
                 icon={<UsersRound size={24} />}
                 title="Сейчас нет связанных учеников"
-                description="Добавить связь с учеником можно в разделе «Мои ученики»."
+                description="Попросите ученика добавить вас по адресу электронной почты в своём профиле. После этого он появится здесь."
                 action={<Link to="/teacher/students" className="pf-btn pf-btn--ghost">Перейти к ученикам</Link>}
               />
             ) : (

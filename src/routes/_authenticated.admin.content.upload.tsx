@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { PATHY_TARGET_SUPABASE_URL, PATHY_TARGET_SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/pathy-target-config";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -40,12 +41,12 @@ async function resumableUpload(file: File, path: string, onProgress: (p: number)
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new Error("Нет сессии");
-  const base = import.meta.env.VITE_SUPABASE_URL as string;
+  const base = PATHY_TARGET_SUPABASE_URL;
   await new Promise<void>((resolve, reject) => {
     const up = new tus.Upload(file, {
       endpoint: `${base}/storage/v1/upload/resumable`,
       retryDelays: [0, 3000, 5000, 10000, 20000],
-      headers: { authorization: `Bearer ${token}`, apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string, "x-upsert": "false" },
+      headers: { authorization: `Bearer ${token}`, apikey: PATHY_TARGET_SUPABASE_PUBLISHABLE_KEY, "x-upsert": "false" },
       uploadDataDuringCreation: true, removeFingerprintOnSuccess: true, chunkSize: 6 * 1024 * 1024,
       metadata: { bucketName: "extractor-sources", objectName: path, contentType: file.type || "application/octet-stream", cacheControl: "3600" },
       onError: (e) => (/already exists|409/i.test(String(e)) ? resolve() : reject(e)),
@@ -92,7 +93,7 @@ function UploadPage() {
     mutationFn: async () => {
       if (!file) throw new Error("Выберите файл");
       if (!sourceExtension(file.name)) throw new Error("Поддерживаются: " + SOURCE_EXTENSIONS.join(", "));
-      if (file.size > MAX_SOURCE_BYTES) throw new Error("Файл больше 160 MB");
+      if (file.size > MAX_SOURCE_BYTES) throw new Error("Файл превышает допустимый размер — 160 МБ.");
       const sha = await sha256(file);
       const path = `${sha}/${file.name.replace(/[^\w.\-]+/g, "_")}`;
       setUpPct(0);
@@ -112,7 +113,7 @@ function UploadPage() {
     <div className="space-y-6">
       <section className="rounded-lg border p-5 space-y-4">
         <h2 className="text-lg font-semibold">Загрузить источник</h2>
-        <p className="text-sm text-muted-foreground">PDF, DOCX, TXT, MD, XLSX, CSV, PNG или JPEG до 160 MB. Файл разбирается обработчиком Pathy Content Extractor; уверенные блоки публикуются без ручной проверки, сомнительные — показываются отдельно.</p>
+        <p className="text-sm text-muted-foreground">Загрузите PDF, DOCX, TXT, MD, XLSX, CSV, PNG или JPEG до 160 МБ. После обработки здесь появятся результаты разбора и материалы, требующие решения редактора.</p>
         {data && !data.workerConfigured && (
           <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
             Пакетная обработка ожидает настройки защищённого запуска и подтверждения лимита расходов.
@@ -140,7 +141,7 @@ function UploadPage() {
               <span className="font-medium">{j.file_name}</span>
               <Badge variant={j.status === "failed" || j.status === "worker_not_configured" ? "destructive" : "secondary"}>{STATUS[j.status] ?? j.status}</Badge>
               <Badge variant="outline">Версия {j.revision}{j.revision > 1 ? " · повторная обработка" : " · исходная"}</Badge>
-              {j.worker_rule_version && <Badge variant="outline">Корректор: {j.worker_rule_version}</Badge>}
+              {j.worker_rule_version && <Badge variant="outline">Версия обработки: {j.worker_rule_version}</Badge>}
               <span className="text-xs text-muted-foreground">SHA {j.file_sha256.slice(0, 12)} · {(j.size_bytes / 1024).toFixed(0)} KB · автор: {j.author ?? "не указан"}</span>
               <div className="ml-auto flex gap-2">
                 {j.worker_rule_version === "pathy-batch-v1" && ((j.status === "failed" && ["failed", "timeout"].includes(j.stage ?? "")) || (j.status === "processing" && !!j.batch_lease_until && Date.parse(j.batch_lease_until) <= Date.now())) && (
@@ -338,7 +339,7 @@ function SourceTopicSections({ jobId }: { jobId: string }) {
       <p className="text-sm text-muted-foreground">
         Параграфы выделяются из текста по печатным заголовкам, но не становятся учебными темами.
         Автоматическая привязка возможна только к уже утверждённым темам программы при точном совпадении названия.
-        Черновики программы, примечания, неоднозначные границы и ошибки OCR остаются на редакционное ревью.
+        Черновики программы, примечания, неоднозначные границы и ошибки распознавания остаются на проверке редактора.
         Исходные OCR-блоки и маршруты не изменяются.
       </p>
       {preview.isError && <p className="text-sm text-destructive">{String(preview.error)}</p>}
@@ -354,8 +355,8 @@ function SourceTopicSections({ jobId }: { jobId: string }) {
               <span className="font-medium">§ {s.number}. {s.title}</span>
               <span className="ml-2 text-xs text-muted-foreground">
                 {s.topic_id ? (s.imported ? "Материал существует — можно связать с темой" : "Можно связать") :
-                  s.match_status === "draft_exact" ? "Совпадает с черновиком — ждёт утверждения" :
-                  s.match_status === "ambiguous" ? "Несколько совпадений — ревью" : "Нужна проверка"}
+                  s.match_status === "draft_exact" ? "Совпадает с неутверждённой темой — требуется проверка" :
+                  s.match_status === "ambiguous" ? "Несколько совпадений — нужна проверка" : "Нужна проверка"}
                 {" · "}{s.characters} символов
               </span>
               {s.review_reason && <p className="text-xs text-destructive">{s.review_reason}</p>}

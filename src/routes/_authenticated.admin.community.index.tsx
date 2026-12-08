@@ -42,7 +42,7 @@ function AdminCommunityQueue() {
         <p className="pf-eyebrow mb-2">Редакция / сообщество</p>
         <h2 className="text-2xl font-medium">Материалы пользователей</h2>
         <p className="text-sm mt-1" style={{ color: "var(--pf-muted)" }}>
-          Очередь модерации. Проверьте материал и, при необходимости, свяжите с PCS.
+          Проверьте предложенный материал. Если он подходит, свяжите его с утверждённой учебной структурой.
         </p>
       </div>
 

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, type SearchSchemaInput } from "@tanstack/react-router";
 import { ArrowRight, KeyRound } from "lucide-react";
 import { PathyLogo } from "@/components/oge/logo";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,7 +8,7 @@ import { landingLanguage } from "@/lib/landing-intent";
 type RecoverySearch = { lang: "ru" | "en" };
 export const Route = createFileRoute("/auth/reset-password")({
   ssr: false,
-  validateSearch: (search: Record<string, unknown>): RecoverySearch => ({
+  validateSearch: (search: Record<string, unknown> & SearchSchemaInput): RecoverySearch => ({
     lang: landingLanguage(search.lang),
   }),
   component: ResetPasswordPage,
@@ -25,7 +25,7 @@ function ResetPasswordPage() {
   const text=lang==="ru"?{
     heading:"Установить пароль",description:"Новый пароль будет действовать для вашего аккаунта Pathy.",
     password:"Новый пароль",confirm:"Повторите пароль",button:"Сохранить пароль",saving:"Сохраняем…",
-    loading:"Проверяем ссылку…",missing:"Ссылка восстановления недействительна или устарела. Запросите новую.",
+    loading:"Проверяем ссылку…",missing:"Срок действия ссылки истёк или она уже использована. Запросите новую ссылку.",
     mismatch:"Пароли не совпадают.",length:"Не менее 8 символов.",failed:"Не удалось изменить пароль. Запросите новую ссылку или повторите попытку.",
     done:"Пароль сохранён",go:"Перейти в кабинет",back:"Вернуться ко входу"
   }:{

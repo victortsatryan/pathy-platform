@@ -275,7 +275,7 @@ function ImportPage() {
         : adminQ.isLoading
           ? "Проверяем роль аккаунта…"
           : !isAdmin
-            ? "У этого аккаунта нет роли admin."
+            ? "У вашей учётной записи нет прав администратора."
             : null;
 
   return (
@@ -283,7 +283,7 @@ function ImportPage() {
       <Card>
         <CardHeader>
           <CardTitle>Импорт материалов</CardTitle>
-          <CardDescription>CSV/JSON материалов или JSON книги из Pathy Extractor. Для книги не нужны поля PCS, учебные цели или конструирование заданий.</CardDescription>
+          <CardDescription>Загрузите CSV/JSON с материалами или результат разбора книги. Система проверит структуру перед импортом.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <Input

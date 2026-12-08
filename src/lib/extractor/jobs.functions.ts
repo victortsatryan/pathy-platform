@@ -101,6 +101,14 @@ async function dispatch(sb: Sb, id: string, userId: string) {
   }
 }
 
+// batch_storage / batch_lease_until come from the EXT-02 batch migration, which is not applied to the
+// live database yet, so the generated types do not know them. Typed here until types are regenerated.
+type ExtractorJobRow = import("@/integrations/supabase/types").Database["public"]["Tables"]["extractor_jobs"]["Row"];
+type ExtractorJobListRow = Pick<ExtractorJobRow, "id" | "file_name" | "file_sha256" | "size_bytes" | "status" | "stage" | "progress" | "error" | "author" | "rights_basis" | "subject_id" | "created_at" | "updated_at" | "publish_report" | "result_total_units" | "revision" | "parent_job_id" | "worker_rule_version"> & {
+  batch_storage: import("@/integrations/supabase/types").Json | null;
+  batch_lease_until: string | null;
+};
+
 export const getExtractorJobs = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertAdmin(context.supabase, context.userId);
@@ -111,7 +119,7 @@ export const getExtractorJobs = createServerFn({ method: "GET" }).middleware([re
     ]);
     if (jobs.error) throw new Error(jobs.error.message);
     const ready = process.env.PATHY_ACTIONS_COST_APPROVED === "true" && z.string().uuid().safeParse(process.env.PATHY_ACTIONS_APPROVED_JOB_ID).success && !!process.env.PATHY_ACTIONS_DISPATCH_TOKEN && z.string().uuid().safeParse(process.env.PATHY_ACTIONS_APPROVAL_ID).success && /^[0-9a-f]{40}$/.test(process.env.PATHY_ACTIONS_CODE_SHA ?? "") && /^\d+$/.test(process.env.PATHY_ACTIONS_REPOSITORY_ID ?? "");
-    return { jobs: jobs.data ?? [], subjects: subjects.data ?? [], topics: topics.data ?? [], workerConfigured: ready };
+    return { jobs: (jobs.data ?? []) as unknown as ExtractorJobListRow[], subjects: subjects.data ?? [], topics: topics.data ?? [], workerConfigured: ready };
   });
 
 export const registerExtractorUpload = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
@@ -175,7 +183,7 @@ export const retryExtractorJob = createServerFn({ method: "POST" }).middleware([
     await assertAdmin(context.supabase, context.userId);
     const job = await loadJob(context.supabase, data.id);
     if (!["failed", "worker_not_configured", "uploaded"].includes(job.status)) throw new Error("Повтор возможен только после ошибки");
-    if (job.batch_storage || (job.result as any)?.storage) throw new Error("Результат уже сохранён: используйте «Продолжить импорт»");
+    if ((job as any).batch_storage || (job.result as any)?.storage) throw new Error("Результат уже сохранён: используйте «Продолжить импорт»");
     await dispatch(context.supabase, data.id, context.userId);
     return { ok: true };
   });

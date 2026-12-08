@@ -76,13 +76,13 @@ function DiagnosticHub() {
           <Link to="/student/path" className="pf-crumb hover:text-[color:var(--pf-ink)]">
             <ArrowLeft className="h-3 w-3 inline mr-1" /> к маршруту
           </Link>
-          <div className="pf-crumb"><b>диагностика</b> · карта пробелов</div>
+          <div className="pf-crumb"><b>диагностика</b></div>
         </div>
 
         <PageHeader
           crumb={<>инструмент навигации</>}
           title="Диагностика"
-          lead="Диагностика помогает уточнить учебные рекомендации, но её можно пропустить и сразу приступить к занятиям."
+          lead="Диагностика поможет понять, какие темы стоит повторить. Начать занятия можно и без неё."
         />
 
         <section className="pathy-student-filter mt-8 mb-8">
@@ -148,10 +148,10 @@ function DiagnosticHub() {
                     <span className="font-mono text-[12px] text-[color:var(--pf-muted)]">
                       {t.duration_minutes ? `≈ ${t.duration_minutes} мин · ` : ""}
                       {t.attempt_status === "completed"
-                        ? t.attempt_score_percent == null ? "пройдено · нет результата" : `пройдено · ${t.attempt_score_percent}%`
+                        ? t.attempt_score_percent == null ? "Диагностика завершена · результат недоступен" : `пройдено · ${t.attempt_score_percent}%`
                         : t.attempt_status === "in_progress"
-                          ? "попытка не завершена"
-                          : "не проходилась"}
+                          ? "Не завершена"
+                          : "Ещё не пройдена"}
                     </span>
                     <div className="flex items-center gap-3">
                       {t.attempt_status === "completed" && t.attempt_session_id && (
