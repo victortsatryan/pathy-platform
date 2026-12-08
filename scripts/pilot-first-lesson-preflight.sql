@@ -3,7 +3,7 @@ BEGIN TRANSACTION READ ONLY;
 SELECT t.id, t.subject_id, t.is_public, c.review_status
 FROM public.topics t LEFT JOIN public.curriculum_topic_meta c ON c.topic_id=t.id
 WHERE t.id='cae9f1bd-11c0-413b-8df4-dc932d86a9e9';
-SELECT id,topic_id,status,is_public FROM public.learning_objectives
+SELECT id,topic_id,title,pcs_key,version,status,is_public FROM public.learning_objectives
 WHERE topic_id='cae9f1bd-11c0-413b-8df4-dc932d86a9e9' AND status='published' AND is_public
 ORDER BY id;
 SELECT id,subject_id,topic_id,status,is_public FROM public.materials
