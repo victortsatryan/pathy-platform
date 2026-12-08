@@ -50,7 +50,7 @@ function AdvisorOverview() {
         <span className="pf-section-eyebrow__label">
           <b>Советник</b> / аналитика
         </span>
-        <span className="pf-section-eyebrow__label">рабочее место методиста</span>
+        <span className="pf-section-eyebrow__label">Помощник преподавателя</span>
       </div>
 
       <header className="pathy-teacher-advisor__header mb-14">
@@ -59,7 +59,7 @@ function AdvisorOverview() {
           Советник
         </h1>
         <p className="pf-lead">
-          Собирает данные, подсвечивает закономерности и готовит черновики. Решения остаются за вами.
+          Помогает заметить повторяющиеся ошибки, подготовить заметки и спланировать занятия. Решение остаётся за вами.
         </p>
       </header>
 

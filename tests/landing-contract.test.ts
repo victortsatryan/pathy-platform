@@ -24,11 +24,11 @@ describe("Stage 7 · public bilingual entry", () => {
   });
   it("exposes factual role choices in Russian and English", () => {
     const landing = source("src/routes/index.tsx");
-    expect(landing).toContain("У каждого обучения свой маршрут.");
-    expect(landing).toContain("Every learner has their own path.");
+    expect(landing).toContain("У каждого — свой маршрут обучения.");
+    expect(landing).toContain("Your own path through learning.");
     expect(landing).toContain('"student","teacher","admin"');
     expect(landing).toContain('to="/auth"');
-    expect(landing).toContain("Роль подтверждается после входа");
+    expect(landing).toContain("Доступ администратора предоставляется отдельно.");
   });
   it("preserves email OTP and callback authorization", () => {
     const auth = source("src/routes/auth.index.tsx");

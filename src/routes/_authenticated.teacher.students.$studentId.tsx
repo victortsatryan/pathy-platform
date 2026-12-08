@@ -74,7 +74,7 @@ function StudentDetail() {
   if (!Array.isArray(d.mistakes) || !Array.isArray(d.progress) ||
       !Array.isArray(d.lessons) || !Array.isArray(d.paths) ||
       !Array.isArray(d.notes) || !Array.isArray(d.subjects)) {
-    return <div className="pathy-teacher-error" role="alert">Карточка ученика получена в неверном формате. Обновите страницу.</div>;
+    return <div className="pathy-teacher-error" role="alert">Не удалось показать данные ученика. Попробуйте обновить страницу.</div>;
   }
   const upcoming = (d.lessons ?? []).filter((l: any) => l.status !== "completed");
   const activePath =
@@ -134,7 +134,7 @@ function StudentDetail() {
               }
             />
             <DefRow
-              label="Слабых тем"
+              label="Тем для повторения"
               v={String(
                 (d.progress ?? []).filter(
                   (p: any) => p.mastery_score != null && p.mastery_score < 50,
@@ -300,7 +300,7 @@ function StudentDetail() {
 
       {tab === "lessons" && (
         <div>
-          <p className="pathy-teacher-hint mb-4">Здесь показана история занятий ученика. Отдельный просмотр уроков преподавателем пока не реализован.</p>
+          <p className="pathy-teacher-hint mb-4">Здесь показана история занятий ученика. Открыть отдельное занятие из кабинета преподавателя пока нельзя.</p>
           {d.lessons.length === 0 ? (
             <p className="text-sm" style={{ color: "var(--pf-muted)" }}>
               Занятий пока нет.

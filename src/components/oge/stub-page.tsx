@@ -36,7 +36,7 @@ export function StubPage({
       <SectionEyebrow section="Статус" mark="mustard" />
       <p className="text-[15px] leading-relaxed mt-4" style={{ color: "var(--pf-ink)", maxWidth: "56ch" }}>
         {children ??
-          "Раздел проектируется. Содержание раздела ещё не доступно."}
+          "Этот раздел пока не работает. Вернитесь в кабинет, чтобы продолжить."}
       </p>
     </article>
   );

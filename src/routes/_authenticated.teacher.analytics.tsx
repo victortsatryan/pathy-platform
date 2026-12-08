@@ -37,7 +37,7 @@ function AnalyticsPage() {
       ) : query.isPending ? (
         <p role="status" className="pathy-teacher-hint">Загружаем аналитику…</p>
       ) : !a || !Array.isArray(a.needs_attention) || !Array.isArray(a.top_weak) ? (
-        <p role="alert" className="pathy-teacher-error">Данные аналитики получены в неожиданном формате.</p>
+        <p role="alert" className="pathy-teacher-error">Не удалось показать аналитику. Попробуйте ещё раз.</p>
       ) : a.total_students === 0 ? (
         <EmptyState icon={<ChartNoAxesCombined size={24} />}
           title="Нет связанных учеников"
@@ -47,7 +47,7 @@ function AnalyticsPage() {
         <>
           <dl className="pathy-teacher-metrics">
             <div><dt>Учеников</dt><dd>{a.total_students}</dd></div>
-            <div><dt>Средний прогресс</dt><dd>{hasMeasuredTopics ? a.avg_mastery + "%" : "Нет измерений"}</dd></div>
+            <div><dt>Средний результат по темам</dt><dd>{hasMeasuredTopics ? a.avg_mastery + "%" : "Нет измерений"}</dd></div>
             <div><dt>Тем для внимания</dt><dd>{a.weak_topics_total}</dd></div>
             <div><dt>Ошибок</dt><dd>{a.mistakes_total}</dd></div>
             <div><dt>Завершено занятий</dt><dd>{a.lessons_completed}</dd></div>

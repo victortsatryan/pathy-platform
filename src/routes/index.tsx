@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, type SearchSchemaInput } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { ArrowRight, BookOpenText, GraduationCap, ShieldCheck } from "lucide-react";
 import { PathyLogo } from "@/components/oge/logo";
@@ -7,7 +7,7 @@ import { landingIntent, landingLanguage, type LandingIntent, type LandingLanguag
 type LandingSearch = { lang: LandingLanguage; role: LandingIntent };
 
 export const Route = createFileRoute("/")({
-  validateSearch: (search: Record<string, unknown>): LandingSearch => ({
+  validateSearch: (search: Record<string, unknown> & SearchSchemaInput): LandingSearch => ({
     lang: landingLanguage(search.lang),
     role: landingIntent(search.role),
   }),
@@ -17,40 +17,40 @@ export const Route = createFileRoute("/")({
 const copy = {
   ru: {
     nav:"О платформе", signin:"Войти", cabinet:"Личный кабинет", language:"Язык",
-    eyebrow:"ОБРАЗОВАТЕЛЬНАЯ ПЛАТФОРМА", title:"У каждого обучения свой маршрут.",
-    intro:"Pathy объединяет темы, задания и результаты. Ученик видит следующий шаг, преподаватель — работу своих учеников.",
+    eyebrow:"ОБРАЗОВАТЕЛЬНАЯ ПЛАТФОРМА", title:"У каждого — свой маршрут обучения.",
+    intro:"Pathy помогает выбирать, что изучать дальше. Темы, занятия и результаты — в одном месте. Преподаватель видит прогресс учеников, которые добавили его в свой профиль.",
     select:"Выберите, как будете пользоваться Pathy",
-    selectHint:"Роль подтверждается после входа. Для работы администратора нужны заранее выданные права.",
+    selectHint:"Доступ администратора предоставляется отдельно.",
     roles:{
       student:{tag:"Учусь",title:"Ученик",text:"Предметы, занятия, календарь, карта тем и результаты обучения."},
-      teacher:{tag:"Преподаю",title:"Преподаватель",text:"Связанные ученики, история занятий, аналитика и материалы."},
+      teacher:{tag:"Преподаю",title:"Преподаватель",text:"Ученики, занятия, результаты и учебные материалы."},
       admin:{tag:"Управляю",title:"Администратор",text:"Редакция контента, публикация и каталоги. Доступ назначается отдельно."},
     },
     continue:"Продолжить",adminContinue:"Войти с правами администратора",
     note:"Для входа и регистрации используется электронная почта.",
-    how:"Учёба без обязательных промежуточных шагов",
+    how:"Как начать обучение",
     steps:[
       {n:"01",title:"Определите цель",text:"Выберите предмет и направление обучения."},
       {n:"02",title:"Начните с темы",text:"Диагностика помогает уточнить маршрут, но не обязательна."},
-      {n:"03",title:"Следите за результатом",text:"Темы и занятия остаются в вашем кабинете."},
+      {n:"03",title:"Следите за результатом",text:"Завершённые занятия и результаты можно посмотреть в кабинете."},
     ],
     footer:"Pathy — обучение по собственному маршруту.",
     scope:"Набор материалов зависит от учебной программы.",
   },
   en: {
     nav:"About Pathy",signin:"Sign in",cabinet:"My workspace",language:"Language",
-    eyebrow:"LEARNING PLATFORM",title:"Every learner has their own path.",
-    intro:"Pathy brings topics, exercises and results together. Students see their next step; teachers see the progress of their linked students.",
+    eyebrow:"LEARNING PLATFORM",title:"Your own path through learning.",
+    intro:"Pathy helps you decide what to study next. Topics, lessons and results are in one place. Teachers can follow the progress of students who have added them.",
     select:"Choose how you'll use Pathy",
-    selectHint:"Your role is confirmed after sign-in. Administrator access must be assigned separately.",
+    selectHint:"Administrator access is assigned separately.",
     roles:{
       student:{tag:"I'm learning",title:"Student",text:"Subjects, lessons, calendar, topic map and learning results."},
-      teacher:{tag:"I'm teaching",title:"Teacher",text:"Linked students, lesson history, analytics and learning materials."},
+      teacher:{tag:"I'm teaching",title:"Teacher",text:"Students, lessons, results and learning materials."},
       admin:{tag:"I manage content",title:"Administrator",text:"Content review, publishing and catalogs. Assigned access only."},
     },
     continue:"Continue",adminContinue:"Sign in with administrator access",
     note:"Sign in or register using your email.",
-    how:"Learn without unnecessary steps",
+    how:"Getting started",
     steps:[
       {n:"01",title:"Set a goal",text:"Choose a subject and direction for your learning."},
       {n:"02",title:"Start with a topic",text:"A diagnostic can help refine your path, but it's optional."},
@@ -77,7 +77,7 @@ function LandingPage() {
     <main lang={lang} className="pathy-public">
       <a className="pathy-public__skip" href="#pathy-welcome">{lang==="ru"?"К содержимому":"Skip to content"}</a>
       <header className="pathy-public__header">
-        <Link to="/" search={{lang,role}} className="pathy-public__logo" aria-label="Pathy home"><PathyLogo size="md" /></Link>
+        <Link to="/" search={{lang,role}} className="pathy-public__logo" aria-label={lang === "ru" ? "На главную Pathy" : "Pathy home"}><PathyLogo size="md" /></Link>
         <nav aria-label={lang==="ru"?"Основная навигация":"Main navigation"} className="pathy-public__nav">
           <div className="pathy-public__lang" role="group" aria-label={c.language}>
             <Link to="/" search={{lang:"ru",role}} aria-current={lang==="ru"?"page":undefined}>RU</Link>

@@ -55,9 +55,9 @@ function AdminLayout() {
     return (
       <div className="pf-reader py-24 text-center space-y-6 pf-rise">
         <p className="pf-eyebrow">403</p>
-        <h1 className="pf-h1">Доступ запрещён</h1>
+        <h1 className="pf-h1">Нет доступа к разделу</h1>
         <p className="pf-lead mx-auto">
-          Раздел доступен только пользователям с ролью <code>admin</code>.
+          Этот раздел доступен только администраторам.
         </p>
         <Link to="/" className="pf-btn pf-btn--ghost inline-flex">
           На главную

@@ -51,7 +51,7 @@ function Programs() {
     <Card>
       <CardHeader><CardTitle>Программы</CardTitle></CardHeader>
       <CardContent className="space-y-4">
-        {subjects.length === 0 && <p className="text-sm text-muted-foreground">Пусто. Импортируйте контент.</p>}
+        {subjects.length === 0 && <p className="text-sm text-muted-foreground">Программы пока не загружены. Добавьте программу через импорт.</p>}
         {subjects.map((s: any) => {
           const rootTopics = topics.filter((t: any) => t.subject_id === s.id && !t.parent_topic_id);
           return (

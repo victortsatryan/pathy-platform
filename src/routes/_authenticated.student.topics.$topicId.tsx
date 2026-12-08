@@ -11,8 +11,8 @@ import {
 
 export const Route = createFileRoute("/_authenticated/student/topics/$topicId")({
   component: TopicPage,
-  errorComponent: ({ error }) => (
-    <div role="alert" className="pathy-student-error">Ошибка: {String((error as any)?.message ?? error)}</div>
+  errorComponent: () => (
+    <div role="alert" className="pathy-student-error">Не удалось открыть тему. Попробуйте ещё раз.</div>
   ),
 });
 
@@ -88,7 +88,7 @@ function TopicPage() {
         </div>
 
         <PageHeader
-          crumb={<>учебный модуль</>}
+          crumb={<>Тема</>}
           title={topic?.title ?? "Тема"}
           lead={topic?.description ?? "Материалы, упражнения и тесты по теме."}
         />
@@ -99,7 +99,7 @@ function TopicPage() {
         {/* Recommended */}
         <section className="pf-block mt-8">
           <h2 className="pf-h2 flex items-center gap-2">
-            <Sparkles className="h-4 w-4" /> Рекомендовано для вас
+            <Sparkles className="h-4 w-4" /> Подходящие материалы
           </h2>
           {recommended.isError ? (
             <p role="alert" className="pathy-student-error">Рекомендации сейчас недоступны.</p>
@@ -112,7 +112,7 @@ function TopicPage() {
           ) : (
             <>
               <p className="text-xs text-[color:var(--pf-muted)] font-mono mt-2 mb-3">
-                {typeof recommended.data?.mastery === "number" ? "Уровень " + recommended.data.mastery + "% · " : ""}Подбор:{" "}
+                {typeof recommended.data?.mastery === "number" ? "Уровень " + recommended.data.mastery + "% · " : ""}Материалы:{" "}
                 {recommended.data?.strategy?.preferredTypes?.map((t) => TYPE_LABEL[t] ?? t).join(" · ") || "материалы по теме"}
               </p>
               <div className="grid gap-2">

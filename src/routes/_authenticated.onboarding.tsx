@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, type SearchSchemaInput } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -18,7 +18,7 @@ import {
 } from "@/lib/student-profile.functions";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
-  validateSearch: (search: Record<string, unknown>) => ({ intent: onboardingIntent(search.intent) }),
+  validateSearch: (search: Record<string, unknown> & SearchSchemaInput) => ({ intent: onboardingIntent(search.intent) }),
   component: OnboardingPage,
 });
 
@@ -31,10 +31,10 @@ const EDUCATION_SYSTEMS: {
   disabled?: boolean;
 }[] = [
   { id: "ru_school", label: "Российская школа" },
-  { id: "es_school", label: "Испанская школа", hint: "скоро появится", disabled: true },
-  { id: "ib", label: "IB", hint: "скоро появится", disabled: true },
-  { id: "a_level", label: "A-Level", hint: "скоро появится", disabled: true },
-  { id: "other", label: "Другая программа", hint: "скоро появится", disabled: true },
+  { id: "es_school", label: "Испанская школа", hint: "пока недоступно", disabled: true },
+  { id: "ib", label: "IB", hint: "пока недоступно", disabled: true },
+  { id: "a_level", label: "A-Level", hint: "пока недоступно", disabled: true },
+  { id: "other", label: "Другая программа", hint: "пока недоступно", disabled: true },
 ];
 
 const RU_GRADES = Array.from({ length: 11 }, (_, i) => {
@@ -44,13 +44,13 @@ const RU_GRADES = Array.from({ length: 11 }, (_, i) => {
     id: String(n),
     label: `${n} класс`,
     disabled: !enabled,
-    hint: enabled ? undefined : "скоро появится",
+    hint: enabled ? undefined : "пока недоступно",
   };
 });
 
 
 const GOAL_OPTIONS_BASE = [
-  { id: "school", label: "Подтянуть школьную программу" },
+  { id: "school", label: "Лучше разобраться в школьной программе" },
   { id: "gaps", label: "Закрыть пробелы" },
   { id: "confidence", label: "Стать увереннее в предмете" },
   { id: "grades", label: "Улучшить оценки" },
@@ -61,7 +61,7 @@ const GOAL_OPTIONS_BASE = [
 const ASSESSMENT_OPTIONS = [
   { id: "beginner", label: "Пока только начинаю", n: 1 },
   { id: "basic", label: "Есть базовые знания", n: 2 },
-  { id: "mixed", label: "Где-то понимаю, где-то теряюсь", n: 3 },
+  { id: "mixed", label: "Одни темы понимаю лучше, другие хуже", n: 3 },
   { id: "confident", label: "Чувствую себя уверенно", n: 4 },
   { id: "ready", label: "Почти готов к экзамену", n: 5 },
 ];
@@ -380,7 +380,7 @@ function RolePicker({
             className="pf-h1 leading-[0.95]"
             style={{ fontSize: "clamp(48px, 7vw, 88px)" }}
           >
-            Кто вы <span style={{ color: "var(--pf-mustard)" }}>сегодня</span>?
+            Как вы будете <span style={{ color: "var(--pathy-color-ochre-deep)" }}>пользоваться Pathy</span>?
           </h1>
           <span
             aria-hidden
@@ -391,7 +391,7 @@ function RolePicker({
 
         {suggestedRole && (
           <p className="mb-5 text-sm" style={{ color: "var(--pathy-color-blue-deep)" }}>
-            {suggestedRole === "student" ? "Вы выбрали направление «Ученик». Подтвердите его ниже." : "Вы выбрали направление «Преподаватель». Подтвердите его ниже."}
+            {suggestedRole === "student" ? "Вы выбрали роль «Ученик». Подтвердите выбор ниже." : "Вы выбрали роль «Преподаватель». Подтвердите выбор ниже."}
           </p>
         )}
         <div>
@@ -399,8 +399,8 @@ function RolePicker({
             index="01"
             accent="var(--pf-mustard)"
             role="ученик"
-            title="Я исследую территорию предмета"
-            description="Настроим цели, посмотрим на пробелы и построим маршрут подготовки."
+            title="Я учусь"
+            description="Выберите предмет и цель обучения. Маршрут можно настроить позже."
             action="Продолжить как ученик →"
             onClick={onStudent}
           />
@@ -408,8 +408,8 @@ function RolePicker({
             index="02"
             accent="var(--pf-cinnabar)"
             role="преподаватель"
-            title="Я веду учеников по карте"
-            description="Профили учеников, слабые темы, индивидуальные маршруты."
+            title="Я преподаю"
+            description="Ученики, занятия, результаты и учебные материалы."
             action={teacherPending ? "Сохранение…" : "Войти как преподаватель →"}
             disabled={teacherPending}
             onClick={onTeacher}
@@ -443,7 +443,7 @@ function StepWelcome({ answers, setAnswers, onNext, canNext }: StepProps) {
         style={{ fontSize: "clamp(44px, 6.5vw, 84px)" }}
       >
         Добро пожаловать <br />в{" "}
-        <span style={{ color: "var(--pf-mustard)" }}>Pathy</span>.
+        <span style={{ color: "var(--pathy-color-ochre-deep)" }}>Pathy</span>.
       </h1>
       <span
         aria-hidden
@@ -451,13 +451,13 @@ function StepWelcome({ answers, setAnswers, onNext, canNext }: StepProps) {
         style={{ width: 72, height: 2, background: "var(--pf-cinnabar)" }}
       />
       <p className="pf-lead mt-8" style={{ maxWidth: "52ch" }}>
-        Несколько коротких вопросов помогут настроить обучение под вашу
-        ситуацию. Займёт три-пять минут.
+        Ответьте на несколько вопросов — это поможет нам предложить
+        подходящие предметы и настройки обучения.
       </p>
 
       <div className="mt-10 max-w-md">
         <label htmlFor="onb-name" className="pf-eyebrow mb-2 block">
-          как вас зовут
+          Как к вам обращаться?
         </label>
         <input
           id="onb-name"
@@ -490,7 +490,7 @@ function StepEducationSystem({ answers, setAnswers, onNext, canNext }: StepProps
       eyebrow="программа"
       title={
         <>
-          По какой программе <span style={{ color: "var(--pf-mustard)" }}>учитесь</span>?
+          По какой программе <span style={{ color: "var(--pathy-color-ochre-deep)" }}>учитесь</span>?
         </>
       }
       lead="Это определит, какие классы и предметы показать дальше."
@@ -523,10 +523,10 @@ function StepGrade({ answers, setAnswers, onNext, canNext }: StepProps) {
       eyebrow="класс"
       title={
         <>
-          В каком вы <span style={{ color: "var(--pf-mustard)" }}>классе</span>?
+          В каком вы <span style={{ color: "var(--pathy-color-ochre-deep)" }}>классе</span>?
         </>
       }
-      lead="Пока доступны 9 и 11 классы. Остальные скоро появятся."
+      lead="Сейчас доступны программы для 9-го и 11-го классов."
       onNext={onNext}
       canNext={canNext}
     >
@@ -586,7 +586,7 @@ function StepSubjects({ answers, setAnswers, onNext, canNext }: StepProps) {
       eyebrow="предметы"
       title={
         <>
-          Какие предметы сейчас <span style={{ color: "var(--pf-mustard)" }}>важны</span>?
+          Какие предметы сейчас <span style={{ color: "var(--pathy-color-ochre-deep)" }}>важны</span>?
         </>
       }
       lead="Отметьте всё, чем занимаетесь. Можно выбрать несколько."
@@ -639,7 +639,7 @@ function StepGoals({ answers, setAnswers, onNext, canNext }: StepProps) {
       eyebrow="цель"
       title={
         <>
-          Что для вас сейчас <span style={{ color: "var(--pf-mustard)" }}>главное</span>?
+          Что для вас сейчас <span style={{ color: "var(--pathy-color-ochre-deep)" }}>главное</span>?
         </>
       }
       lead="Можно выбрать несколько вариантов."
@@ -675,10 +675,10 @@ function StepAssessment({ answers, setAnswers, onNext, canNext }: StepProps) {
       eyebrow="самооценка"
       title={
         <>
-          Как оцениваете свою <span style={{ color: "var(--pf-mustard)" }}>подготовку</span>?
+          Как оцениваете свою <span style={{ color: "var(--pathy-color-ochre-deep)" }}>подготовку</span>?
         </>
       }
-      lead="Не школьная оценка — субъективное ощущение."
+      lead="Здесь нет правильного ответа. Выберите, как сами оцениваете свою подготовку."
       onNext={onNext}
       canNext={canNext}
     >
@@ -709,7 +709,7 @@ function StepBarriers({ answers, setAnswers, onNext, canNext }: StepProps) {
       eyebrow="барьеры"
       title={
         <>
-          Что чаще всего <span style={{ color: "var(--pf-mustard)" }}>мешает</span>?
+          Что чаще всего <span style={{ color: "var(--pathy-color-ochre-deep)" }}>мешает</span>?
         </>
       }
       lead="Можно выбрать несколько. Пропустите, если ничего не подходит."
@@ -745,10 +745,10 @@ function StepTime({ answers, setAnswers, onNext, canNext }: StepProps) {
       eyebrow="ритм"
       title={
         <>
-          Сколько времени готовы <span style={{ color: "var(--pf-mustard)" }}>уделять</span>?
+          Сколько времени готовы <span style={{ color: "var(--pathy-color-ochre-deep)" }}>уделять</span>?
         </>
       }
-      lead="Реалистично, а не идеально."
+      lead="Выберите вариант, который подходит вам сейчас."
       onNext={onNext}
       canNext={canNext}
     >
@@ -883,7 +883,7 @@ function StepSummary({ answers }: { answers: Answers }) {
         className="pf-h1"
         style={{ fontSize: "clamp(36px, 5vw, 60px)", maxWidth: "20ch" }}
       >
-        Остался последний <span style={{ color: "var(--pf-mustard)" }}>шаг</span>
+        Вы готовы <span style={{ color: "var(--pathy-color-ochre-deep)" }}>начать</span>
       </h1>
       <span
         aria-hidden
@@ -907,9 +907,8 @@ function StepSummary({ answers }: { answers: Answers }) {
         className="mt-10 text-[15px] leading-relaxed"
         style={{ color: "var(--pf-muted)", maxWidth: "58ch" }}
       >
-        Мы уже понимаем вашу цель и условия обучения. Теперь нужно определить
-        стартовый уровень знаний — после этого Pathy сможет построить
-        персональный маршрут.
+        Вы указали цель и условия обучения. Можно начать с диагностики, чтобы
+        уточнить рекомендации, или сразу перейти к занятиям.
       </p>
 
       <div className="mt-12 grid gap-3 sm:flex sm:items-center sm:gap-6">
@@ -1045,7 +1044,7 @@ function OptionRow({
       </span>
       <span
         className="font-mono text-[11px] uppercase tracking-widest"
-        style={{ color: selected ? "var(--pf-mustard)" : "var(--pf-muted)" }}
+        style={{ color: selected ? "var(--pathy-color-ochre-deep)" : "var(--pf-muted)" }}
       >
         {selected ? "выбрано" : "→"}
       </span>
@@ -1109,7 +1108,7 @@ function RoleRow({
       </p>
       <span
         className="pl-[64px] pf-eyebrow mt-2"
-        style={{ color: hover ? accent : "var(--pf-mustard)" }}
+        style={{ color: hover && accent !== "var(--pf-mustard)" ? accent : "var(--pathy-color-ochre-deep)" }}
       >
         {action}
       </span>
@@ -1199,15 +1198,15 @@ function buildSummary(a: Answers, subjectNames: string[]): string[] {
   const assessmentPhrase = (() => {
     switch (a.assessment) {
       case "beginner":
-        return "вы только начинаете погружение в материал";
+        return "вы только начинаете разбираться в материале";
       case "basic":
         return "у вас уже есть базовые знания, на которые можно опереться";
       case "mixed":
-        return "в одних темах вы уверены, в других теряетесь";
+        return "одни темы вам понятны лучше, другие хуже";
       case "confident":
         return "вы уверенно чувствуете себя в материале";
       case "ready":
-        return "вы уже близки к экзаменационному уровню";
+        return "вы почти готовы к экзамену";
       default:
         return null;
     }
@@ -1232,26 +1231,26 @@ function buildSummary(a: Answers, subjectNames: string[]): string[] {
 
   if (assessmentPhrase && barrierNeeds.length > 0) {
     paragraphs.push(
-      `По вашим ответам видно, что ${assessmentPhrase}, и сейчас важнее всего ${joinRu(
+      `По вашей оценке, ${assessmentPhrase}. Вы хотели бы ${joinRu(
         barrierNeeds,
       )}.`,
     );
   } else if (assessmentPhrase) {
-    paragraphs.push(`По вашим ответам видно, что ${assessmentPhrase}.`);
+    paragraphs.push(`Вы оцениваете свою подготовку так: ${assessmentPhrase}.`);
   } else if (barrierNeeds.length > 0) {
     paragraphs.push(
-      `По вашим ответам видно, что сейчас важнее всего ${joinRu(barrierNeeds)}.`,
+      `Вы хотели бы ${joinRu(barrierNeeds)}.`,
     );
   }
 
   const timeLabel = TIME_OPTIONS.find((t) => t.id === a.time)?.label;
   if (timeLabel) {
     paragraphs.push(
-      `Комфортный ритм — ${timeLabel.toLowerCase()}. Следующий шаг — определить стартовый уровень знаний.`,
+      `Время на занятия: ${timeLabel.toLowerCase()}. Диагностику можно пройти сейчас или позже.`,
     );
   } else {
     paragraphs.push(
-      "Следующий шаг — определить стартовый уровень знаний. После этого Pathy сможет предложить маршрут.",
+      "Вы можете пройти диагностику или сразу перейти к занятиям.",
     );
   }
 
