@@ -111,7 +111,7 @@ The dump creates roles and schema; never apply it to a shared database.
 
 ## DAT-01 lesson creation contract (PR #37)
 
-The `20261207110000` migration must be sequenced with the server revision that
+The `20261208070057` migration must be sequenced with the server revision that
 creates lessons with service role. Its preflight aborts on any duplicate non-null
 path item; it does not reconcile or delete history. Re-run the existing DAT-06
 read-only gate, independently verify backup/restore and deployed revision, and
