@@ -19,7 +19,7 @@ CREATE SCHEMA auth; CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$SE
 CREATE FUNCTION public.has_role() RETURNS boolean LANGUAGE sql AS $$SELECT false$$;
 CREATE TABLE tasks(id int,correct_answer text,explanation text,is_published bool);
 CREATE TABLE lessons(id int,user_id int,status text,learning_path_item_id int); CREATE TABLE lesson_tasks(lesson_id int,task_id int);
-CREATE TABLE lesson_results(lesson_id int); CREATE TABLE task_attempts(lesson_id int,task_id int);
+CREATE TABLE lesson_results(lesson_id int); CREATE TABLE task_attempts(lesson_id int,task_id int,correct_answer text);
 CREATE TABLE student_topic_progress(student_profile_id int,topic_id int); CREATE TABLE diagnostic_sessions(id int);
 CREATE TABLE diagnostic_answers(diagnostic_session_id int);
 ALTER TABLE tasks ENABLE ROW LEVEL SECURITY; CREATE POLICY fixture ON tasks USING (false);
@@ -89,6 +89,12 @@ with patch.object(gate,'PILOT_JOURNAL_MD5',baseline):
         raise AssertionError('RLS drift was accepted')
     except gate.GateError: pass
     sql("ALTER TABLE lessons ENABLE ROW LEVEL SECURITY")
+    sql("GRANT SELECT(correct_answer) ON tasks TO authenticated")
+    try:
+        gate.evaluate([gate.PILOT_TARGET],snapshot(),gate.PILOT_TARGET)
+        raise AssertionError('Answer-key grant was accepted')
+    except gate.GateError: pass
+    sql("REVOKE SELECT(correct_answer) ON tasks FROM authenticated")
     sql("INSERT INTO lessons(id,user_id,status,learning_path_item_id) VALUES(1,1,'planned',5),(2,1,'planned',5)")
     try:
         gate.evaluate([gate.PILOT_TARGET],snapshot(),gate.PILOT_TARGET)

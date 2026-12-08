@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 HISTORICAL = frozenset(("20261104120000", "20261107180000", "20261107230000", "20261107233000", "20261108002000", "20261108004000", "20261108005000", "20261108005500", "20261118060054"))
-REQUIRED_COLUMNS = frozenset(("tasks.id", "tasks.correct_answer", "tasks.explanation", "tasks.is_published", "lessons.id", "lessons.user_id", "lessons.status", "lesson_tasks.lesson_id", "lesson_tasks.task_id", "lesson_results.lesson_id", "task_attempts.lesson_id", "task_attempts.task_id", "student_topic_progress.student_profile_id", "student_topic_progress.topic_id", "diagnostic_sessions.id", "diagnostic_answers.diagnostic_session_id"))
+REQUIRED_COLUMNS = frozenset(("tasks.id", "tasks.correct_answer", "tasks.explanation", "tasks.is_published", "lessons.id", "lessons.user_id", "lessons.status", "lesson_tasks.lesson_id", "lesson_tasks.task_id", "lesson_results.lesson_id", "task_attempts.lesson_id", "task_attempts.task_id", "task_attempts.correct_answer", "student_topic_progress.student_profile_id", "student_topic_progress.topic_id", "diagnostic_sessions.id", "diagnostic_answers.diagnostic_session_id"))
 PILOT_TARGET = '20261208070057'
 PILOT_JOURNAL_COUNT = 51
 PILOT_JOURNAL_MD5 = '57b6bf05622fe885f715bc56fe910e4d'
@@ -28,7 +28,11 @@ SELECT json_build_object(
  'path_item_column', EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='lessons' AND column_name='learning_path_item_id'),
  'duplicate_path_items', EXISTS(SELECT 1 FROM public.lessons WHERE learning_path_item_id IS NOT NULL GROUP BY learning_path_item_id HAVING count(*)>1),
  'lesson_unique_index', (to_regclass('public.lessons_one_per_path_item') IS NOT NULL) OR EXISTS(SELECT 1 FROM pg_catalog.pg_index i WHERE i.indrelid='public.lessons'::regclass AND i.indisunique AND (SELECT attnum FROM pg_catalog.pg_attribute WHERE attrelid='public.lessons'::regclass AND attname='learning_path_item_id')=ANY(i.indkey)),
- 'authenticated_lesson_insert', has_table_privilege('authenticated','public.lessons','INSERT') OR has_any_column_privilege('authenticated','public.lessons','INSERT')
+ 'authenticated_lesson_insert', has_table_privilege('authenticated','public.lessons','INSERT') OR has_any_column_privilege('authenticated','public.lessons','INSERT'),
+ 'client_answer_access', EXISTS(SELECT 1 FROM (VALUES ('anon'),('authenticated')) AS r(role_name) WHERE
+   CASE WHEN EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='tasks' AND column_name='correct_answer') THEN has_column_privilege(r.role_name,'public.tasks','correct_answer','SELECT') ELSE false END OR
+   CASE WHEN EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='tasks' AND column_name='explanation') THEN has_column_privilege(r.role_name,'public.tasks','explanation','SELECT') ELSE false END OR
+   CASE WHEN EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='task_attempts' AND column_name='correct_answer') THEN has_column_privilege(r.role_name,'public.task_attempts','correct_answer','SELECT') ELSE false END)
 )::text;
 COMMIT;"""
 
@@ -86,6 +90,8 @@ def evaluate(repo: list[str], snapshot: dict, target: str) -> str:
             raise GateError('Уникальный индекс элемента маршрута уже есть или проверка недоступна')
         if snapshot.get('authenticated_lesson_insert') is not False:
             raise GateError('Authenticated имеет INSERT lessons или проверка недоступна')
+        if snapshot.get('client_answer_access') is not False:
+            raise GateError('Клиенту доступны закрытые ответы или проверка недоступна')
         if target in journal:
             raise GateError('Целевая версия уже зарегистрирована; повторное применение запрещено: ' + target)
         if any(v > target for v in journal):

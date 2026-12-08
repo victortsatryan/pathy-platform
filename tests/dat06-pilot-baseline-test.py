@@ -15,7 +15,7 @@ class PilotBaseline(unittest.TestCase):
   self.snap={'readonly':'on','journal':self.journal[:], 'columns':list(gate.REQUIRED_COLUMNS),
    'rls':{x:True for x in gate.RLS_TABLES},'policies':{x:1 for x in gate.RLS_TABLES},
    'has_role':True,'auth_uid':True,'path_item_column':True,'duplicate_path_items':False,
-   'lesson_unique_index':False,'authenticated_lesson_insert':False}
+   'lesson_unique_index':False,'authenticated_lesson_insert':False,'client_answer_access':False}
  def check(self):
   with patch.object(gate,'PILOT_JOURNAL_MD5',self.digest): return gate.evaluate(self.repo,self.snap,gate.PILOT_TARGET)
  def test_baseline_does_not_require_historical_files_and_is_repeatable(self):
@@ -26,7 +26,7 @@ class PilotBaseline(unittest.TestCase):
   self.snap['journal']=self.journal[:-1]
   with self.assertRaises(gate.GateError): self.check()
  def test_schema_and_permissions_fail_closed(self):
-  for key,value in [('path_item_column',False),('duplicate_path_items',True),('lesson_unique_index',True),('authenticated_lesson_insert',True),('has_role',False)]:
+  for key,value in [('path_item_column',False),('duplicate_path_items',True),('lesson_unique_index',True),('authenticated_lesson_insert',True),('client_answer_access',True),('has_role',False)]:
    with self.subTest(key=key):
     old=self.snap[key];self.snap[key]=value
     with self.assertRaises(gate.GateError): self.check()
