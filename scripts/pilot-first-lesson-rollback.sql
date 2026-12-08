@@ -49,6 +49,8 @@ BEGIN
      OR EXISTS (SELECT 1 FROM public.lesson_tasks WHERE task_id=v_task)
      OR EXISTS (SELECT 1 FROM public.lesson_materials WHERE material_id=v_material)
      OR EXISTS (SELECT 1 FROM public.learning_path_items WHERE learning_objective_id=v_objective)
+     OR EXISTS (SELECT 1 FROM public.lessons WHERE learning_objective_id=v_objective)
+     OR EXISTS (SELECT 1 FROM public.content_candidates WHERE learning_objective_id=v_objective)
      OR EXISTS (SELECT 1 FROM public.tasks WHERE learning_objective_id=v_objective AND id<>v_task)
      OR EXISTS (SELECT 1 FROM public.materials WHERE learning_objective_id=v_objective)
      OR EXISTS (SELECT 1 FROM public.lo_examples WHERE learning_objective_id=v_objective)

@@ -18,7 +18,7 @@ CREATE TABLE learning_objectives(id uuid primary key,topic_id uuid,status text,i
 CREATE TABLE materials(id uuid primary key,topic_id uuid,subject_id uuid,status text,is_public bool,learning_objective_id uuid);
 CREATE TABLE material_topic_links(material_id uuid,topic_id uuid,link_type text,link_source text,linked_by uuid,PRIMARY KEY(material_id,topic_id));
 CREATE TABLE tasks(id uuid primary key,topic_id uuid,subject_id uuid,is_published bool,learning_objective_id uuid,exam_task_number int);
-CREATE TABLE lessons(id uuid,learning_path_item_id uuid); CREATE TABLE task_attempts(task_id uuid,learning_objective_id uuid); CREATE TABLE lesson_tasks(task_id uuid); CREATE TABLE lesson_materials(material_id uuid); CREATE TABLE learning_path_items(learning_objective_id uuid);
+CREATE TABLE lessons(id uuid,learning_path_item_id uuid,learning_objective_id uuid); CREATE TABLE content_candidates(learning_objective_id uuid); CREATE TABLE task_attempts(task_id uuid,learning_objective_id uuid); CREATE TABLE lesson_tasks(task_id uuid); CREATE TABLE lesson_materials(material_id uuid); CREATE TABLE learning_path_items(learning_objective_id uuid);
 CREATE TABLE lo_examples(learning_objective_id uuid); CREATE TABLE task_patterns(learning_objective_id uuid); CREATE TABLE lo_sources(learning_objective_id uuid); CREATE TABLE lo_diagnostic_settings(learning_objective_id uuid);
 INSERT INTO topics VALUES('{t}','{s}',true); INSERT INTO curriculum_topic_meta VALUES('{t}','approved');
 INSERT INTO materials VALUES('{m}','{e}','{s}','published',true,NULL); INSERT INTO tasks VALUES('{k}','{e}','{s}',true,NULL,9);"""])
@@ -44,6 +44,12 @@ rollback=['-v',f'pilot_actor_id={admin}','-v','pilot_link_was_absent=yes','-f','
 assert run(rollback,False).returncode # preserve used history
 assert run(['-c',f"SELECT count(*) FROM task_attempts WHERE task_id='{k}'"]).stdout.strip()=='1'
 run(['-c','DELETE FROM task_attempts']) # isolated synthetic record only
+run(['-c',f"INSERT INTO lessons VALUES(NULL,NULL,'{o}')"])
+assert run(rollback,False).returncode # a lesson references the objective
+run(['-c','DELETE FROM lessons']) # isolated synthetic record only
+run(['-c',f"INSERT INTO content_candidates VALUES('{o}')"])
+assert run(rollback,False).returncode # a candidate references the objective
+run(['-c','DELETE FROM content_candidates']) # isolated synthetic record only
 assert run(['-v',f'pilot_actor_id={admin}','-v','pilot_link_was_absent=no','-f','scripts/pilot-first-lesson-rollback.sql'],False).returncode
 run(rollback)
 assert run(['-c',f"SELECT (learning_objective_id IS NULL),topic_id FROM tasks WHERE id='{k}'"]).stdout.strip()==f't|{e}'
