@@ -33,7 +33,7 @@ INSERT INTO lessons(user_id,learning_path_item_id,status)
   SELECT 'student', x, CASE WHEN x=1 THEN 'completed' ELSE 'rescheduled' END FROM generate_series(1,78) x;
 INSERT INTO lessons(user_id,learning_path_item_id) VALUES ('student',1);
 ''')
-migration = (Path(__file__).resolve().parents[1] / 'supabase/migrations/20261207110000_dat01_unique_path_item_lesson.sql').read_text()
+migration = (Path(__file__).resolve().parents[1] / 'supabase/migrations/20261208070057_dat01_unique_path_item_lesson.sql').read_text()
 failed = query('BEGIN;\n' + migration + '\nCOMMIT;', check=False)
 assert failed.returncode and 'duplicate lessons' in failed.stderr
 assert query('SELECT count(*) FROM lessons').stdout.strip() == '79'
