@@ -47,7 +47,7 @@ export async function buildLessonFromPathItemForUser(context: any, pathItemId: s
           learning_objective_id: item.learning_objective_id,
           lesson_date: item.planned_date ?? new Date().toISOString().slice(0, 10),
           title: item.title,
-          goal: `Закрыть слабую тему: ${item.title}`,
+          goal: `Изучить тему: ${item.title}`,
           description: item.description,
           duration_minutes: item.duration_minutes,
         })
@@ -124,14 +124,23 @@ export async function buildLessonFromPathItemForUser(context: any, pathItemId: s
 
     // ---- Interactive tasks (auto-checked) ----
     const taskCount = mastery < 30 ? 4 : mastery < 70 ? 6 : 4;
-    const { data: tasks } = item.topic_id
-      ? await sb
-          .from("tasks")
-          .select("id")
-          .eq("topic_id", item.topic_id)
-          .eq("is_published", true)
-          .limit(taskCount)
-      : { data: [] as { id: string }[] };
+    let tasks: { id: string }[] = [];
+    if (item.topic_id) {
+      // An approved PCS objective can bind a task to this educational topic
+      // while the task retains its separate examination-format topic_id.
+      const objectives = await sb.from("learning_objectives").select("id")
+        .eq("topic_id", item.topic_id).eq("status", "published").eq("is_public", true);
+      if (objectives.error) throw new Error(objectives.error.message);
+      const ids = (objectives.data ?? []).map((o: { id: string }) => o.id);
+      const filter = ids.length
+        ? `topic_id.eq.${item.topic_id},learning_objective_id.in.(${ids.join(",")})`
+        : `topic_id.eq.${item.topic_id}`;
+      const result = await sb.from("tasks").select("id").or(filter)
+        .eq("subject_id", item.subject_id).eq("is_published", true).limit(taskCount);
+      if (result.error) throw new Error(result.error.message);
+      tasks = result.data ?? [];
+    }
+
 
     // The RPC locks the lesson against completion and initializes only an
     // untouched lesson. Existing assignments and history are never rewritten.

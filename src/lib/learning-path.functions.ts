@@ -5,6 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { RELEASE_SUBJECT_IDS } from "@/lib/release-scope";
 import { buildLessonFromPathItemForUser } from "@/lib/lesson.functions";
+import { getLinkedMaterialIds, materialTopicOrFilter } from "@/lib/extractor/topic-linking";
 import { withUnstartedSourceTopics } from "@/lib/extractor/curriculum-routing";
 
 
@@ -68,6 +69,7 @@ const generateSchema = z.object({
   weeks: z.number().int().min(1).max(52).default(4),
   /** Optional explicit subject. Defaults to the release-scope subject(s). */
   subject_id: z.string().uuid().optional(),
+  topic_id: z.string().uuid().optional(),
 });
 
 /**
@@ -133,6 +135,27 @@ export const generateLearningPath = createServerFn({ method: "POST" })
 
     const subjectIds = data.subject_id ? [data.subject_id] : RELEASE_SUBJECT_IDS;
 
+    let weak: any[];
+    if (data.topic_id) {
+      const [topic, review] = await Promise.all([
+        sb.from("topics").select("id,title,subject_id,is_public").eq("id", data.topic_id).maybeSingle(),
+        (sb as any).from("curriculum_topic_meta").select("review_status").eq("topic_id", data.topic_id).maybeSingle(),
+      ]);
+      if (topic.error || review.error) throw new Error("Не удалось проверить тему.");
+      if (!topic.data?.is_public || review.data?.review_status !== "approved" ||
+          (data.subject_id && topic.data.subject_id !== data.subject_id)) {
+        throw new Error("Тема недоступна для обучения.");
+      }
+      const linked = await getLinkedMaterialIds(sb, data.topic_id);
+      const available = await sb.from("materials").select("id")
+        .or(materialTopicOrFilter(data.topic_id, linked)).eq("subject_id", topic.data.subject_id)
+        .eq("status", "published").eq("is_public", true).limit(1);
+      if (available.error) throw new Error(available.error.message);
+      if (!available.data?.length) throw new Error("Для темы пока нет доступных материалов.");
+      weak = [{ topic_id: topic.data.id, subject_id: topic.data.subject_id,
+        program_id: null, mastery_score: null, status: "not_started", priority: 2,
+        topics: { title: topic.data.title } }];
+    } else {
     const { data: progress, error: pErr } = await sb
       .from("student_topic_progress")
       .select("topic_id, subject_id, program_id, mastery_score, status, mistakes_count, topics(title)")
@@ -172,7 +195,7 @@ export const generateLearningPath = createServerFn({ method: "POST" })
         topic_id: t.id, subject_id: t.subject_id, title: t.title,
       })));
 
-    const weak = topicProgress
+    weak = topicProgress
       .filter((p: any) => p.status !== "mastered")
       .map((p: any) => ({
         ...p,
@@ -184,15 +207,18 @@ export const generateLearningPath = createServerFn({ method: "POST" })
       }))
       .sort((a, b) => b.sortKey - a.sortKey);
 
+    }
+
     if (weak.length === 0) {
       return {
         ok: false as const,
         reason: "no_topics" as const,
-        message: "Нет тем для маршрута. Пройдите диагностику — маршрут собирается по её результатам.",
+        message: "Пока нет доступных тем для маршрута.",
       };
     }
 
-    await archivePreviousPaths(sb, context.userId);
+    // An explicit topic start must not archive the learner’s existing path.
+    if (!data.topic_id) await archivePreviousPaths(sb, context.userId);
 
 
 
@@ -206,7 +232,7 @@ export const generateLearningPath = createServerFn({ method: "POST" })
         student_profile_id: profileId,
         user_id: context.userId,
         title: data.title ?? `Маршрут на ${data.weeks} нед.`,
-        description: `Сформирован по ${weak.length} слабым темам.`,
+        description: data.topic_id ? "Выбранная тема для изучения." : `Сформирован по ${weak.length} темам.`,
         goal: data.goal ?? null,
         start_date: startDate.toISOString().slice(0, 10),
         end_date: endDate.toISOString().slice(0, 10),
@@ -232,7 +258,7 @@ export const generateLearningPath = createServerFn({ method: "POST" })
         program_id: p.program_id,
         topic_id: p.topic_id,
         title: p.topics?.title ?? "Тема",
-        description: `Статус: ${p.status}, уровень: ${p.mastery_score}%`,
+        description: p.mastery_score == null ? "Уровень пока не определён" : `Статус: ${p.status}, уровень: ${p.mastery_score}%`,
         priority: p.priority,
         order_index: i,
         planned_date: planDate.toISOString().slice(0, 10),
