@@ -17,10 +17,8 @@ export const lessonSubmissionSchema = z.object({
   answers: z.record(z.string(), answerValueSchema),
 });
 
-export const checkLessonAnswers = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator(lessonSubmissionSchema)
-  .handler(async ({ data, context }) => {
+// Kept for reference while historical OGE clients are retired; it is not a server endpoint.
+async function historicalLessonCheck(data: z.infer<typeof lessonSubmissionSchema>, context: { userId: string }) {
     const state = await loadMvpStateForUser(context.userId, true);
     const detail = getLessonDetail(state, data.lessonId);
 
@@ -88,6 +86,14 @@ export const checkLessonAnswers = createServerFn({ method: "POST" })
         difficulty: aiFeedback.difficulty,
       },
     };
+}
+
+// Stale clients cannot invoke the alternate checker or retrieve its answer keys.
+export const checkLessonAnswers = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(lessonSubmissionSchema)
+  .handler(async (): Promise<Awaited<ReturnType<typeof historicalLessonCheck>>> => {
+    throw new Error("Историческое занятие доступно только для просмотра.");
   });
 
 function normalize(value: string) {

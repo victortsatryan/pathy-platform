@@ -1,9 +1,15 @@
-// @lovable.dev/vite-tanstack-config already includes the following — do NOT add them manually
-// or the app will break with duplicate plugins:
-//   - tanstackStart, viteReact, tailwindcss, tsConfigPaths, cloudflare (build-only),
-//     componentTagger (dev-only), VITE_* env injection, @ path alias, React/TanStack dedupe,
-//     error logger plugins, and sandbox detection (port/host/strictPort).
-// You can pass additional config via defineConfig({ vite: { ... } }) if needed.
-import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+// The shared config owns the TanStack, React, Tailwind and Cloudflare plugins.
+import { execFileSync } from 'node:child_process';
+import { defineConfig } from '@lovable.dev/vite-tanstack-config';
 
-export default defineConfig();
+function checkedBuildSha(): string | null {
+  try {
+    const sha = execFileSync('git', ['rev-parse', '--verify', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    const dirty = execFileSync('git', ['status', '--porcelain', '--untracked-files=all', '--', '.', ':(exclude)tsconfig.tsbuildinfo'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    return /^[0-9a-f]{40}$/.test(sha) && !dirty.trim() ? sha : null;
+  } catch {
+    return null;
+  }
+}
+
+export default defineConfig({ vite: { define: { __PATHY_BUILD_SHA__: JSON.stringify(checkedBuildSha()) } } });

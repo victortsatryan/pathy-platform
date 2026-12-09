@@ -17,6 +17,7 @@ import { Route as DevNavigationRouteImport } from './routes/dev.navigation'
 import { Route as DevDataHealthRouteImport } from './routes/dev.data-health'
 import { Route as AuthResetPasswordRouteImport } from './routes/auth.reset-password'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
+import { Route as ApiVersionRouteImport } from './routes/api/version'
 import { Route as ApiExt02BatchRouteImport } from './routes/api/ext02-batch'
 import { Route as AuthenticatedTeacherRouteImport } from './routes/_authenticated.teacher'
 import { Route as AuthenticatedStudentRouteImport } from './routes/_authenticated.student'
@@ -115,6 +116,11 @@ const AuthResetPasswordRoute = AuthResetPasswordRouteImport.update({
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
   id: '/auth/callback',
   path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiVersionRoute = ApiVersionRouteImport.update({
+  id: '/api/version',
+  path: '/api/version',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiExt02BatchRoute = ApiExt02BatchRouteImport.update({
@@ -478,6 +484,7 @@ export interface FileRoutesByFullPath {
   '/student': typeof AuthenticatedStudentRouteWithChildren
   '/teacher': typeof AuthenticatedTeacherRouteWithChildren
   '/api/ext02-batch': typeof ApiExt02BatchRoute
+  '/api/version': typeof ApiVersionRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/dev/data-health': typeof DevDataHealthRoute
@@ -544,6 +551,7 @@ export interface FileRoutesByTo {
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/api/ext02-batch': typeof ApiExt02BatchRoute
+  '/api/version': typeof ApiVersionRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/dev/data-health': typeof DevDataHealthRoute
@@ -614,6 +622,7 @@ export interface FileRoutesById {
   '/_authenticated/student': typeof AuthenticatedStudentRouteWithChildren
   '/_authenticated/teacher': typeof AuthenticatedTeacherRouteWithChildren
   '/api/ext02-batch': typeof ApiExt02BatchRoute
+  '/api/version': typeof ApiVersionRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/dev/data-health': typeof DevDataHealthRoute
@@ -685,6 +694,7 @@ export interface FileRouteTypes {
     | '/student'
     | '/teacher'
     | '/api/ext02-batch'
+    | '/api/version'
     | '/auth/callback'
     | '/auth/reset-password'
     | '/dev/data-health'
@@ -751,6 +761,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/profile'
     | '/api/ext02-batch'
+    | '/api/version'
     | '/auth/callback'
     | '/auth/reset-password'
     | '/dev/data-health'
@@ -820,6 +831,7 @@ export interface FileRouteTypes {
     | '/_authenticated/student'
     | '/_authenticated/teacher'
     | '/api/ext02-batch'
+    | '/api/version'
     | '/auth/callback'
     | '/auth/reset-password'
     | '/dev/data-health'
@@ -885,6 +897,7 @@ export interface RootRouteChildren {
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   LoginRoute: typeof LoginRoute
   ApiExt02BatchRoute: typeof ApiExt02BatchRoute
+  ApiVersionRoute: typeof ApiVersionRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthResetPasswordRoute: typeof AuthResetPasswordRoute
   DevDataHealthRoute: typeof DevDataHealthRoute
@@ -948,6 +961,13 @@ declare module '@tanstack/react-router' {
       path: '/auth/callback'
       fullPath: '/auth/callback'
       preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/version': {
+      id: '/api/version'
+      path: '/api/version'
+      fullPath: '/api/version'
+      preLoaderRoute: typeof ApiVersionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/ext02-batch': {
@@ -1559,6 +1579,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   LoginRoute: LoginRoute,
   ApiExt02BatchRoute: ApiExt02BatchRoute,
+  ApiVersionRoute: ApiVersionRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthResetPasswordRoute: AuthResetPasswordRoute,
   DevDataHealthRoute: DevDataHealthRoute,
@@ -1568,13 +1589,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
