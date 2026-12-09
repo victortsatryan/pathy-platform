@@ -5,7 +5,7 @@ import { defineConfig } from '@lovable.dev/vite-tanstack-config';
 function checkedBuildSha(): string | null {
   try {
     const sha = execFileSync('git', ['rev-parse', '--verify', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-    const dirty = execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const dirty = execFileSync('git', ['status', '--porcelain', '--untracked-files=all', '--', '.', ':(exclude)tsconfig.tsbuildinfo'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
     return /^[0-9a-f]{40}$/.test(sha) && !dirty.trim() ? sha : null;
   } catch {
     return null;
