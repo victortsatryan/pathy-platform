@@ -42,6 +42,14 @@ describe('one lesson path', () => {
     expect(state.inserts).toBe(1);
     expect(state.init).toHaveBeenCalledTimes(2);
   });
+  it('reuses the created lesson if assignment initialization fails and is retried', async () => {
+    state.init.mockResolvedValueOnce({data:null,error:{message:'temporary failure'}});
+    const call=() => (buildLessonFromPathItem as any)({data:{path_item_id:path},context:context()});
+    await expect(call()).rejects.toThrow('temporary failure');
+    expect(state.lessons).toHaveLength(1);
+    expect(await call()).toMatchObject({lesson_id:'lesson'});
+    expect(state.inserts).toBe(1);
+  });
   it('returns the owner’s winning lesson after a concurrent unique conflict', async () => {
     state.race=true;
     const result=await (buildLessonFromPathItem as any)({data:{path_item_id:path},context:context()});
