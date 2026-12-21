@@ -56,6 +56,12 @@ describe('authenticated lesson server functions', () => {
     state.key=null; await expect(submit()).rejects.toThrow('нет ключа');
     expect(state.attempts).toHaveLength(0);
   });
+  it('saves an incorrect answer once and keeps it on repeat', async () => {
+    expect(await submit('different')).toMatchObject({ is_correct:false, already_submitted:false });
+    expect(await submit('yes')).toMatchObject({ is_correct:false, already_submitted:true });
+    expect(state.attempts).toHaveLength(1);
+    expect(state.attempts[0].student_answer).toBe('different');
+  });
   it('binds the atomic completion RPC to the authenticated user and has no partial-write fallback', async () => {
     state.rpc.mockResolvedValue({ data:null, error:{ message:'RPC unavailable' } });
     await expect((completeLesson as any)({ data:{ lesson_id:'lesson', user_id:'attacker' }, context:context() })).rejects.toThrow('RPC unavailable');
