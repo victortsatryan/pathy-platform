@@ -40,12 +40,22 @@ export const getTopicOverview = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const sb = context.supabase;
     const topicFilter = materialTopicOrFilter(data.topic_id, await getLinkedMaterialIds(sb, data.topic_id));
+    // The exam-format task may belong to another topic_id but be linked to this
+    // approved teaching topic through its published learning objective.
+    // Use the same eligibility rule as the lesson initializer.
+    const objectives = await sb.from("learning_objectives").select("id")
+      .eq("topic_id", data.topic_id).eq("status", "published").eq("is_public", true);
+    if (objectives.error) throw new Error(objectives.error.message);
+    const objectiveIds = (objectives.data ?? []).map((o: { id: string }) => o.id);
+    const taskFilter = objectiveIds.length
+      ? `topic_id.eq.${data.topic_id},learning_objective_id.in.(${objectiveIds.join(",")})`
+      : `topic_id.eq.${data.topic_id}`;
     const [topicRes, matsRes, tasksRes, testsRes] = await Promise.all([
       sb.from("topics").select("id, title, description, subject_id, subjects(name)").eq("id", data.topic_id).single(),
       sb.from("materials").select("id, title, description, material_type, source_name, source_url, video_url, difficulty, estimated_time_minutes")
         .or(topicFilter).eq("status", "published").eq("is_public", true).order("difficulty"),
       sb.from("tasks").select("id, title, prompt, task_type, difficulty, source_name")
-        .eq("topic_id", data.topic_id).eq("is_published", true).limit(20),
+        .or(taskFilter).eq("is_published", true).limit(20),
       sb.from("tests").select("id, title, description, test_type, duration_minutes, difficulty")
         .eq("topic_id", data.topic_id).eq("is_public", true),
     ]);

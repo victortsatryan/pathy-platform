@@ -28,9 +28,10 @@ async function assertLink(sb: any, teacherId: string, studentProfileId: string) 
     .select("id, status")
     .eq("teacher_profile_id", teacherId)
     .eq("student_profile_id", studentProfileId)
+    .eq("status", "active")
     .maybeSingle();
   if (error) throw error;
-  if (!data) throw new Error("No link to this student");
+  if (!data || data.status !== "active") throw new Error("No active link to this student");
   return data;
 }
 
@@ -224,7 +225,8 @@ export const listTeacherLessons = createServerFn({ method: "GET" })
     const { data: links } = await sb
       .from("teacher_student_links")
       .select("student_profile_id, student_profiles:student_profile_id(id, display_name)")
-      .eq("teacher_profile_id", tp.id);
+      .eq("teacher_profile_id", tp.id)
+      .eq("status", "active");
     const ids = (links ?? []).map((l: any) => l.student_profile_id);
     if (ids.length === 0) return { lessons: [] };
     const nameMap = new Map((links ?? []).map((l: any) => [l.student_profile_id, l.student_profiles?.display_name ?? "—"]));
@@ -253,7 +255,8 @@ export const getTeacherAnalytics = createServerFn({ method: "GET" })
     const { data: links } = await sb
       .from("teacher_student_links")
       .select("student_profile_id, student_profiles:student_profile_id(id, display_name)")
-      .eq("teacher_profile_id", tp.id);
+      .eq("teacher_profile_id", tp.id)
+      .eq("status", "active");
     const ids = (links ?? []).map((l: any) => l.student_profile_id);
     const nameMap = new Map((links ?? []).map((l: any) => [l.student_profile_id, l.student_profiles?.display_name ?? "—"]));
     if (ids.length === 0) return { total_students: 0, measured_students: 0, avg_mastery: 0, weak_topics_total: 0, mistakes_total: 0, lessons_completed: 0, needs_attention: [], top_weak: [] };
@@ -318,6 +321,7 @@ export const listMyTeacherStudents = createServerFn({ method: "GET" })
       .from("teacher_student_links")
       .select("id, status, started_at, ended_at, student_profile_id, student_profiles:student_profile_id(id, display_name, grade, learning_goal, target_exam)")
       .eq("teacher_profile_id", tp.id)
+      .eq("status", "active")
       .order("created_at", { ascending: false });
     if (error) throw error;
 
@@ -326,18 +330,8 @@ export const listMyTeacherStudents = createServerFn({ method: "GET" })
       .filter((id: unknown): id is string => typeof id === "string" && id.length > 0);
     if (studentIds.length === 0) return { teacher: tp, students: [] };
 
-    // The embedded profile is RLS-scoped (active links only), so hydrate names
-    // for every linked student regardless of link status.
-    const profileMap = new Map<string, any>();
-    {
-      const { supabaseAdmin: a } = await import("@/integrations/supabase/client.server");
-      const { data: profiles } = await a
-        .from("student_profiles")
-        .select("id, display_name, grade, learning_goal, target_exam")
-        .in("id", studentIds);
-      for (const p of (profiles ?? []) as any[]) profileMap.set(p.id, p);
-    }
-
+    // Do not bypass RLS to hydrate paused/archived student profiles.
+    // Only current active links are included in this list.
 
     const { data: progress } = await sb
       .from("student_topic_progress")
@@ -356,7 +350,7 @@ export const listMyTeacherStudents = createServerFn({ method: "GET" })
 
     const students = (links ?? []).map((l: any) => {
       const s = map.get(l.student_profile_id);
-      const profile = l.student_profiles ?? profileMap.get(l.student_profile_id) ?? null;
+      const profile = l.student_profiles ?? null;
       return {
         link_id: l.id,
         status: l.status,
