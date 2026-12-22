@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 
-const state = vi.hoisted(() => ({ lessons: [] as any[], inserts: 0, linked: false, init: vi.fn(), adminFrom: vi.fn(), race: false }));
+const state = vi.hoisted(() => ({ lessons: [] as any[], parent: null as null | {generated_by:string;description:string}, inserts: 0, linked: false, init: vi.fn(), adminFrom: vi.fn(), race: false }));
 vi.mock('@tanstack/react-start', () => ({ createServerFn: () => {
   const c = { middleware: () => c, inputValidator: () => c, handler: (fn: unknown) => fn }; return c;
 } }));
@@ -20,7 +20,7 @@ function context(viewer=user) {
       const filters: Record<string, unknown> = {}; let inserting: any;
       const q: any = { select: () => q, eq: (k:string,v:unknown) => { filters[k]=v; return q; },
         order: () => q, insert: (row:any) => { inserting=row; return q; },
-        maybeSingle: async () => ({data: table === 'lessons' ? state.lessons.find(l => l.learning_path_item_id===filters.learning_path_item_id && l.user_id===filters.user_id) ?? null : null,error:null}),
+        maybeSingle: async () => ({data: table === 'lessons' ? state.lessons.find(l => l.learning_path_item_id===filters.learning_path_item_id && l.user_id===filters.user_id) ?? null : table === 'learning_paths' ? state.parent : null,error:null}),
         single: async () => {
           if (table==='learning_path_items') return {data:{ id:path, student_profile_id:'profile', subject_id:'subject', topic_id:null },error:null};
           if (table==='lessons' && inserting && state.race) { state.race=false; state.lessons.push({...inserting,id:'winner',status:'planned'}); return {data:null,error:{code:'23505',message:'duplicate'}}; }
@@ -33,7 +33,7 @@ function context(viewer=user) {
     },
   } };
 }
-beforeEach(() => { state.lessons=[]; state.inserts=0; state.linked=false; state.race=false; state.adminFrom.mockReset(); state.adminFrom.mockImplementation((table:string) => context().supabase.from(table)); state.init.mockReset(); state.init.mockResolvedValue({data:{lesson_id:'lesson'},error:null}); });
+beforeEach(() => { state.lessons=[]; state.parent=null; state.inserts=0; state.linked=false; state.race=false; state.adminFrom.mockReset(); state.adminFrom.mockImplementation((table:string) => context().supabase.from(table)); state.init.mockReset(); state.init.mockResolvedValue({data:{lesson_id:'lesson'},error:null}); });
 describe('one lesson path', () => {
   it('creates once and reopens the same lesson sequentially', async () => {
     const call=() => (buildLessonFromPathItem as any)({data:{path_item_id:path},context:context()});
@@ -64,6 +64,21 @@ describe('one lesson path', () => {
     expect(read.viewer_is_owner).toBe(false);
     state.linked=false;
     await expect((getLessonDetail as any)({data:{lesson_id:'lesson'},context:context('outsider')})).rejects.toThrow('Forbidden');
+  });
+  it.each([
+    ['single_topic','Выбранная тема для изучения.','standalone'],
+    ['system','Выбранная тема для изучения.','standalone'],
+    ['system','Сформирован по 1 темам.','main'],
+  ])('classifies owner completion context from the actual parent path (%s)', async (generated_by,description,kind) => {
+    state.lessons=[{id:'lesson',user_id:user,status:'completed',learning_path_id:'parent'}];
+    state.parent={generated_by,description};
+    const read=await (getLessonDetail as any)({data:{lesson_id:'lesson'},context:context()});
+    expect(read.lesson_path_kind).toBe(kind);
+  });
+  it('does not claim a route type if the parent is missing', async () => {
+    state.lessons=[{id:'lesson',user_id:user,status:'completed',learning_path_id:'parent'}];
+    const read=await (getLessonDetail as any)({data:{lesson_id:'lesson'},context:context()});
+    expect(read.lesson_path_kind).toBeNull();
   });
   it('fails the legacy checker closed, including for stale clients', async () => {
     await expect((checkLessonAnswers as any)({data:{lessonId:'old',answers:{}},context:context()})).rejects.toThrow('только для просмотра');
