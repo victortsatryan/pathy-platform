@@ -19,12 +19,16 @@ function checkedBuildSha(): string | null {
   }
 }
 
+const buildFingerprint = sourceFingerprint();
+// Public, non-secret release identifier: compare this value with /api/version.
+console.info('[Pathy] Build source fingerprint:', buildFingerprint ?? 'unavailable');
+
 export default defineConfig({
   vite: {
     define: {
       __PATHY_BUILD_SHA__: JSON.stringify(checkedBuildSha()),
       // Always attest to exact source contents, including cloud builds without Git.
-      __PATHY_SOURCE_FINGERPRINT__: JSON.stringify(sourceFingerprint()),
+      __PATHY_SOURCE_FINGERPRINT__: JSON.stringify(buildFingerprint),
     },
   },
 });
