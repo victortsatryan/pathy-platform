@@ -86,6 +86,13 @@ for (const name of ['lessons','task_attempts','lesson_tasks','lesson_materials',
     : new RegExp(`GRANT SELECT ON TABLE public\\.${name} TO authenticated;`,'i');
   await db.exec(statement(security,grant));
 }
+// Reproduce the live target ACL drift before exercising the repair migration.
+await db.exec('REVOKE SELECT (validated_by_server) ON public.task_attempts FROM authenticated');
+assert.equal((await db.query("SELECT has_column_privilege('authenticated','public.task_attempts','validated_by_server','SELECT') AS allowed")).rows[0].allowed,false);
+await db.exec(readFileSync(new URL('20261222084910_dat04_attempt_validation_marker_read.sql',root),'utf8'));
+for (const [role,col,permission,expected] of [['authenticated','validated_by_server','SELECT',true],['authenticated','validated_by_server','UPDATE',false],['authenticated','validated_by_server','INSERT',false],['authenticated','correct_answer','SELECT',false],['anon','validated_by_server','SELECT',false]]) {
+  assert.equal((await db.query("SELECT has_column_privilege($1,'public.task_attempts',$2,$3) AS allowed",[role,col,permission])).rows[0].allowed,expected);
+}
 await db.exec(statement(security,/ALTER TABLE public\.lessons ALTER COLUMN status SET DEFAULT 'planned';/i));
 await db.exec(statement(security,/GRANT INSERT\s*\([^)]*\) ON TABLE public\.lessons TO authenticated;/i));
 await db.exec(atomic);
