@@ -185,7 +185,7 @@ export const getWeakTopics = createServerFn({ method: "GET" })
         topic_id: r.topic_id,
         subject_id: r.subject_id,
         topic_title: topic?.title ?? "—",
-        subject_title: subject?.title ?? "—",
+        subject_title: subject?.name ?? "—",
         mastery_score: r.mastery_score ?? 0,
         status: r.status,
         mistakes_count: r.mistakes_count ?? 0,
@@ -382,7 +382,7 @@ export const getRecommendations = createServerFn({ method: "GET" })
           kind: "review_topic",
           topic_id: p.topic_id,
           topic_title: topic?.title ?? "—",
-          subject_title: subject?.title ?? "—",
+          subject_title: subject?.name ?? "—",
           reason: `Низкий уровень освоения (${p.mastery_score ?? 0}%). Стоит повторить теорию.`,
           priority: 100 - (p.mastery_score ?? 0),
         });
@@ -392,7 +392,7 @@ export const getRecommendations = createServerFn({ method: "GET" })
           kind: "extra_practice",
           topic_id: p.topic_id,
           topic_title: topic?.title ?? "—",
-          subject_title: subject?.title ?? "—",
+          subject_title: subject?.name ?? "—",
           reason: `Накоплено ${p.mistakes_count} ошибок — нужны дополнительные упражнения.`,
           priority: 50 + (p.mistakes_count ?? 0),
         });
@@ -402,7 +402,7 @@ export const getRecommendations = createServerFn({ method: "GET" })
           kind: "return_to_topic",
           topic_id: p.topic_id,
           topic_title: topic?.title ?? "—",
-          subject_title: subject?.title ?? "—",
+          subject_title: subject?.name ?? "—",
           reason: `Нет активности ${days} дней — пора вернуться к теме.`,
           priority: 40 + Math.min(days, 60),
         });
