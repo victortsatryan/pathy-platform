@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { ArrowRight, CalendarDays, Compass, RefreshCw } from "lucide-react";
 
 import { SectionEyebrow } from "@/components/oge/section-eyebrow";
@@ -13,6 +14,7 @@ import { buildLessonFromPathItem } from "@/lib/lesson.functions";
 import type { LearningPathItem } from "@/lib/models/schemas";
 import { listQuery } from "@/lib/query/defaults";
 import { learningPathRepo } from "@/lib/repositories/learning-path.repository";
+import { choosePrimaryLearningPath, isStandaloneTopicPath } from "@/lib/learning-path-kind";
 
 export const Route = createFileRoute("/_authenticated/student/path")({
   component: PathPage,
@@ -44,12 +46,25 @@ function stageStatus(item: LearningPathItem, nextId?: string) {
 
 function PathPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const [selectedPathId, setSelectedPathId] = useState<string | null>(null);
   const genPath = useServerFn(generateLearningPath);
   const genCal = useServerFn(generateCalendarFromLearningPath);
   const buildLesson = useServerFn(buildLessonFromPathItem);
 
   const list = useQuery(listQuery(["learning-paths"], () => learningPathRepo.paths()));
-  const activeId = list.data[0]?.id;
+  const paths = list.data ?? [];
+  const primary = choosePrimaryLearningPath(paths);
+  const singleTopics = paths.filter(isStandaloneTopicPath);
+  const previousMainPaths = paths.filter(
+    (path) => !isStandaloneTopicPath(path) && path.id !== primary?.id,
+  );
+  // A topic lesson is never silently promoted to the main route.
+  const selected = paths.find((path) => path.id === selectedPathId) ?? primary;
+  const activeId = selected?.id;
+  const viewingStandalone = !!selected && isStandaloneTopicPath(selected);
+  const viewingArchived = selected?.status === "archived";
+  const hasActivePrimary = primary?.status === "active";
 
   const detail = useQuery({
     queryKey: ["learning-path", activeId],
@@ -60,7 +75,11 @@ function PathPage() {
   const generate = useMutation({
     mutationFn: () => genPath({ data: { weeks: 4 } }),
     onSuccess: (res) => {
-      if ((res as { ok?: boolean } | null)?.ok) router.invalidate();
+      if ((res as { ok?: boolean } | null)?.ok) {
+        setSelectedPathId(null);
+        void queryClient.invalidateQueries({ queryKey: ["learning-paths"] });
+        router.invalidate();
+      }
     },
   });
 
@@ -130,12 +149,12 @@ function PathPage() {
             type="button"
             onClick={() => generate.mutate()}
             disabled={generate.isPending}
-            className={activeId ? "pf-btn pf-btn--ghost" : "pf-btn"}
+            className={hasActivePrimary ? "pf-btn pf-btn--ghost" : "pf-btn"}
           >
-            {generate.isPending ? "Составляем…" : activeId ? "Обновить маршрут" : "Составить маршрут"}
+            {generate.isPending ? "Составляем…" : hasActivePrimary ? "Обновить маршрут" : "Составить маршрут"}
             {!generate.isPending && <RefreshCw size={16} aria-hidden />}
           </button>
-          {activeId && nextItem && (
+          {activeId && !viewingArchived && nextItem && (
             <button
               type="button"
               onClick={() => openLesson.mutate(nextItem.id)}
@@ -146,7 +165,7 @@ function PathPage() {
               {!openLesson.isPending && <ArrowRight size={17} aria-hidden />}
             </button>
           )}
-          {activeId && !nextItem && (
+          {activeId && !viewingStandalone && !viewingArchived && !nextItem && (
             <button
               type="button"
               onClick={() => buildCalendar.mutate()}
@@ -155,6 +174,12 @@ function PathPage() {
             >
               {buildCalendar.isPending ? "Формируем…" : "Добавить занятия в календарь"}
               <CalendarDays size={16} aria-hidden />
+            </button>
+          )}
+          {primary && selected?.id !== primary.id && (
+            <button type="button" className="pf-btn pf-btn--ghost"
+              onClick={() => setSelectedPathId(null)}>
+              К основному маршруту
             </button>
           )}
         </div>
@@ -172,9 +197,42 @@ function PathPage() {
         </p>
       )}
 
+      {singleTopics.length > 0 && (
+        <section className="pathy-section pathy-section--route" aria-label="Отдельные темы">
+          <SectionEyebrow section="Отдельные темы" mark="mustard"
+            sub={stepCountLabel(singleTopics.length)} />
+          <div className="flex flex-wrap gap-2">
+            {singleTopics.map((path) => (
+              <button key={path.id} type="button"
+                className="pf-btn pf-btn--ghost"
+                aria-pressed={selected?.id === path.id}
+                onClick={() => setSelectedPathId(path.id)}>
+                {path.title && !/^Маршрут на \d+ нед\.$/.test(path.title)
+                  ? path.title : "Самостоятельная тема"}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      {previousMainPaths.length > 0 && (
+        <section className="pathy-section pathy-section--route" aria-label="Предыдущие маршруты">
+          <SectionEyebrow section="Предыдущие маршруты" mark="mustard" />
+          <div className="flex flex-wrap gap-2">
+            {previousMainPaths.map((path) => (
+              <button key={path.id} type="button"
+                className="pf-btn pf-btn--ghost"
+                aria-pressed={selected?.id === path.id}
+                onClick={() => setSelectedPathId(path.id)}>
+                {path.title || "Маршрут"}{path.status === "archived" ? " · архив" : ""}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="pathy-section pathy-section--route">
         <SectionEyebrow
-          section={detail.data?.path?.title || "Шаги маршрута"}
+          section={viewingStandalone ? (detail.data?.path?.title || "Отдельная тема") : (detail.data?.path?.title || "Шаги маршрута")}
           mark="mustard"
           sub={detail.data ? stepCountLabel(items.length) : undefined}
           right={
