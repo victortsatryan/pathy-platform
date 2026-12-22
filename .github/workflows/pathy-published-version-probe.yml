@@ -1,0 +1,75 @@
+name: Pathy published-version probe
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/pathy-published-version-probe.yml
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pathy-published-version-probe.yml
+      - src/routes/api/version.ts
+      - src/lib/deployed-version.server.ts
+      - vite.config.ts
+
+permissions:
+  contents: read
+
+jobs:
+  public-http:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check real externally served Pathy build SHA
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import sys
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError
+          from datetime import datetime, timezone
+
+          expected = {
+              "7a53039322717dca2baefd522c33387bd0baeb6d",
+              "8e26dcfbdc9e2d102055f4d09a5340d5bbd43a76",
+          }
+          urls = [
+              "https://pathy.website/api/version",
+              "https://pathy-website.lovable.app/api/version",
+          ]
+          verified_custom_domain = False
+          for url in urls:
+              timestamp = datetime.now(timezone.utc).isoformat()
+              try:
+                  req = Request(url, headers={
+                      "Accept": "application/json",
+                      "Cache-Control": "no-cache",
+                      "User-Agent": "Pathy-GitHub-Actions-release-smoke",
+                  })
+                  try:
+                      response = urlopen(req, timeout=16)
+                  except HTTPError as err:
+                      response = err
+                  code = response.status
+                  actual = response.geturl()
+                  body = response.read(2048).decode("utf-8", errors="replace")
+                  try:
+                      obj = json.loads(body)
+                  except json.JSONDecodeError:
+                      obj = {}
+                  sha = obj.get("build_sha")
+                  project = obj.get("supabase_project_ref")
+                  accepted = code == 200 and sha in expected and project == "qdqrruhjaxygyyucdagg"
+                  print(f"{timestamp} URL={url} FINAL={actual} HTTP={code} BUILD_SHA={sha!r} SUPABASE_REF={project!r} EXPECTED_RELEASE={accepted}")
+                  if not isinstance(sha, str):
+                      print("  BODY (truncated):", repr(body[:300]))
+                  if url == urls[0] and accepted:
+                      verified_custom_domain = True
+              except Exception as exc:
+                  print(f"{timestamp} URL={url} FAILURE={type(exc).__name__} {str(exc)[:350]}")
+          print("PATHY_CUSTOM_DOMAIN_RELEASE_VERIFIED=", verified_custom_domain)
+          if not verified_custom_domain:
+              sys.exit("Runtime version of pathy.website remains unverified; see HTTP diagnostics above")
+          PY
