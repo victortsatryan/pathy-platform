@@ -117,7 +117,7 @@ export const getSubjectAnalytics = createServerFn({ method: "GET" })
 
     const { data: ss } = await sb
       .from("student_subjects")
-      .select("subject_id, program_id, subjects(id,title,slug), subject_programs(id,title)")
+      .select("subject_id, program_id, subjects(id,name,slug), subject_programs(id,title)")
       .eq("student_profile_id", profile.id);
 
     const { data: prog } = await sb
@@ -142,7 +142,7 @@ export const getSubjectAnalytics = createServerFn({ method: "GET" })
         .at(-1) as string | undefined;
       return {
         subject_id: row.subject_id,
-        subject_title: row.subjects?.title ?? "—",
+        subject_title: row.subjects?.name ?? "—",
         program_title: row.subject_programs?.title ?? null,
         avg_mastery: avg(topics.map((t: any) => t.mastery_score ?? 0)),
         topics_total: topics.length,
@@ -170,7 +170,7 @@ export const getWeakTopics = createServerFn({ method: "GET" })
     const { data: prog, error: progressError } = await sb
       .from("student_topic_progress")
       .select(
-        "topic_id, subject_id, mastery_score, status, mistakes_count, last_activity_at, topics(title), subjects(title)",
+        "topic_id, subject_id, mastery_score, status, mistakes_count, last_activity_at, topics(title), subjects(name)",
       )
       .eq("student_profile_id", profile.id)
       .in("status", ["weak", "needs_review"])
@@ -209,7 +209,7 @@ export const getMistakeAnalysis = createServerFn({ method: "GET" })
     }
     const { data: mistakes } = await sb
       .from("student_mistakes")
-      .select("mistake_type, topic_id, subject_id, topics(title), subjects(title)")
+      .select("mistake_type, topic_id, subject_id, topics(title), subjects(name)")
       .eq("student_profile_id", profileRow.id);
 
 
@@ -224,7 +224,7 @@ export const getMistakeAnalysis = createServerFn({ method: "GET" })
         const cur = byTopic.get(tid) ?? {
           topic_id: tid,
           topic_title: (m as any).topics?.title ?? "—",
-          subject_title: (m as any).subjects?.title ?? "—",
+          subject_title: (m as any).subjects?.name ?? "—",
           count: 0,
           types: new Set<string>(),
         };
@@ -315,7 +315,7 @@ export const getTopicsToReview = createServerFn({ method: "GET" })
 
     const { data: prog } = await sb
       .from("student_topic_progress")
-      .select("topic_id, subject_id, mastery_score, last_activity_at, topics(title), subjects(title)")
+      .select("topic_id, subject_id, mastery_score, last_activity_at, topics(title), subjects(name)")
       .eq("student_profile_id", profile.id)
       .eq("status", "mastered");
 
@@ -325,7 +325,7 @@ export const getTopicsToReview = createServerFn({ method: "GET" })
         return {
           topic_id: p.topic_id,
           topic_title: p.topics?.title ?? "—",
-          subject_title: p.subjects?.title ?? "—",
+          subject_title: p.subjects?.name ?? "—",
           last_activity_at: p.last_activity_at,
           days_since: since,
           risk:
@@ -359,7 +359,7 @@ export const getRecommendations = createServerFn({ method: "GET" })
     const { data: prog, error: progressError } = await sb
       .from("student_topic_progress")
       .select(
-        "topic_id, subject_id, mastery_score, mistakes_count, last_activity_at, status, topics(title), subjects(title)",
+        "topic_id, subject_id, mastery_score, mistakes_count, last_activity_at, status, topics(title), subjects(name)",
       )
       .eq("student_profile_id", profile.id);
     if (progressError) throw new Error(progressError.message);
