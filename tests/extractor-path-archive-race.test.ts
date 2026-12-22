@@ -12,7 +12,7 @@ function query(table:string) {
    maybeSingle:async()=>({data:{id:'profile'},error:null}),single:async()=>({data:null,error:{message:'stop after archive'}}),
    then:(resolve:(x:any)=>void)=>Promise.resolve((async()=>{
      if(table==='student_topic_progress') return {data:[{topic_id:'topic',subject_id:'subject',status:'weak',mastery_score:10,mistakes_count:0}],error:null};
-     if(table==='materials') return {data:[],error:null};
+     if(table==='materials' || table==='material_topic_links') return {data:[],error:null};
      if(table==='learning_paths' && action==='select') return {data:[{id:'old-path'}],error:null};
      if(table==='lessons' && action==='select') return {data:[{id:lesson,status:'planned'}],error:null}; // stale snapshot: completion commits before UPDATE
      if(table==='lessons' && action==='update') {
