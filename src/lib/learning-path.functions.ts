@@ -152,6 +152,30 @@ export const generateLearningPath = createServerFn({ method: "POST" })
         .eq("status", "published").eq("is_public", true).limit(1);
       if (available.error) throw new Error(available.error.message);
       if (!available.data?.length) throw new Error("Для темы пока нет доступных материалов.");
+
+      // Opening the same approved topic again must resume the learner's
+      // existing lesson, not create another path/lesson and lose their place.
+      // A separate "repeat" action can create a fresh attempt in the future.
+      const existing = await sb.from("lessons")
+        .select("id,learning_path_id,status")
+        .eq("user_id", context.userId)
+        .eq("topic_id", data.topic_id)
+        .not("learning_path_item_id", "is", null)
+        .neq("status", "rescheduled")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (existing.error) throw new Error(existing.error.message);
+      if (existing.data?.id && existing.data.learning_path_id) {
+        return {
+          ok: true as const,
+          path_id: existing.data.learning_path_id as string,
+          items_count: 1,
+          first_lesson_id: existing.data.id as string,
+          resumed: true as const,
+        };
+      }
+
       weak = [{ topic_id: topic.data.id, subject_id: topic.data.subject_id,
         program_id: null, mastery_score: null, status: "not_started", priority: 2,
         topics: { title: topic.data.title } }];

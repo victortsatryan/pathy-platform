@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-const state=vi.hoisted(()=>({approved:true, publicTopic:true, material:true, writes:[] as any[], build:vi.fn()}));
+const state=vi.hoisted(()=>({approved:true, publicTopic:true, material:true, existingLesson:null as null | {id:string;learning_path_id:string;status:string}, writes:[] as any[], build:vi.fn()}));
 vi.mock('@tanstack/react-start',()=>({createServerFn:()=>{const c={middleware:()=>c,inputValidator:()=>c,handler:(f:unknown)=>f};return c;}}));
 vi.mock('@/integrations/supabase/auth-middleware',()=>({requireSupabaseAuth:{}}));
 vi.mock('@/integrations/supabase/client.server',()=>({supabaseAdmin:{}}));
@@ -10,7 +10,7 @@ function client() { return { from:(table:string)=>{
  let action='select', payload:any; const q:any={
   select:()=>q,eq:()=>q,in:()=>q,or:()=>q,not:()=>q,neq:()=>q,order:()=>q,limit:()=>q,
   insert:(value:any)=>{action='insert';payload=value;state.writes.push({table,value});return q;},
-  maybeSingle:async()=>({data:table==='student_profiles'?{id:'profile'}:table==='topics'?{id:topic,title:'Тема',subject_id:subject,is_public:state.publicTopic}:table==='curriculum_topic_meta'?{review_status:state.approved?'approved':'draft'}:null,error:null}),
+  maybeSingle:async()=>({data:table==='student_profiles'?{id:'profile'}:table==='topics'?{id:topic,title:'Тема',subject_id:subject,is_public:state.publicTopic}:table==='curriculum_topic_meta'?{review_status:state.approved?'approved':'draft'}:table==='lessons'?state.existingLesson:null,error:null}),
   single:async()=>({data:table==='learning_paths'?{id:'path'}:null,error:null}),
   then:(resolve:any)=>{
     if(table==='material_topic_links') return resolve({data:[{material_id:material}],error:null});
@@ -21,7 +21,7 @@ function client() { return { from:(table:string)=>{
   }
  }; return q;
 } };}
-beforeEach(()=>{state.approved=true;state.publicTopic=true;state.material=true;state.writes=[];state.build.mockReset();state.build.mockResolvedValue({lesson_id:'lesson'});});
+beforeEach(()=>{state.approved=true;state.publicTopic=true;state.material=true;state.existingLesson=null;state.writes=[];state.build.mockReset();state.build.mockResolvedValue({lesson_id:'lesson'});});
 it('starts the selected linked topic without diagnostic or overwriting older paths',async()=>{
  const result=await (generateLearningPath as any)({data:{topic_id:topic,weeks:4},context:{userId:'student',supabase:client()}});
  expect(result).toMatchObject({ok:true,first_lesson_id:'lesson',items_count:1});
@@ -34,4 +34,12 @@ it.each(['approval','public','material'])('fails closed when %s is unavailable',
  if(kind==='approval') state.approved=false; if(kind==='public') state.publicTopic=false; if(kind==='material') state.material=false;
  await expect((generateLearningPath as any)({data:{topic_id:topic,weeks:4},context:{userId:'student',supabase:client()}})).rejects.toThrow();
  expect(state.writes).toEqual([]);
+});
+
+it('reopens the existing lesson for the same teaching topic without creating a duplicate path or losing progress',async()=>{
+ state.existingLesson={id:'previous-lesson',learning_path_id:'previous-path',status:'completed'};
+ const result=await (generateLearningPath as any)({data:{topic_id:topic,weeks:4},context:{userId:'student',supabase:client()}});
+ expect(result).toMatchObject({ok:true,first_lesson_id:'previous-lesson',path_id:'previous-path',resumed:true});
+ expect(state.writes).toEqual([]);
+ expect(state.build).not.toHaveBeenCalled();
 });
