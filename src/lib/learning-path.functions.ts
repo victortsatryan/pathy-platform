@@ -203,8 +203,25 @@ export const generateLearningPath = createServerFn({ method: "POST" })
       .not("topic_id", "is", null)
       .limit(2000);
     if (sourceRows.error) throw new Error(sourceRows.error.message);
-    const sourceTopicIds = [...new Set((sourceRows.data ?? [])
-      .map((m) => m.topic_id).filter((id): id is string => Boolean(id)))];
+    // Editor-approved links are also authoritative: a published material may
+    // deliberately retain its original exam topic while explaining a teaching topic.
+    const linkedTopicRows = await (sb as any).from("material_topic_links")
+      .select("topic_id,materials!inner(subject_id),topics!inner(subject_id)")
+      .eq("link_source", "explicit_admin")
+      .in("materials.subject_id", subjectIds)
+      .in("topics.subject_id", subjectIds)
+      .eq("materials.status", "published")
+      .eq("materials.is_public", true)
+      .eq("topics.is_public", true)
+      .limit(2000);
+    if (linkedTopicRows.error) throw new Error(linkedTopicRows.error.message);
+    const linkedTopicIds = (linkedTopicRows.data ?? [])
+      .filter((r: any) => r.materials?.subject_id && r.materials.subject_id === r.topics?.subject_id)
+      .map((r: { topic_id: string }) => r.topic_id);
+    const sourceTopicIds = [...new Set<string>([
+      ...(sourceRows.data ?? []).map((m) => m.topic_id).filter((id): id is string => Boolean(id)),
+      ...linkedTopicIds,
+    ])];
     // A paragraph heading is NOT a curriculum topic. Only topics explicitly
     // approved by curriculum editors may be offered as new route candidates.
     const reviewed = sourceTopicIds.length
