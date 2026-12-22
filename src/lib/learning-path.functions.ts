@@ -7,6 +7,7 @@ import { RELEASE_SUBJECT_IDS } from "@/lib/release-scope";
 import { buildLessonFromPathItemForUser } from "@/lib/lesson.functions";
 import { getLinkedMaterialIds, materialTopicOrFilter } from "@/lib/extractor/topic-linking";
 import { withUnstartedSourceTopics } from "@/lib/extractor/curriculum-routing";
+import { mainPathIdsToArchive, STANDALONE_TOPIC_SOURCE } from "@/lib/learning-path-kind";
 
 
 const STATUS_TO_PRIORITY: Record<string, number> = {
@@ -84,11 +85,12 @@ const generateSchema = z.object({
 async function archivePreviousPaths(sb: any, userId: string, keepPathId?: string) {
   const { data: paths, error } = await sb
     .from("learning_paths")
-    .select("id")
+    .select("id, generated_by, description")
     .eq("user_id", userId)
     .neq("status", "archived");
   if (error) throw new Error(error.message);
-  const ids = (paths ?? []).map((p: any) => p.id).filter((id: string) => id !== keepPathId);
+  // Replanning the main course must not cancel independent topic lessons.
+  const ids = mainPathIdsToArchive(paths ?? [], keepPathId);
   if (ids.length === 0) return;
 
   const { data: lessons, error: lErr } = await sb
@@ -136,6 +138,7 @@ export const generateLearningPath = createServerFn({ method: "POST" })
     const subjectIds = data.subject_id ? [data.subject_id] : RELEASE_SUBJECT_IDS;
 
     let weak: any[];
+    let selectedTopicTitle: string | null = null;
     if (data.topic_id) {
       const [topic, review] = await Promise.all([
         sb.from("topics").select("id,title,subject_id,is_public").eq("id", data.topic_id).maybeSingle(),
@@ -152,6 +155,7 @@ export const generateLearningPath = createServerFn({ method: "POST" })
         .eq("status", "published").eq("is_public", true).limit(1);
       if (available.error) throw new Error(available.error.message);
       if (!available.data?.length) throw new Error("Для темы пока нет доступных материалов.");
+      selectedTopicTitle = topic.data.title;
 
       // Opening the same approved topic again must resume the learner's
       // existing lesson, not create another path/lesson and lose their place.
@@ -255,13 +259,15 @@ export const generateLearningPath = createServerFn({ method: "POST" })
       .insert({
         student_profile_id: profileId,
         user_id: context.userId,
-        title: data.title ?? `Маршрут на ${data.weeks} нед.`,
+        title: data.title ?? (data.topic_id
+          ? `Тема: ${selectedTopicTitle ?? "Самостоятельное занятие"}`
+          : `Маршрут на ${data.weeks} нед.`),
         description: data.topic_id ? "Выбранная тема для изучения." : `Сформирован по ${weak.length} темам.`,
         goal: data.goal ?? null,
         start_date: startDate.toISOString().slice(0, 10),
         end_date: endDate.toISOString().slice(0, 10),
         status: "active",
-        generated_by: "system",
+        generated_by: data.topic_id ? STANDALONE_TOPIC_SOURCE : "system",
       })
       .select("id")
       .single();
