@@ -86,6 +86,13 @@ for (const name of ['lessons','task_attempts','lesson_tasks','lesson_materials',
     : new RegExp(`GRANT SELECT ON TABLE public\\.${name} TO authenticated;`,'i');
   await db.exec(statement(security,grant));
 }
+// Reproduce the live target ACL drift before exercising the repair migration.
+await db.exec('REVOKE SELECT (validated_by_server) ON public.task_attempts FROM authenticated');
+assert.equal((await db.query("SELECT has_column_privilege('authenticated','public.task_attempts','validated_by_server','SELECT') AS allowed")).rows[0].allowed,false);
+await db.exec(readFileSync(new URL('20261222084910_dat04_attempt_validation_marker_read.sql',root),'utf8'));
+for (const [role,col,permission,expected] of [['authenticated','validated_by_server','SELECT',true],['authenticated','validated_by_server','UPDATE',false],['authenticated','validated_by_server','INSERT',false],['authenticated','correct_answer','SELECT',false],['anon','validated_by_server','SELECT',false]]) {
+  assert.equal((await db.query("SELECT has_column_privilege($1,'public.task_attempts',$2,$3) AS allowed",[role,col,permission])).rows[0].allowed,expected);
+}
 await db.exec(statement(security,/ALTER TABLE public\.lessons ALTER COLUMN status SET DEFAULT 'planned';/i));
 await db.exec(statement(security,/GRANT INSERT\s*\([^)]*\) ON TABLE public\.lessons TO authenticated;/i));
 await db.exec(atomic);
@@ -100,6 +107,7 @@ await db.exec('SET ROLE service_role');
 await db.query(`INSERT INTO public.task_attempts(user_id,lesson_id,subject_id,student_profile_id,task_key,task_id,validated_by_server,is_correct,points_awarded,max_points) VALUES($1,$2,$3,$5,$4::uuid::text,$4::uuid,true,true,1,1)`,[u,l,sub,t,sp]);
 await db.exec(`RESET ROLE; SET ROLE authenticated; SET request.jwt.claim.sub='${u}'`);
 await assert.rejects(db.query('SELECT correct_answer FROM public.task_attempts'),/permission denied/);
+assert.equal((await db.query('SELECT task_id,is_correct,student_answer,mistake_type,validated_by_server FROM public.task_attempts')).rows.length,1);
 await assert.rejects(db.query('SELECT public.initialize_lesson_assignments($1,$2,ARRAY[]::uuid[],ARRAY[]::uuid[])',[l,u]),/permission denied/);
 assert.equal((await db.query('SELECT task_id FROM public.task_attempts')).rows.length,1);
 await db.exec('RESET ROLE; SET ROLE service_role');
@@ -185,6 +193,6 @@ assert.equal((await db.query('SELECT topic_id FROM public.student_topic_progress
 assert.equal((await db.query('SELECT id FROM public.student_mistakes')).rows.length,1);
 await db.exec(`SET request.jwt.claim.sub='${outsider}'`);
 assert.equal((await db.query('SELECT id FROM public.lessons')).rows.length,0);
-assert.equal((await db.query('SELECT task_id FROM public.task_attempts')).rows.length,0);
+assert.equal((await db.query('SELECT task_id,validated_by_server FROM public.task_attempts')).rows.length,0);
 console.log('PGlite: actual migration table definitions and selected owner policies passed');
 await db.close();

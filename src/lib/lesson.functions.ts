@@ -8,6 +8,7 @@ import { canReadLessonDetails } from "@/lib/access-control";
 import { LESSON_THEORY_MATERIAL_TYPES, getLinkedMaterialIds, materialTopicOrFilter } from "@/lib/extractor/topic-linking";
 import { isTaskAssignedToLesson } from "@/lib/lesson-security";
 import { completeLessonForUser } from "@/lib/lesson-completion.server";
+import { isStandaloneTopicPath } from "@/lib/learning-path-kind";
 
 // Shared by route creation and calendar/path generation; the authenticated
 // identity and RLS-scoped client always come from the server handler.
@@ -254,7 +255,15 @@ export const getLessonDetail = createServerFn({ method: "POST" })
     let nextPathItemId: string | null = null;
     const pathItemId = lessonRes.data?.learning_path_item_id as string | null;
     const pathId = lessonRes.data?.learning_path_id as string | null;
+    let lessonPathKind: "standalone" | "main" | null = null;
     if (pathId) {
+      // The owner can see the parent path. A teacher does not need its metadata
+      // to review a lesson; never broaden access or infer a main route from absence.
+      if (viewerIsOwner) {
+        const { data: parent, error: parentError } = await sb.from("learning_paths")
+          .select("generated_by,description").eq("id", pathId).eq("user_id", context.userId).maybeSingle();
+        if (!parentError && parent) lessonPathKind = isStandaloneTopicPath(parent) ? "standalone" : "main";
+      }
       const { data: items } = await sb
         .from("learning_path_items")
         .select("id, status, order_index")
@@ -275,6 +284,7 @@ export const getLessonDetail = createServerFn({ method: "POST" })
       attempts,
       mastery,
       next_path_item_id: nextPathItemId,
+      lesson_path_kind: lessonPathKind,
       viewer_is_owner: viewerIsOwner,
     };
   });

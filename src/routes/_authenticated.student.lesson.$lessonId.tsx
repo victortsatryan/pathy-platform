@@ -138,6 +138,7 @@ function LessonPage() {
   const attempts = (q.data?.attempts ?? []) as any[];
   const attemptsByTask = Object.fromEntries(attempts.map((a) => [a.task_id, a]));
   const nextPathItemId = (q.data as any)?.next_path_item_id as string | null;
+  const standaloneTopic = q.data?.lesson_path_kind === "standalone";
   const taskSteps = steps.filter((s) => s.kind === "task");
   const unanswered = taskSteps.filter((s) => s.kind === "task" && !attemptsByTask[s.task.id]).length;
   const isEmpty = materials.length === 0 && tasks.length === 0;
@@ -156,10 +157,10 @@ function LessonPage() {
     <article className="pf-reader pf-rise pathy-student-content pathy-student-content--reading pathy-student-lesson">
       <div className="pf-section-eyebrow">
         <Link
-          to="/student/path"
+          to={standaloneTopic ? "/student/subjects" : "/student/path"}
           className="pf-section-eyebrow__label inline-flex items-center gap-2 hover:text-[color:var(--pf-ink)]"
         >
-          <ArrowLeft className="h-3 w-3" /> <b>Мой маршрут</b>
+          <ArrowLeft className="h-3 w-3" /> <b>{standaloneTopic ? "Мои предметы" : "Мой маршрут"}</b>
           {lesson?.subjects?.name ? <span> / {lesson.subjects.name}</span> : null}
         </Link>
         <span className="pf-section-eyebrow__label">{lesson?.topics?.title ?? ""}</span>
@@ -269,10 +270,10 @@ function LessonPage() {
                         {nextLessonMut.isPending ? "Готовлю…" : "Следующее занятие"} <ArrowRight className="h-4 w-4" />
                       </button>
                     ) : (
-                      <p className="text-[14px]">Все занятия маршрута пройдены.</p>
+                      <p className="text-[14px]">{standaloneTopic ? "Тема пройдена." : "Занятие завершено."}</p>
                     )}
-                    <Link to="/student/path" className="pf-btn pf-btn--ghost">
-                      К маршруту
+                    <Link to={standaloneTopic ? "/student/subjects" : "/student/path"} className="pf-btn pf-btn--ghost">
+                      {standaloneTopic ? "К предметам" : "К маршруту"}
                     </Link>
                   </div>
                 )}
