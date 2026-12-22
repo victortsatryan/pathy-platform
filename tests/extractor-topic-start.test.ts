@@ -25,6 +25,8 @@ beforeEach(()=>{state.approved=true;state.publicTopic=true;state.material=true;s
 it('starts the selected linked topic without diagnostic or overwriting older paths',async()=>{
  const result=await (generateLearningPath as any)({data:{topic_id:topic,weeks:4},context:{userId:'student',supabase:client()}});
  expect(result).toMatchObject({ok:true,first_lesson_id:'lesson',items_count:1});
+ const path=state.writes.find(w=>w.table==='learning_paths').value;
+ expect(path).toMatchObject({generated_by:'single_topic',title:'Тема: Тема',status:'active'});
  const item=state.writes.find(w=>w.table==='learning_path_items').value[0];
  expect(item).toMatchObject({topic_id:topic,description:'Уровень пока не определён'});
  expect(state.writes.map(w=>w.table)).toEqual(['learning_paths','learning_path_items','calendar_events']);
