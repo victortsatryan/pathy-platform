@@ -90,7 +90,7 @@ BEGIN
   END LOOP;
   IF m->>'grade' IS NOT NULL AND jsonb_typeof(m->'grade') <> 'string' THEN RETURN false; END IF;
   RETURN true;
-END $$;
+END; $;
 REVOKE ALL ON FUNCTION public.pcs_v2_valid(jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.pcs_v2_valid(jsonb) TO authenticated, service_role;
 
@@ -122,14 +122,15 @@ CREATE UNIQUE INDEX learning_objectives_v2_stable_id_uniq ON public.learning_obj
 -- Prevent converting an existing v2 draft into a legacy published skill
 -- by relabeling all of its discriminator columns in one UPDATE.
 CREATE FUNCTION public.pcs_v2_preserve_identity()
-RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $
+RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $identity$
 BEGIN
   IF OLD.pcs_version='2.0' AND (
     NEW.pcs_version IS DISTINCT FROM OLD.pcs_version OR NEW.objective_type IS DISTINCT FROM OLD.objective_type
     OR NEW.pcs_key IS DISTINCT FROM OLD.pcs_key OR NEW.topic_id IS DISTINCT FROM OLD.topic_id OR NEW.version IS DISTINCT FROM OLD.version
   ) THEN RAISE EXCEPTION 'PCS v2 identity and version cannot be rewritten'; END IF;
   RETURN NEW;
-END $;
+END;
+$identity$;
 REVOKE ALL ON FUNCTION public.pcs_v2_preserve_identity() FROM PUBLIC, anon, authenticated;
 CREATE TRIGGER pcs_v2_preserve_identity BEFORE UPDATE ON public.learning_objectives
 FOR EACH ROW EXECUTE FUNCTION public.pcs_v2_preserve_identity();
@@ -194,6 +195,6 @@ BEGIN
   VALUES(v_topic,k->>'question','knowledge','draft',false,v_key,'2.0',1,payload,k->>'rule',k->>'self_check',auth.uid())
   RETURNING id INTO v_id;
   RETURN jsonb_build_object('status','created','learning_objective_id',v_id,'created',1,'updated',0);
-END $$;
+END; $;
 REVOKE ALL ON FUNCTION public.pcs_import(jsonb,text) FROM PUBLIC, anon, service_role;
 GRANT EXECUTE ON FUNCTION public.pcs_import(jsonb,text) TO authenticated;
