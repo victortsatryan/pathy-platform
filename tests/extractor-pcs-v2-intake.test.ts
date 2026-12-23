@@ -114,7 +114,7 @@ describe("PCS v2 SQL migration and existing RPC", () => {
   });
   it("does not allow publication or legacy relabeling through direct updates", async () => {
     await db.exec("RESET ROLE");
-    await expect(db.exec("UPDATE public.learning_objectives SET status='published',is_public=true,source_json=jsonb_set(source_json,'{metadata,status}','\\\"published\\\"') WHERE pcs_key='SYN-K-001'")).rejects.toThrow();
+    await expect(db.exec("UPDATE public.learning_objectives SET status='published',is_public=true,source_json=jsonb_set(source_json,'{metadata,status}',to_jsonb('published'::text)) WHERE pcs_key='SYN-K-001'")).rejects.toThrow(/learning_objectives_pcs_v2_intake_check/);
     await expect(db.exec("UPDATE public.learning_objectives SET pcs_version=NULL,objective_type='skill',source_json=NULL,status='published',is_public=true WHERE pcs_key='SYN-K-001'")).rejects.toThrow();
     expect((await db.query("SELECT count(*)::int AS n FROM public.learning_objectives WHERE pcs_key='SYN-K-001'")).rows).toEqual([{ n: 1 }]);
     await db.exec("SET ROLE authenticated");
