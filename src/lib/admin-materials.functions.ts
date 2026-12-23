@@ -222,24 +222,24 @@ async function processRows(sb: any, userId: string, rawRows: unknown[], dryRun: 
           is_published: true,
         };
 
-        const { data: existingTask } = await sb
-          .from("tasks")
-          .select("id")
-          .eq("task_key", taskKey)
-          .maybeSingle();
-
+        // Existing task keys resolve to their root and active revision in SQL.
+        // A changed published task becomes a private successor; the current
+        // diagnostic membership stays on the active version until DAT-03.4.
+        const { task_key: _key, is_published: _published, ...taskPatch } = taskPayload;
+        const { data: revision, error: revisionError } = await sb.rpc("content_stage_revision", {
+          p_kind: "task", p_identity: taskKey, p_patch: taskPatch,
+          p_reason: "CSV diagnostic import: " + taskKey, p_bump: "minor",
+        });
+        if (revisionError) throw new Error(revisionError.message);
         let taskId: string;
-        if (existingTask?.id) {
-          const { error } = await sb.from("tasks").update(taskPayload).eq("id", existingTask.id);
-          if (error) throw new Error(error.message);
-          taskId = existingTask.id as string;
-          outcome.updated++;
+        if (revision?.status !== "missing") {
+          if (!revision?.active_id) throw new Error("Версия задания не найдена");
+          taskId = revision.active_id;
+          if (revision.status === "skipped") outcome.skipped++;
+          else outcome.updated++;
         } else {
           const { data: created, error } = await sb
-            .from("tasks")
-            .insert(taskPayload)
-            .select("id")
-            .single();
+            .from("tasks").insert(taskPayload).select("id").single();
           if (error) throw new Error(error.message);
           taskId = created.id as string;
           outcome.created++;
@@ -297,14 +297,13 @@ async function processRows(sb: any, userId: string, rawRows: unknown[], dryRun: 
         : null;
 
       // Dedup: subject_id + topic_id + lower(title) + source_url
-      const { data: existing } = await sb
-        .from("materials")
-        .select("id, description, content_text, source_url, video_url, file_url, image_url, difficulty, status")
-        .eq("subject_id", subjectId)
-        .eq("topic_id", effectiveTopicId ?? null)
-        .ilike("title", row.title)
-        .eq("source_url", row.source_url || "")
-        .maybeSingle();
+      let rootQuery = sb.from("materials").select("id")
+        .eq("subject_id", subjectId).is("revision_root_id", null)
+        .ilike("title", row.title);
+      rootQuery = effectiveTopicId ? rootQuery.eq("topic_id", effectiveTopicId) : rootQuery.is("topic_id", null);
+      rootQuery = row.source_url ? rootQuery.eq("source_url", row.source_url) : rootQuery.or("source_url.is.null,source_url.eq.");
+      const { data: existing, error: rootError } = await rootQuery.maybeSingle();
+      if (rootError) throw new Error(rootError.message);
 
       const payload = {
         subject_id: subjectId,
@@ -329,23 +328,15 @@ async function processRows(sb: any, userId: string, rawRows: unknown[], dryRun: 
       };
 
       if (existing) {
-        const changed =
-          existing.description !== payload.description ||
-          existing.content_text !== payload.content_text ||
-          existing.video_url !== payload.video_url ||
-          existing.file_url !== payload.file_url ||
-          existing.image_url !== payload.image_url ||
-          existing.difficulty !== payload.difficulty ||
-          existing.status !== payload.status;
-        if (!changed) {
-          outcome.skipped++;
-          continue;
-        }
-        if (!dryRun) {
-          const { error } = await sb.from("materials").update(payload).eq("id", existing.id);
-          if (error) throw new Error(error.message);
-        }
-        outcome.updated++;
+        const { status: _status, created_by: _createdBy, ...patch } = payload;
+        const { data: revision, error } = await sb.rpc("content_stage_revision", {
+          p_kind: "material", p_identity: existing.id, p_patch: patch,
+          p_reason: "CSV material import", p_bump: "minor",
+        });
+        if (error) throw new Error(error.message);
+        if (revision?.status === "skipped") outcome.skipped++;
+        else if (revision?.status === "staged" || revision?.status === "updated") outcome.updated++;
+        else throw new Error("Не удалось сопоставить редакцию материала");
       } else {
         if (!dryRun) {
           const { error } = await sb.from("materials").insert(payload);
