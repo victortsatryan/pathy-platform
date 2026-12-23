@@ -101,13 +101,15 @@ ALTER TABLE public.learning_objectives ADD CONSTRAINT learning_objectives_status
   CASE WHEN pcs_version='2.0' THEN status IN ('draft','review','approved','published','deprecated')
   ELSE status IN ('draft','reviewed','published','archived') END
 );
--- During the intake stage, no v2 row can be promoted via a direct table write
--- or an old editor. Replace this draft/review-only condition in the shared
--- editorial publisher when its rights, approval and history checks exist.
+-- Record editorial decisions on the existing knowledge row, without a new table.
+ALTER TABLE public.learning_objectives ADD COLUMN pcs_editorial jsonb NOT NULL DEFAULT '[]'::jsonb;
+-- Published knowledge is public; all other states are private. The lifecycle
+-- trigger and RPC below guard editorial decisions and immutable content.
 ALTER TABLE public.learning_objectives ADD CONSTRAINT learning_objectives_pcs_v2_intake_check CHECK (
   CASE WHEN objective_type='knowledge' OR coalesce(pcs_version ~* '^(PCS[- ]?)?v?2([.]|$)',false)
       OR coalesce(source_json ? 'metadata' OR source_json ? 'knowledge',false) THEN
-    coalesce(objective_type='knowledge' AND pcs_version='2.0' AND status IN ('draft','review') AND NOT is_public
+    coalesce(objective_type='knowledge' AND pcs_version='2.0' AND status IN ('draft','review','approved','published','deprecated')
+      AND is_public=(status='published') AND jsonb_typeof(pcs_editorial)='array'
       AND public.pcs_v2_valid(source_json)
       AND pcs_key=source_json#>>'{metadata,id}'
       AND version::text=source_json#>>'{metadata,version}'
@@ -120,22 +122,59 @@ ALTER TABLE public.learning_objectives ADD CONSTRAINT learning_objectives_pcs_v2
 );
 CREATE UNIQUE INDEX learning_objectives_v2_stable_id_uniq ON public.learning_objectives(pcs_key) WHERE pcs_version='2.0';
 
--- Prevent converting an existing v2 draft into a legacy published skill
--- by relabeling all of its discriminator columns in one UPDATE.
+-- One editorial path. Ordinary clients cannot mutate v2 rows directly;
+-- the existing import RPC and the editorial transition RPC run as their owner.
+-- Privileged database owners remain trusted migration operators.
 CREATE FUNCTION public.pcs_v2_preserve_identity()
 RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $identity$
+DECLARE
+  last_event jsonb;
+  writer name;
 BEGIN
-  IF OLD.pcs_version='2.0' AND (
+  SELECT pg_catalog.pg_get_userbyid(proowner) INTO writer
+  FROM pg_catalog.pg_proc WHERE oid='public.pcs_import(jsonb,text)'::regprocedure;
+  IF TG_OP='DELETE' THEN
+    IF OLD.pcs_version='2.0' THEN RAISE EXCEPTION 'PCS v2 deletion requires the version lifecycle'; END IF;
+    RETURN OLD;
+  END IF;
+  IF TG_OP='UPDATE' AND OLD.pcs_version='2.0' AND (
     NEW.pcs_version IS DISTINCT FROM OLD.pcs_version OR NEW.objective_type IS DISTINCT FROM OLD.objective_type
     OR NEW.pcs_key IS DISTINCT FROM OLD.pcs_key OR NEW.topic_id IS DISTINCT FROM OLD.topic_id OR NEW.version IS DISTINCT FROM OLD.version
+    OR NEW.source_json#>>'{metadata,subject}' IS DISTINCT FROM OLD.source_json#>>'{metadata,subject}'
+    OR NEW.source_json#>>'{metadata,program}' IS DISTINCT FROM OLD.source_json#>>'{metadata,program}'
   ) THEN RAISE EXCEPTION 'PCS v2 identity and version cannot be rewritten'; END IF;
+  IF NEW.pcs_version IS DISTINCT FROM '2.0' THEN RETURN NEW; END IF;
+  IF current_user IS DISTINCT FROM writer THEN RAISE EXCEPTION 'Use the PCS editorial or import RPC'; END IF;
+  IF TG_OP='INSERT' THEN
+    IF NEW.status<>'draft' OR NEW.pcs_editorial<>'[]'::jsonb THEN RAISE EXCEPTION 'PCS v2 must start as draft'; END IF;
+    RETURN NEW;
+  END IF;
+  IF OLD.pcs_version IS DISTINCT FROM '2.0' THEN RAISE EXCEPTION 'Cannot relabel legacy as PCS v2'; END IF;
+  IF OLD.status<>'draft' AND (NEW.source_json #- '{metadata,status}') IS DISTINCT FROM (OLD.source_json #- '{metadata,status}') THEN
+    RAISE EXCEPTION 'Reviewed PCS content is immutable; return to draft before editing';
+  END IF;
+  IF NEW.status IS DISTINCT FROM OLD.status THEN
+    IF NOT ((OLD.status='draft' AND NEW.status='review') OR (OLD.status='review' AND NEW.status IN ('draft','approved'))
+      OR (OLD.status='approved' AND NEW.status='published') OR (OLD.status='published' AND NEW.status='deprecated')) THEN
+      RAISE EXCEPTION 'Invalid PCS editorial transition';
+    END IF;
+    last_event := NEW.pcs_editorial->-1;
+    IF jsonb_array_length(NEW.pcs_editorial)<>jsonb_array_length(OLD.pcs_editorial)+1
+      OR (NEW.pcs_editorial - (jsonb_array_length(NEW.pcs_editorial)-1)) IS DISTINCT FROM OLD.pcs_editorial
+      OR last_event->>'from' IS DISTINCT FROM OLD.status OR last_event->>'to' IS DISTINCT FROM NEW.status
+      OR last_event->>'actor' IS DISTINCT FROM auth.uid()::text OR auth.uid() IS NULL
+      OR last_event->>'content_fingerprint' IS DISTINCT FROM md5((NEW.source_json #- '{metadata,status}')::text)
+      OR (NEW.status='approved' AND coalesce(btrim(last_event->>'rights_basis'),'')='')
+    THEN RAISE EXCEPTION 'PCS editorial decision required'; END IF;
+  ELSIF NEW.pcs_editorial IS DISTINCT FROM OLD.pcs_editorial THEN
+    RAISE EXCEPTION 'PCS editorial history cannot be rewritten';
+  END IF;
   RETURN NEW;
 END;
 $identity$;
 REVOKE ALL ON FUNCTION public.pcs_v2_preserve_identity() FROM PUBLIC, anon, authenticated;
-CREATE TRIGGER pcs_v2_preserve_identity BEFORE UPDATE ON public.learning_objectives
+CREATE TRIGGER pcs_v2_preserve_identity BEFORE INSERT OR UPDATE OR DELETE ON public.learning_objectives
 FOR EACH ROW EXECUTE FUNCTION public.pcs_v2_preserve_identity();
-
 
 -- Keep the existing RPC as the only public entry point; its old implementation
 -- remains an internal compatibility branch, not an exposed second importer.
@@ -200,3 +239,65 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.pcs_import(jsonb,text) FROM PUBLIC, anon, service_role;
 GRANT EXECUTE ON FUNCTION public.pcs_import(jsonb,text) TO authenticated;
+
+-- Minimal knowledge lifecycle, reused by the existing admin objective screen.
+-- No implicit approval on import. The expected canonical document prevents
+-- approval of a stale preview. Rights are an explicit editor attestation,
+-- not an automatic inference from a reference or an existing resource.
+CREATE FUNCTION public.pcs_editorial_transition(p_id uuid, p_expected jsonb, p_next text, p_note text DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $editorial$
+DECLARE
+  v public.learning_objectives%ROWTYPE;
+  ref_id text;
+  next_payload jsonb;
+  event jsonb;
+BEGIN
+  IF NOT coalesce(public.has_role(auth.uid(),'admin'),false) THEN RAISE EXCEPTION 'Only admins can review PCS'; END IF;
+  -- Serialize graph publication/deprecation, including checks of reverse links.
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('pathy-pcs-v2-editorial',0));
+  SELECT * INTO v FROM public.learning_objectives WHERE id=p_id FOR UPDATE;
+  IF NOT FOUND OR v.pcs_version IS DISTINCT FROM '2.0' OR v.objective_type IS DISTINCT FROM 'knowledge' THEN
+    RAISE EXCEPTION 'PCS v2 knowledge not found';
+  END IF;
+  IF p_expected IS DISTINCT FROM v.source_json THEN RAISE EXCEPTION 'PCS changed; reload before review'; END IF;
+  IF NOT ((v.status='draft' AND p_next='review') OR (v.status='review' AND p_next IN ('draft','approved'))
+    OR (v.status='approved' AND p_next='published') OR (v.status='published' AND p_next='deprecated')) THEN
+    RAISE EXCEPTION 'Invalid PCS editorial transition';
+  END IF;
+  IF NOT public.pcs_v2_valid(v.source_json) OR NOT EXISTS (
+    SELECT 1 FROM public.topics t JOIN public.curriculum_topic_meta c ON c.topic_id=t.id
+    JOIN public.subject_programs p ON p.subject_id=t.subject_id
+    WHERE t.id=v.topic_id AND c.review_status='approved'
+    AND t.subject_id=(v.source_json#>>'{metadata,subject}')::uuid
+    AND p.id=(v.source_json#>>'{metadata,program}')::uuid
+    AND (v.source_json#>>'{metadata,subtopic}' IS NULL OR t.parent_topic_id=(v.source_json#>>'{metadata,topic}')::uuid)
+  ) THEN RAISE EXCEPTION 'PCS curriculum or content is invalid'; END IF;
+  IF p_next='approved' AND coalesce(btrim(p_note),'')='' THEN RAISE EXCEPTION 'Explicit rights and editorial confirmation required'; END IF;
+  IF p_next='published' THEN
+    IF v.pcs_editorial->-1->>'to' IS DISTINCT FROM 'approved'
+      OR coalesce(btrim(v.pcs_editorial->-1->>'rights_basis'),'')=''
+      OR v.pcs_editorial->-1->>'content_fingerprint' IS DISTINCT FROM md5((v.source_json #- '{metadata,status}')::text)
+    THEN RAISE EXCEPTION 'Current content requires editorial approval'; END IF;
+    FOR ref_id IN SELECT jsonb_array_elements_text((v.source_json#>'{relations,prerequisites}') || (v.source_json#>'{relations,related}') || (v.source_json#>'{relations,next}')) LOOP
+      IF NOT EXISTS (SELECT 1 FROM public.learning_objectives r WHERE r.pcs_key=ref_id
+        AND r.pcs_version='2.0' AND r.objective_type='knowledge' AND r.status='published' AND r.is_public) THEN
+        RAISE EXCEPTION 'Unresolved published PCS relation: %',ref_id;
+      END IF;
+    END LOOP;
+  END IF;
+  IF p_next='deprecated' AND EXISTS (
+    SELECT 1 FROM public.learning_objectives r WHERE r.pcs_version='2.0' AND r.status='published'
+    AND ((r.source_json#>'{relations,prerequisites}') ? v.pcs_key OR (r.source_json#>'{relations,related}') ? v.pcs_key OR (r.source_json#>'{relations,next}') ? v.pcs_key)
+  ) THEN RAISE EXCEPTION 'Published PCS still references this knowledge'; END IF;
+  next_payload := jsonb_set(v.source_json,'{metadata,status}',to_jsonb(p_next));
+  event := jsonb_build_object('from',v.status,'to',p_next,'actor',auth.uid(),'at',now(),
+    'content_fingerprint',md5((next_payload #- '{metadata,status}')::text),'note',p_note,
+    'rights_basis',CASE WHEN p_next='approved' THEN btrim(p_note) ELSE NULL END);
+  UPDATE public.learning_objectives SET status=p_next,is_public=(p_next='published'),
+    source_json=next_payload,pcs_editorial=pcs_editorial || jsonb_build_array(event),updated_at=now()
+  WHERE id=p_id;
+  RETURN jsonb_build_object('id',p_id,'status',p_next);
+END;
+$editorial$;
+REVOKE ALL ON FUNCTION public.pcs_editorial_transition(uuid,jsonb,text,text) FROM PUBLIC, anon, service_role;
+GRANT EXECUTE ON FUNCTION public.pcs_editorial_transition(uuid,jsonb,text,text) TO authenticated;
