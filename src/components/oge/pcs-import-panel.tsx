@@ -18,6 +18,7 @@ export function PcsImportPanel({ json, filename, canWrite, onReset }: {
     try {
       const result = await previewFn({ data: { json } });
       setPreview(result);
+      if (result.kind === "knowledge") setMode("update");
     } catch (e) { setMessage(String(e)); }
     setBusy(false);
   }
@@ -41,9 +42,10 @@ export function PcsImportPanel({ json, filename, canWrite, onReset }: {
     {preview && !preview.ok && <ul className="text-sm text-destructive">{(Array.isArray(preview.errors) ? preview.errors : [{ path: "root", message: "Неизвестная ошибка PCS" }]).map((e:any,i:number)=><li key={i}>{e.path}: {e.message}</li>)}</ul>}
     {preview?.ok && <div className="space-y-3">
       <p>Тип: {preview.kind}; предмет: {preview.summary?.subject}; программа: {preview.summary?.program || "—"}</p>
-      <p className="text-sm">Структура PCS подтверждена. Перед импортом выберите, что сделать с существующим материалом.</p>
+      <p className="text-sm">{preview.kind === "knowledge" ? "PCS v2: будет сохранён только черновик знания. Публикация требует редакционной проверки." : "Структура PCS подтверждена. Перед импортом выберите, что сделать с существующим материалом."}</p>
+      {preview.kind === "knowledge" && preview.summary?.unresolved_relations?.length > 0 && <p className="text-sm">Ещё не опубликованы связанные знания: {preview.summary.unresolved_relations.join(", ")}</p>}
       <select className="border rounded px-2 py-1" value={mode} onChange={e=>setMode(e.target.value as typeof mode)}>
-        <option value="update">Обновить</option><option value="new_version">Новая версия</option><option value="skip">Не импортировать</option>
+        <option value="update">Обновить</option>{preview.kind !== "knowledge" && <option value="new_version">Новая версия</option>}<option value="skip">Не импортировать</option>
       </select>
       <Button disabled={busy || !canWrite || mode === "skip"} onClick={()=>void save()}>Импортировать PCS</Button>
     </div>}
