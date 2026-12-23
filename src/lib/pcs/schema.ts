@@ -129,7 +129,7 @@ export const pcsKnowledgeSchema = z.object({
   metadata: z.object({
     id: stableId,
     version: versionNumber,
-    status: z.enum(["draft", "review", "approved", "published", "deprecated"]),
+    status: z.enum(["draft", "review", "approved", "published", "deprecated", "archived"]),
     created_at: z.string().optional(),
     updated_at: z.string().optional(),
     education_system: nonBlank,
