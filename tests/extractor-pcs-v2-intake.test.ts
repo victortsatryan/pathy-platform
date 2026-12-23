@@ -114,10 +114,46 @@ describe("PCS v2 SQL migration and existing RPC", () => {
   });
   it("does not allow publication or legacy relabeling through direct updates", async () => {
     await db.exec("RESET ROLE");
-    await expect(db.exec("UPDATE public.learning_objectives SET status='published',is_public=true,source_json=jsonb_set(source_json,'{metadata,status}',to_jsonb('published'::text)) WHERE pcs_key='SYN-K-001'")).rejects.toThrow(/learning_objectives_pcs_v2_intake_check/);
+    await expect(db.exec("UPDATE public.learning_objectives SET status='published',is_public=true,source_json=jsonb_set(source_json,'{metadata,status}',to_jsonb('published'::text)) WHERE pcs_key='SYN-K-001'")).rejects.toThrow(/Invalid PCS editorial transition/);
     await expect(db.exec("UPDATE public.learning_objectives SET pcs_version=NULL,objective_type='skill',source_json=NULL,status='published',is_public=true WHERE pcs_key='SYN-K-001'")).rejects.toThrow();
     expect((await db.query("SELECT count(*)::int AS n FROM public.learning_objectives WHERE pcs_key='SYN-K-001'")).rows).toEqual([{ n: 1 }]);
     await db.exec("SET ROLE authenticated");
+  });
+  it("guards review, explicit rights, resolved references, publication and immutable content", async () => {
+    await db.exec("RESET ROLE");
+    await db.exec("GRANT SELECT, UPDATE ON public.learning_objectives TO authenticated");
+    await db.exec("SET ROLE authenticated");
+    const transition = async (id: string, expected: any, next: string, note: string | null = null) =>
+      db.query("SELECT public.pcs_editorial_transition($1,$2::jsonb,$3,$4)", [id,JSON.stringify(expected),next,note]);
+    const stage = async (id: string, payload: any, next: string, note: string | null = null) => {
+      await transition(id,payload,next,note);
+      payload.metadata.status=next;
+    };
+    const main=fixture(); main.metadata.id="SYN-K-EDITORIAL";
+    const id=(await call(main)).rows[0].result.learning_objective_id;
+    await expect(transition(id,main,"published")).rejects.toThrow(/Invalid PCS editorial transition/);
+    await expect(db.exec("UPDATE public.learning_objectives SET status='review' WHERE pcs_key='SYN-K-EDITORIAL'")).rejects.toThrow(/Use the PCS editorial or import RPC/);
+    const stale=fixture(); stale.metadata.id=main.metadata.id; stale.knowledge.rule="Stale";
+    await expect(transition(id,stale,"review")).rejects.toThrow(/PCS changed/);
+    await stage(id,main,"review");
+    await expect(transition(id,main,"approved"," ")).rejects.toThrow(/Explicit rights/);
+    await stage(id,main,"approved","Synthetic independently written fixture; checked.");
+    await expect(transition(id,main,"published")).rejects.toThrow(/Unresolved published PCS relation/);
+    const related: { id: string; payload: any }[]=[];
+    for (const key of ["SYN-K-002","SYN-K-003"]) {
+      const payload=fixture(); payload.metadata.id=key; payload.relations.prerequisites=[]; payload.relations.related=[];
+      const rid=(await call(payload)).rows[0].result.learning_objective_id;
+      await stage(rid,payload,"review"); await stage(rid,payload,"approved","Synthetic author permission"); await stage(rid,payload,"published");
+      related.push({id:rid,payload});
+    }
+    await stage(id,main,"published");
+    expect((await db.query("SELECT status,is_public,pcs_editorial FROM public.learning_objectives WHERE pcs_key='SYN-K-EDITORIAL'")).rows[0]).toMatchObject({status:"published",is_public:true,pcs_editorial:[{to:"review"},{to:"approved",rights_basis:"Synthetic independently written fixture; checked."},{to:"published"}]});
+    await expect(transition(related[0].id,related[0].payload,"deprecated")).rejects.toThrow(/still references/);
+    const old=fixture(); old.metadata.id=main.metadata.id;
+    await expect(call(old)).rejects.toThrow(/conflicts/);
+    await stage(id,main,"deprecated");
+    expect((await db.query("SELECT status,is_public FROM public.learning_objectives WHERE pcs_key='SYN-K-EDITORIAL'")).rows).toEqual([{status:"deprecated",is_public:false}]);
+    await stage(related[0].id,related[0].payload,"deprecated");
   });
   it("keeps legacy delegation and denies the internal RPC and ordinary users", async () => {
     expect((await call({ pcs_version: "1.0", learning_objective: { key: "legacy-other" } })).rows[0].result).toMatchObject({ legacy: true });
