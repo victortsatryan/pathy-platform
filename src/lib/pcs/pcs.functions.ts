@@ -2,12 +2,46 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { pcsSchema, pcsDiagnosticSchema, detectPcsKind } from "./schema";
+import { pcsSchema, pcsDiagnosticSchema, detectPcsKind, validatePcsKnowledgeIntake, pcsKnowledgeSchema, type PcsKnowledgePayload } from "./schema";
 
 async function assertAdmin(supabase: any, userId: string) {
   const { data, error } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
   if (error) throw error;
   if (!data) throw new Error("Только для администраторов");
+}
+
+// Resolve only existing curriculum records. The RPC repeats these checks
+// under the same transaction; preview is not an authorization boundary.
+async function resolveKnowledge(sb: any, p: PcsKnowledgePayload) {
+  const m = p.metadata;
+  const topicId = m.subtopic ?? m.topic;
+  const [subject, program, topic, meta, existing] = await Promise.all([
+    sb.from("subjects").select("id,name").eq("id", m.subject).maybeSingle(),
+    sb.from("subject_programs").select("id,title,subject_id").eq("id", m.program).maybeSingle(),
+    sb.from("topics").select("id,title,subject_id,parent_topic_id").eq("id", topicId).maybeSingle(),
+    sb.from("curriculum_topic_meta").select("review_status").eq("topic_id", topicId).maybeSingle(),
+    sb.from("learning_objectives").select("id,topic_id,objective_type,pcs_version,status,version").eq("pcs_key", m.id),
+  ]);
+  for (const r of [subject, program, topic, meta, existing]) if (r.error) throw r.error;
+  if (!subject.data || program.data?.subject_id !== m.subject || topic.data?.subject_id !== m.subject ||
+      meta.data?.review_status !== "approved" || (m.subtopic && topic.data?.parent_topic_id !== m.topic)) {
+    throw new Error("PCS v2: выберите существующую утвержденную тему и программу того же предмета");
+  }
+  if ((existing.data ?? []).some((row: any) => row.topic_id !== topicId || row.objective_type !== "knowledge" || row.pcs_version !== "2.0")) {
+    throw new Error("PCS v2: идентификатор уже используется другой учебной единицей");
+  }
+  const ids = [...p.relations.prerequisites, ...p.relations.related, ...p.relations.next];
+  let resolved = new Set<string>();
+  if (ids.length) {
+    const refs = await sb.from("learning_objectives").select("pcs_key").in("pcs_key", ids)
+      .eq("objective_type", "knowledge").eq("pcs_version", "2.0").eq("status", "published").eq("is_public", true);
+    if (refs.error) throw refs.error;
+    resolved = new Set((refs.data ?? []).map((r: any) => r.pcs_key));
+  }
+  return {
+    subject: subject.data.name, program: program.data.title, topic: topic.data.title,
+    existing: (existing.data ?? []).length > 0, unresolved: ids.filter(id => !resolved.has(id)),
+  };
 }
 
 export const amIContentAdmin = createServerFn({ method: "GET" })
@@ -56,6 +90,21 @@ export const pcsPreviewImport = createServerFn({ method: "POST" })
     const sb = context.supabase as any;
     await assertAdmin(sb, context.userId);
     const kind = detectPcsKind(data.json);
+
+    if (kind === "knowledge") {
+      const parsed = validatePcsKnowledgeIntake(data.json);
+      if (!parsed.success) return { ok: false, kind, errors: parsed.error.issues.map(i => ({ path: i.path.join("."), message: i.message })) };
+      try {
+        const resolved = await resolveKnowledge(sb, parsed.data);
+        return { ok: true, kind, summary: {
+          subject: resolved.subject, program: resolved.program, topic: resolved.topic,
+          learning_objective: parsed.data.metadata.learning_objective, pcs_version: "2.0",
+          status: "draft", unresolved_relations: resolved.unresolved,
+        }, resolved: { subject_exists: true, program_exists: true, lo_exists: resolved.existing } };
+      } catch (e) {
+        return { ok: false, kind, errors: [{ path: "metadata", message: e instanceof Error ? e.message : String(e) }] };
+      }
+    }
 
     if (kind === "diagnostic_test") {
       const parsed = pcsDiagnosticSchema.safeParse(data.json);
@@ -172,6 +221,19 @@ export const pcsRunImport = createServerFn({ method: "POST" })
     const sb = context.supabase as any;
     await assertAdmin(sb, context.userId);
     const kind = detectPcsKind(data.json);
+    if (kind === "knowledge") {
+      const p = validatePcsKnowledgeIntake(data.json);
+      if (!p.success) throw new Error("PCS v2: " + p.error.issues.map(i => i.message).join("; "));
+      if (data.mode === "new_version") throw new Error("Версии PCS v2 создаются редакционным механизмом; здесь только первичный черновик");
+      await resolveKnowledge(sb, p.data);
+      const { data: rpc, error } = await sb.rpc("pcs_import", { payload: p.data, mode: data.mode });
+      if (error) throw new Error(error.message);
+      await sb.from("content_imports").insert({
+        filename: data.filename, imported_by: context.userId, pcs_version: "2.0",
+        status: "success", rows_created: rpc?.created ?? 0, rows_updated: rpc?.updated ?? 0, summary: rpc as any,
+      });
+      return { ok: true, kind, result: rpc };
+    }
     const schema = kind === "diagnostic_test" ? pcsDiagnosticSchema : pcsSchema;
     const parsed = schema.safeParse(data.json);
     if (!parsed.success) {
@@ -243,7 +305,28 @@ export const pcsGetLearningObjective = createServerFn({ method: "GET" })
       sb.from("lo_diagnostic_settings").select("*").eq("learning_objective_id", data.id).maybeSingle(),
     ]);
     if (!lo) throw new Error("Не найдено");
-    return { lo, examples: examples ?? [], patterns: patterns ?? [], sources: sources ?? [], diagnostic: diag };
+    const parsedKnowledge = lo.objective_type === "knowledge" && lo.pcs_version === "2.0"
+      ? pcsKnowledgeSchema.safeParse(lo.source_json) : null;
+    if (parsedKnowledge && !parsedKnowledge.success) throw new Error("Некорректная структура сохраненного PCS v2");
+    return { lo, knowledge: parsedKnowledge?.success ? parsedKnowledge.data : null, examples: examples ?? [], patterns: patterns ?? [], sources: sources ?? [], diagnostic: diag };
+  });
+
+// Explicit editorial action on the exact reviewed document, separate from intake.
+export const pcsEditorialTransition = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({
+    id: z.string().uuid(), expected: pcsKnowledgeSchema,
+    next: z.enum(["draft", "review", "approved", "published", "deprecated"]),
+    note: z.string().max(4000).optional(),
+  }).parse(i))
+  .handler(async ({ context, data }) => {
+    const sb = context.supabase as any;
+    await assertAdmin(sb, context.userId);
+    const { data: result, error } = await sb.rpc("pcs_editorial_transition", {
+      p_id: data.id, p_expected: data.expected, p_next: data.next, p_note: data.note ?? null,
+    });
+    if (error) throw new Error(error.message);
+    return result as { id: string; status: string };
   });
 
 export const pcsListLearningObjectives = createServerFn({ method: "GET" })
