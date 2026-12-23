@@ -254,3 +254,245 @@ END;
 $editorial$;
 REVOKE ALL ON FUNCTION public.pcs_editorial_transition(uuid,jsonb,text,text) FROM PUBLIC, anon, service_role;
 GRANT EXECUTE ON FUNCTION public.pcs_editorial_transition(uuid,jsonb,text,text) TO authenticated;
+
+-- Content revisions share one administrative state machine. Old published
+-- baseline content is protected; initial legacy intake remains compatible
+-- until LIB-01. No existing row content or publication state is rewritten.
+CREATE FUNCTION public.content_revision_fingerprint(p jsonb)
+RETURNS text LANGUAGE sql IMMUTABLE SET search_path=pg_catalog AS $fp$
+ SELECT md5((p-ARRAY['status','is_public','is_published','revision_state','revision_events','updated_at'])::text)
+$fp$;
+
+ALTER TABLE public.materials ADD COLUMN revision_state text,
+ ADD COLUMN revision_events jsonb NOT NULL DEFAULT '[]'::jsonb,
+ ADD CONSTRAINT materials_revision_lifecycle_check CHECK (jsonb_typeof(revision_events)='array' AND (
+   (revision_state IS NULL AND revision_parent_id IS NULL AND revision_events='[]'::jsonb)
+   OR (revision_state IN ('draft','review','approved','published','deprecated','archived') AND ((revision_state='published' AND status='published' AND is_public)
+      OR (revision_state IN ('draft','review','approved','deprecated','archived') AND NOT is_public AND status=CASE WHEN revision_state IN ('deprecated','archived') THEN 'archived' WHEN revision_state IN ('review','approved') THEN 'reviewed' ELSE 'draft' END)))));
+CREATE UNIQUE INDEX materials_one_published_revision ON public.materials((coalesce(revision_root_id,id))) WHERE status='published' AND is_public;
+CREATE OR REPLACE FUNCTION public.materials_revision_identity_guard()
+RETURNS trigger LANGUAGE plpgsql SET search_path='' AS $guard$
+DECLARE writer name; protected boolean;
+BEGIN
+ SELECT pg_catalog.pg_get_userbyid(proowner) INTO writer FROM pg_catalog.pg_proc
+ WHERE oid='public.content_revision_transition(text,uuid,text,text,text,text)'::regprocedure;
+ IF TG_OP='DELETE' THEN
+   IF OLD.status IN ('published','archived') OR OLD.revision_state IS NOT NULL OR OLD.revision_parent_id IS NOT NULL THEN
+     RAISE EXCEPTION 'Published or managed revision cannot be deleted';
+   END IF;
+   RETURN OLD;
+ END IF;
+ IF TG_OP='INSERT' THEN
+   IF NEW.revision_state IS NOT NULL OR NEW.revision_parent_id IS NOT NULL OR NEW.revision_events<>'[]'::jsonb THEN
+     IF current_user IS DISTINCT FROM writer OR NEW.revision_state IS DISTINCT FROM 'draft' OR NEW.revision_events<>'[]'::jsonb THEN
+       RAISE EXCEPTION 'Use the content revision writer';
+     END IF;
+   END IF;
+   RETURN NEW;
+ END IF;
+ IF NEW.id IS DISTINCT FROM OLD.id OR NEW.revision_root_id IS DISTINCT FROM OLD.revision_root_id
+ OR NEW.revision_parent_id IS DISTINCT FROM OLD.revision_parent_id OR NEW.revision_label IS DISTINCT FROM OLD.revision_label
+ OR NEW.revision_info IS DISTINCT FROM OLD.revision_info THEN RAISE EXCEPTION 'Revision identity and provenance cannot be rewritten'; END IF;
+ protected:=(OLD.status IN ('published','archived') OR OLD.revision_state IS NOT NULL OR OLD.revision_parent_id IS NOT NULL);
+ IF protected OR NEW.revision_state IS NOT NULL OR NEW.revision_events IS DISTINCT FROM OLD.revision_events THEN
+   IF current_user IS DISTINCT FROM writer THEN
+     IF (to_jsonb(NEW)-'updated_at') IS DISTINCT FROM (to_jsonb(OLD)-'updated_at') THEN RAISE EXCEPTION 'Use the content revision writer'; END IF;
+   ELSIF ((OLD.status IN ('published','archived')) OR OLD.revision_state IN ('review','approved','published','deprecated','archived')) AND
+     public.content_revision_fingerprint(to_jsonb(NEW)) IS DISTINCT FROM public.content_revision_fingerprint(to_jsonb(OLD)) THEN
+     RAISE EXCEPTION 'Reviewed or published revision is immutable';
+   END IF;
+ END IF;
+ RETURN NEW;
+END;
+$guard$;
+DROP TRIGGER materials_revision_identity_guard ON public.materials;
+CREATE TRIGGER materials_revision_identity_guard BEFORE INSERT OR UPDATE OR DELETE ON public.materials
+FOR EACH ROW EXECUTE FUNCTION public.materials_revision_identity_guard();
+
+ALTER TABLE public.tasks ADD COLUMN revision_state text,
+ ADD COLUMN revision_events jsonb NOT NULL DEFAULT '[]'::jsonb,
+ ADD CONSTRAINT tasks_revision_lifecycle_check CHECK (jsonb_typeof(revision_events)='array' AND (
+   (revision_state IS NULL AND revision_parent_id IS NULL AND revision_events='[]'::jsonb)
+   OR (revision_state IN ('draft','review','approved','published','deprecated','archived') AND (is_published=(revision_state='published')))));
+CREATE UNIQUE INDEX tasks_one_published_revision ON public.tasks((coalesce(revision_root_id,id))) WHERE is_published;
+CREATE OR REPLACE FUNCTION public.tasks_revision_identity_guard()
+RETURNS trigger LANGUAGE plpgsql SET search_path='' AS $guard$
+DECLARE writer name; protected boolean;
+BEGIN
+ SELECT pg_catalog.pg_get_userbyid(proowner) INTO writer FROM pg_catalog.pg_proc
+ WHERE oid='public.content_revision_transition(text,uuid,text,text,text,text)'::regprocedure;
+ IF TG_OP='DELETE' THEN
+   IF OLD.is_published OR OLD.revision_state IS NOT NULL OR OLD.revision_parent_id IS NOT NULL THEN
+     RAISE EXCEPTION 'Published or managed revision cannot be deleted';
+   END IF;
+   RETURN OLD;
+ END IF;
+ IF TG_OP='INSERT' THEN
+   IF NEW.revision_state IS NOT NULL OR NEW.revision_parent_id IS NOT NULL OR NEW.revision_events<>'[]'::jsonb THEN
+     IF current_user IS DISTINCT FROM writer OR NEW.revision_state IS DISTINCT FROM 'draft' OR NEW.revision_events<>'[]'::jsonb THEN
+       RAISE EXCEPTION 'Use the content revision writer';
+     END IF;
+   END IF;
+   RETURN NEW;
+ END IF;
+ IF NEW.id IS DISTINCT FROM OLD.id OR NEW.revision_root_id IS DISTINCT FROM OLD.revision_root_id
+ OR NEW.revision_parent_id IS DISTINCT FROM OLD.revision_parent_id OR NEW.revision_label IS DISTINCT FROM OLD.revision_label
+ OR NEW.revision_info IS DISTINCT FROM OLD.revision_info THEN RAISE EXCEPTION 'Revision identity and provenance cannot be rewritten'; END IF;
+ protected:=(OLD.is_published OR OLD.revision_state IS NOT NULL OR OLD.revision_parent_id IS NOT NULL);
+ IF protected OR NEW.revision_state IS NOT NULL OR NEW.revision_events IS DISTINCT FROM OLD.revision_events THEN
+   IF current_user IS DISTINCT FROM writer THEN
+     IF (to_jsonb(NEW)-'updated_at') IS DISTINCT FROM (to_jsonb(OLD)-'updated_at') THEN RAISE EXCEPTION 'Use the content revision writer'; END IF;
+   ELSIF ((OLD.is_published) OR OLD.revision_state IN ('review','approved','published','deprecated','archived')) AND
+     public.content_revision_fingerprint(to_jsonb(NEW)) IS DISTINCT FROM public.content_revision_fingerprint(to_jsonb(OLD)) THEN
+     RAISE EXCEPTION 'Reviewed or published revision is immutable';
+   END IF;
+ END IF;
+ RETURN NEW;
+END;
+$guard$;
+DROP TRIGGER tasks_revision_identity_guard ON public.tasks;
+CREATE TRIGGER tasks_revision_identity_guard BEFORE INSERT OR UPDATE OR DELETE ON public.tasks
+FOR EACH ROW EXECUTE FUNCTION public.tasks_revision_identity_guard();
+-- Keep the source-unit identity and dedup keys on root rows. Successors
+-- retain actual source provenance; adapters select the root then active row.
+DROP INDEX IF EXISTS public.materials_extractor_unit_unique;
+DROP INDEX IF EXISTS public.uniq_extractor_unit_key;
+DROP INDEX IF EXISTS public.uniq_materials_dedup;
+CREATE UNIQUE INDEX materials_extractor_unit_unique ON public.materials ((extractor_metadata->>'unit_id')) WHERE extractor_metadata->>'unit_id' IS NOT NULL AND revision_root_id IS NULL;
+CREATE UNIQUE INDEX uniq_extractor_unit_key ON public.materials ((extractor_metadata->>'unit_key')) WHERE extractor_metadata IS NOT NULL AND extractor_metadata ? 'unit_key' AND revision_root_id IS NULL;
+CREATE UNIQUE INDEX uniq_materials_dedup ON public.materials (subject_id,COALESCE(topic_id,'00000000-0000-0000-0000-000000000000'::uuid),lower(title),COALESCE(source_url,'')) WHERE extractor_metadata IS NULL AND revision_root_id IS NULL;
+
+CREATE FUNCTION public.content_revision_transition(p_kind text,p_id uuid,p_expected_state text,p_fingerprint text,p_next text,p_note text DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $transition$
+DECLARE root_id uuid; parent_id uuid; state text; prior_state text; payload jsonb; prior_payload jsonb;
+ events jsonb; event jsonb; fp text; prior_id uuid;
+BEGIN
+ IF auth.uid() IS NULL OR NOT coalesce(public.has_role(auth.uid(),'admin'),false) THEN RAISE EXCEPTION 'Only admins can review content revisions'; END IF;
+ IF p_kind NOT IN ('material','task') OR p_kind IS NULL OR p_next IS NULL OR p_expected_state IS NULL OR p_fingerprint IS NULL THEN RAISE EXCEPTION 'Invalid revision request'; END IF;
+ IF p_kind='material' THEN SELECT coalesce(revision_root_id,id) INTO root_id FROM public.materials WHERE id=p_id;
+ ELSE SELECT coalesce(revision_root_id,id) INTO root_id FROM public.tasks WHERE id=p_id; END IF;
+ IF root_id IS NULL THEN RAISE EXCEPTION 'Revision not found'; END IF;
+ PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('pathy-content-revision:'||p_kind||':'||root_id,0));
+ IF p_kind='material' THEN
+  SELECT to_jsonb(m),coalesce(revision_state,CASE WHEN status='published' AND is_public THEN 'published' WHEN status='archived' THEN 'archived' ELSE 'draft' END),revision_parent_id,revision_events
+   INTO payload,state,parent_id,events FROM public.materials m WHERE id=p_id FOR UPDATE;
+ ELSE
+  SELECT to_jsonb(t),coalesce(revision_state,CASE WHEN is_published THEN 'published' ELSE 'draft' END),revision_parent_id,revision_events
+   INTO payload,state,parent_id,events FROM public.tasks t WHERE id=p_id FOR UPDATE;
+ END IF;
+ IF payload IS NULL THEN RAISE EXCEPTION 'Revision not found'; END IF;
+ fp:=public.content_revision_fingerprint(payload);
+ IF fp IS DISTINCT FROM p_fingerprint THEN RAISE EXCEPTION 'Content changed; reload before review'; END IF;
+ IF state=p_next AND events->-1->>'from'=p_expected_state AND events->-1->>'to'=p_next
+ AND events->-1->>'actor'=auth.uid()::text AND events->-1->>'note' IS NOT DISTINCT FROM p_note THEN
+  RETURN jsonb_build_object('id',p_id,'state',state,'fingerprint',fp);
+ END IF;
+ IF state IS DISTINCT FROM p_expected_state OR NOT ((state='draft' AND p_next='review') OR (state='review' AND p_next IN ('draft','approved')) OR (state='approved' AND p_next='published') OR (state='published' AND p_next='deprecated') OR (state='deprecated' AND p_next='archived')) THEN
+  RAISE EXCEPTION 'Invalid editorial transition';
+ END IF;
+ IF p_next IN ('approved','deprecated') AND coalesce(btrim(p_note),'')='' THEN RAISE EXCEPTION 'Explicit rights or withdrawal reason required'; END IF;
+ IF p_next='published' THEN
+  IF events->-1->>'to' IS DISTINCT FROM 'approved' OR events->-1->>'fingerprint' IS DISTINCT FROM fp OR coalesce(btrim(events->-1->>'note'),'')='' THEN RAISE EXCEPTION 'Current content requires approval'; END IF;
+  IF NOT EXISTS(SELECT 1 FROM public.topics t JOIN public.curriculum_topic_meta c ON c.topic_id=t.id WHERE t.id=(payload->>'topic_id')::uuid AND t.subject_id=(payload->>'subject_id')::uuid AND c.review_status='approved') THEN RAISE EXCEPTION 'Approved curriculum topic required'; END IF;
+  IF payload->>'program_id' IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.subject_programs p WHERE p.id=(payload->>'program_id')::uuid AND p.subject_id=(payload->>'subject_id')::uuid) THEN RAISE EXCEPTION 'Program mismatch'; END IF;
+  IF p_kind='task' AND (coalesce(btrim(payload->>'prompt'),'')='' OR coalesce(btrim(payload->>'answer_type'),'')='' OR payload->'correct_answer' IS NULL OR payload->'correct_answer'='null'::jsonb OR payload->'correct_answer'='""'::jsonb OR payload->'correct_answer'='[]'::jsonb OR payload->'correct_answer'='{}'::jsonb) THEN RAISE EXCEPTION 'Validated task and answer key required'; END IF;
+  IF p_kind='material' AND coalesce(btrim(payload->>'content_text'),'')='' AND coalesce(btrim(payload->>'file_url'),'')='' AND coalesce(btrim(payload->>'video_url'),'')='' AND coalesce(btrim(payload->>'source_url'),'')='' THEN RAISE EXCEPTION 'Resource content required'; END IF;
+  IF parent_id IS NOT NULL THEN
+   IF p_kind='material' THEN
+    SELECT to_jsonb(m),coalesce(revision_state,CASE WHEN status='published' AND is_public THEN 'published' ELSE 'draft' END) INTO prior_payload,prior_state FROM public.materials m WHERE id=parent_id AND coalesce(revision_root_id,id)=root_id FOR UPDATE;
+   ELSE
+    SELECT to_jsonb(t),coalesce(revision_state,CASE WHEN is_published THEN 'published' ELSE 'draft' END) INTO prior_payload,prior_state FROM public.tasks t WHERE id=parent_id AND coalesce(revision_root_id,id)=root_id FOR UPDATE;
+   END IF;
+   IF prior_state IS DISTINCT FROM 'published' THEN RAISE EXCEPTION 'Active predecessor changed'; END IF;
+   event:=jsonb_build_object('from','published','to','deprecated','actor',auth.uid(),'at',now(),'note','Superseded','successor_id',p_id,'fingerprint',public.content_revision_fingerprint(prior_payload));
+   IF p_kind='material' THEN
+    UPDATE public.materials SET status='archived',is_public=false,revision_state='deprecated',revision_events=revision_events||jsonb_build_array(event),updated_at=now() WHERE id=parent_id;
+    -- Preserve explicit curriculum associations of the exact predecessor.
+    INSERT INTO public.material_topic_links(material_id,topic_id,link_type,link_source,linked_by,linked_at)
+      SELECT p_id,topic_id,link_type,link_source,linked_by,linked_at FROM public.material_topic_links WHERE material_id=parent_id ON CONFLICT DO NOTHING;
+   ELSE
+    UPDATE public.tasks SET is_published=false,revision_state='deprecated',revision_events=revision_events||jsonb_build_array(event),updated_at=now() WHERE id=parent_id;
+   END IF;
+  END IF;
+ END IF;
+ IF p_next='deprecated' THEN
+  IF p_kind='material' THEN SELECT id INTO prior_id FROM public.materials WHERE revision_parent_id=p_id AND revision_state IN ('draft','review','approved');
+  ELSE SELECT id INTO prior_id FROM public.tasks WHERE revision_parent_id=p_id AND revision_state IN ('draft','review','approved'); END IF;
+  IF prior_id IS NOT NULL THEN RAISE EXCEPTION 'Finish successor review before withdrawal'; END IF;
+ END IF;
+ event:=jsonb_build_object('from',state,'to',p_next,'actor',auth.uid(),'at',now(),'note',p_note,'fingerprint',fp);
+ IF p_kind='material' THEN
+  UPDATE public.materials SET status=CASE WHEN p_next='published' THEN 'published' WHEN p_next IN ('deprecated','archived') THEN 'archived' WHEN p_next IN ('review','approved') THEN 'reviewed' ELSE 'draft' END,
+   is_public=(p_next='published'),revision_state=p_next,revision_events=revision_events||jsonb_build_array(event),updated_at=now() WHERE id=p_id;
+ ELSE UPDATE public.tasks SET is_published=(p_next='published'),revision_state=p_next,revision_events=revision_events||jsonb_build_array(event),updated_at=now() WHERE id=p_id; END IF;
+ RETURN jsonb_build_object('id',p_id,'state',p_next,'fingerprint',fp);
+END;
+$transition$;
+REVOKE ALL ON FUNCTION public.content_revision_transition(text,uuid,text,text,text,text) FROM PUBLIC,anon,service_role;
+GRANT EXECUTE ON FUNCTION public.content_revision_transition(text,uuid,text,text,text,text) TO authenticated;
+
+-- A single entry point for revisions of existing source/material/task roots.
+-- Changed published content becomes a private successor; unchanged content
+-- returns the active ID. Initial import remains with its existing adapter.
+CREATE FUNCTION public.content_stage_revision(p_kind text,p_identity text,p_patch jsonb,p_reason text,p_bump text DEFAULT 'minor',p_expected_text text DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $stage$
+DECLARE root_id uuid; active_id uuid; successor_id uuid; new_id uuid:=gen_random_uuid();
+ state text; current_payload jsonb; candidate jsonb; successor jsonb; label text; changes text[];
+ allowed text[]; info jsonb; f text; v_mat public.materials%ROWTYPE; v_task public.tasks%ROWTYPE;
+BEGIN
+ IF auth.uid() IS NULL OR NOT coalesce(public.has_role(auth.uid(),'admin'),false) THEN RAISE EXCEPTION 'Only admins can stage content revisions'; END IF;
+ IF p_kind IS NULL OR p_kind NOT IN ('material','task') OR jsonb_typeof(p_patch) IS DISTINCT FROM 'object' OR p_bump IS NULL OR p_bump NOT IN ('major','minor') OR coalesce(btrim(p_reason),'')='' OR length(p_reason)>4000 THEN RAISE EXCEPTION 'Invalid revision request'; END IF;
+ IF p_kind='material' THEN
+  SELECT coalesce(revision_root_id,id) INTO root_id FROM public.materials WHERE id=p_identity::uuid;
+  allowed:=ARRAY['description','content_text','title','material_type','source_name','source_url','video_url','image_url','difficulty','estimated_time_minutes','grade','license_type','license_note','file_url','language','extractor_metadata'];
+ ELSE
+  SELECT id INTO root_id FROM public.tasks WHERE task_key=p_identity AND revision_root_id IS NULL;
+  allowed:=ARRAY['prompt','answer_type','options','correct_answer','explanation','difficulty','exam_section','tags','source_url','task_type','title','source_name','estimated_time_minutes','exam_task_number'];
+ END IF;
+ IF (p_patch-allowed)<>'{}'::jsonb THEN RAISE EXCEPTION 'Patch may change only content fields'; END IF;
+ IF root_id IS NULL THEN RETURN jsonb_build_object('status','missing'); END IF;
+ PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('pathy-content-revision:'||p_kind||':'||root_id,0));
+ IF p_kind='material' THEN
+  SELECT to_jsonb(m),id,coalesce(revision_state,CASE WHEN status='published' AND is_public THEN 'published' WHEN status='archived' THEN 'archived' ELSE 'draft' END)
+   INTO current_payload,active_id,state FROM public.materials m WHERE coalesce(revision_root_id,id)=root_id AND status='published' AND is_public FOR UPDATE;
+  IF NOT FOUND THEN SELECT to_jsonb(m),id,coalesce(revision_state,CASE WHEN status='archived' THEN 'archived' ELSE 'draft' END) INTO current_payload,active_id,state FROM public.materials m WHERE id=root_id FOR UPDATE; END IF;
+ ELSE
+  SELECT to_jsonb(t),id,coalesce(revision_state,CASE WHEN is_published THEN 'published' ELSE 'draft' END)
+   INTO current_payload,active_id,state FROM public.tasks t WHERE coalesce(revision_root_id,id)=root_id AND is_published FOR UPDATE;
+  IF NOT FOUND THEN SELECT to_jsonb(t),id,coalesce(revision_state,'draft') INTO current_payload,active_id,state FROM public.tasks t WHERE id=root_id FOR UPDATE; END IF;
+ END IF;
+ IF current_payload IS NULL OR state NOT IN ('draft','published') THEN RAISE EXCEPTION 'No editable or active revision'; END IF;
+ IF p_expected_text IS NOT NULL AND current_payload->>'content_text' IS DISTINCT FROM p_expected_text THEN RAISE EXCEPTION 'Source material changed; reload before staging'; END IF;
+ candidate:=current_payload||p_patch;
+ -- Normalize SQL types before comparing; keys and identifiers stay intact.
+ IF p_kind='material' THEN v_mat:=jsonb_populate_record(NULL::public.materials,candidate); candidate:=to_jsonb(v_mat);
+ ELSE v_task:=jsonb_populate_record(NULL::public.tasks,candidate); candidate:=to_jsonb(v_task); END IF;
+ SELECT array_agg(k ORDER BY k) INTO changes FROM unnest(allowed) k WHERE candidate->k IS DISTINCT FROM current_payload->k;
+ IF coalesce(cardinality(changes),0)=0 THEN RETURN jsonb_build_object('id',active_id,'active_id',active_id,'status','skipped','state',state,'fingerprint',public.content_revision_fingerprint(current_payload)); END IF;
+ IF state='draft' THEN
+  IF p_kind='material' THEN UPDATE public.materials SET description=v_mat.description,content_text=v_mat.content_text,title=v_mat.title,material_type=v_mat.material_type,source_name=v_mat.source_name,source_url=v_mat.source_url,video_url=v_mat.video_url,image_url=v_mat.image_url,difficulty=v_mat.difficulty,estimated_time_minutes=v_mat.estimated_time_minutes,grade=v_mat.grade,license_type=v_mat.license_type,license_note=v_mat.license_note,file_url=v_mat.file_url,language=v_mat.language,extractor_metadata=v_mat.extractor_metadata,updated_at=now() WHERE id=active_id RETURNING * INTO v_mat; candidate:=to_jsonb(v_mat);
+  ELSE UPDATE public.tasks SET prompt=v_task.prompt,answer_type=v_task.answer_type,options=v_task.options,correct_answer=v_task.correct_answer,explanation=v_task.explanation,difficulty=v_task.difficulty,exam_section=v_task.exam_section,tags=v_task.tags,source_url=v_task.source_url,task_type=v_task.task_type,title=v_task.title,source_name=v_task.source_name,estimated_time_minutes=v_task.estimated_time_minutes,exam_task_number=v_task.exam_task_number,updated_at=now() WHERE id=active_id RETURNING * INTO v_task; candidate:=to_jsonb(v_task); END IF;
+  RETURN jsonb_build_object('id',active_id,'active_id',active_id,'status','updated','state','draft','fingerprint',public.content_revision_fingerprint(candidate));
+ END IF;
+ label:=public.next_content_revision(current_payload->>'revision_label',p_bump);
+ IF p_kind='material' THEN SELECT id,to_jsonb(m) INTO successor_id,successor FROM public.materials m WHERE revision_parent_id=active_id FOR UPDATE;
+ ELSE SELECT id,to_jsonb(t) INTO successor_id,successor FROM public.tasks t WHERE revision_parent_id=active_id FOR UPDATE; END IF;
+ IF successor_id IS NOT NULL THEN
+  IF successor->>'revision_label' IS DISTINCT FROM label OR successor#>>'{revision_info,change_reason}' IS DISTINCT FROM btrim(p_reason)
+    OR EXISTS(SELECT 1 FROM unnest(allowed) k WHERE successor->k IS DISTINCT FROM candidate->k) THEN RAISE EXCEPTION 'Conflicting successor already exists'; END IF;
+  RETURN jsonb_build_object('id',successor_id,'active_id',active_id,'status','staged','state',successor->>'revision_state','fingerprint',public.content_revision_fingerprint(successor));
+ END IF;
+ info:=jsonb_build_object('origin','new_revision','author',auth.uid(),'created_at',now(),'change_reason',btrim(p_reason),'changed_sections',to_jsonb(changes),'rights_status','pending','bump',p_bump);
+ candidate:=candidate||jsonb_build_object('id',new_id,'revision_root_id',root_id,'revision_parent_id',active_id,'revision_label',label,'revision_info',info,'revision_events','[]'::jsonb,'revision_state','draft','created_at',now(),'updated_at',now());
+ IF p_kind='material' THEN
+  v_mat:=jsonb_populate_record(NULL::public.materials,candidate||jsonb_build_object('status','draft','is_public',false,'created_by',auth.uid()));
+  INSERT INTO public.materials SELECT v_mat.* RETURNING * INTO v_mat; candidate:=to_jsonb(v_mat);
+ ELSE
+  v_task:=jsonb_populate_record(NULL::public.tasks,candidate||jsonb_build_object('task_key',(current_payload->>'task_key')||'@rev:'||new_id,'is_published',false));
+  INSERT INTO public.tasks SELECT v_task.* RETURNING * INTO v_task; candidate:=to_jsonb(v_task);
+ END IF;
+ RETURN jsonb_build_object('id',new_id,'active_id',active_id,'status','staged','state','draft','fingerprint',public.content_revision_fingerprint(candidate));
+END;
+$stage$;
+REVOKE ALL ON FUNCTION public.content_stage_revision(text,text,jsonb,text,text,text) FROM PUBLIC,anon,service_role;
+GRANT EXECUTE ON FUNCTION public.content_stage_revision(text,text,jsonb,text,text,text) TO authenticated;
