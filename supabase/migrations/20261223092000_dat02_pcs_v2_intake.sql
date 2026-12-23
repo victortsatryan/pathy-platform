@@ -90,7 +90,8 @@ BEGIN
   END LOOP;
   IF m->>'grade' IS NOT NULL AND jsonb_typeof(m->'grade') <> 'string' THEN RETURN false; END IF;
   RETURN true;
-END; $;
+END;
+$$;
 REVOKE ALL ON FUNCTION public.pcs_v2_valid(jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.pcs_v2_valid(jsonb) TO authenticated, service_role;
 
@@ -195,6 +196,7 @@ BEGIN
   VALUES(v_topic,k->>'question','knowledge','draft',false,v_key,'2.0',1,payload,k->>'rule',k->>'self_check',auth.uid())
   RETURNING id INTO v_id;
   RETURN jsonb_build_object('status','created','learning_objective_id',v_id,'created',1,'updated',0);
-END; $;
+END;
+$$;
 REVOKE ALL ON FUNCTION public.pcs_import(jsonb,text) FROM PUBLIC, anon, service_role;
 GRANT EXECUTE ON FUNCTION public.pcs_import(jsonb,text) TO authenticated;
