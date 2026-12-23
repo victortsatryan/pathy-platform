@@ -47,7 +47,7 @@ BEGIN
   END LOOP;
   FOREACH g IN ARRAY ARRAY['correct','incorrect','counter_examples'] LOOP
     IF jsonb_typeof(p->'examples'->g) IS DISTINCT FROM 'array' THEN RETURN false; END IF;
-    IF jsonb_array_length(p->'examples'->g) < CASE WHEN g='correct' THEN 2 ELSE 1 END THEN RETURN false; END IF;
+    IF jsonb_array_length(p->'examples'->g) < (CASE WHEN g='correct' THEN 2 ELSE 1 END) THEN RETURN false; END IF;
     FOR e IN SELECT value FROM jsonb_array_elements(p->'examples'->g) LOOP
       IF jsonb_typeof(e) IS DISTINCT FROM 'object' THEN RETURN false; END IF;
       FOREACH f IN ARRAY ARRAY['id','statement','explanation'] LOOP
@@ -111,10 +111,29 @@ ALTER TABLE public.learning_objectives ADD CONSTRAINT learning_objectives_pcs_v2
       AND pcs_key=source_json#>>'{metadata,id}'
       AND version::text=source_json#>>'{metadata,version}'
       AND status=source_json#>>'{metadata,status}'
+      AND title=source_json#>>'{knowledge,question}'
+      AND theory=source_json#>>'{knowledge,rule}'
+      AND algorithm=source_json#>>'{knowledge,self_check}'
       AND topic_id::text=lower(coalesce(source_json#>>'{metadata,subtopic}',source_json#>>'{metadata,topic}')),false)
   ELSE true END
 );
 CREATE UNIQUE INDEX learning_objectives_v2_stable_id_uniq ON public.learning_objectives(pcs_key) WHERE pcs_version='2.0';
+
+-- Prevent converting an existing v2 draft into a legacy published skill
+-- by relabeling all of its discriminator columns in one UPDATE.
+CREATE FUNCTION public.pcs_v2_preserve_identity()
+RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $
+BEGIN
+  IF OLD.pcs_version='2.0' AND (
+    NEW.pcs_version IS DISTINCT FROM OLD.pcs_version OR NEW.objective_type IS DISTINCT FROM OLD.objective_type
+    OR NEW.pcs_key IS DISTINCT FROM OLD.pcs_key OR NEW.topic_id IS DISTINCT FROM OLD.topic_id OR NEW.version IS DISTINCT FROM OLD.version
+  ) THEN RAISE EXCEPTION 'PCS v2 identity and version cannot be rewritten'; END IF;
+  RETURN NEW;
+END $;
+REVOKE ALL ON FUNCTION public.pcs_v2_preserve_identity() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER pcs_v2_preserve_identity BEFORE UPDATE ON public.learning_objectives
+FOR EACH ROW EXECUTE FUNCTION public.pcs_v2_preserve_identity();
+
 
 -- Keep the existing RPC as the only public entry point; its old implementation
 -- remains an internal compatibility branch, not an exposed second importer.
@@ -150,7 +169,7 @@ BEGIN
       AND (m->>'subtopic' IS NULL OR t.parent_topic_id=(m->>'topic')::uuid)) THEN
     RAISE EXCEPTION 'PCS v2 requires an existing approved curriculum topic and program of the same subject';
   END IF;
-  FOR ref_id IN SELECT jsonb_array_elements_text(payload#>'{relations,prerequisites}' || payload#>'{relations,related}' || payload#>'{relations,next}') LOOP
+  FOR ref_id IN SELECT jsonb_array_elements_text((payload#>'{relations,prerequisites}') || (payload#>'{relations,related}') || (payload#>'{relations,next}')) LOOP
     IF EXISTS (SELECT 1 FROM public.topics t LEFT JOIN public.curriculum_topic_meta c ON c.topic_id=t.id WHERE t.id::text=lower(ref_id) OR t.pcs_key=ref_id OR c.catalog_key=ref_id)
       OR EXISTS (SELECT 1 FROM public.learning_objectives l WHERE l.pcs_key=ref_id AND l.objective_type<>'knowledge') THEN
       RAISE EXCEPTION 'PCS relations cannot target topics or skills';
