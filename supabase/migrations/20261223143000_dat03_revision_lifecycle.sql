@@ -271,7 +271,7 @@ ALTER TABLE public.materials ADD COLUMN revision_state text,
 CREATE UNIQUE INDEX materials_one_published_revision ON public.materials((coalesce(revision_root_id,id))) WHERE status='published' AND is_public;
 CREATE OR REPLACE FUNCTION public.materials_revision_identity_guard()
 RETURNS trigger LANGUAGE plpgsql SET search_path='' AS $guard$
-DECLARE writer name; protected boolean;
+DECLARE writer name; protected boolean; old_state text; next_state text; event jsonb;
 BEGIN
  SELECT pg_catalog.pg_get_userbyid(proowner) INTO writer FROM pg_catalog.pg_proc
  WHERE oid='public.content_revision_transition(text,uuid,text,text,text,text)'::regprocedure;
@@ -296,9 +296,33 @@ BEGIN
  IF protected OR NEW.revision_state IS NOT NULL OR NEW.revision_events IS DISTINCT FROM OLD.revision_events THEN
    IF current_user IS DISTINCT FROM writer THEN
      IF (to_jsonb(NEW)-'updated_at') IS DISTINCT FROM (to_jsonb(OLD)-'updated_at') THEN RAISE EXCEPTION 'Use the content revision writer'; END IF;
+
+   -- LIB-02's pre-existing, source-bound topic assignment is a technical
+   -- catalog action on an unused legacy root. Keep it working until the
+   -- curriculum binding writer is version-aware; no source/content edits.
+   ELSIF OLD.revision_state IS NULL AND OLD.revision_parent_id IS NULL AND NEW.revision_state IS NULL
+     AND OLD.status='published' AND OLD.is_public AND NEW.status=OLD.status AND NEW.is_public=OLD.is_public
+     AND NEW.revision_events=OLD.revision_events AND auth.uid() IS NOT NULL
+     AND coalesce(public.has_role(auth.uid(),'admin'),false)
+     AND (to_jsonb(NEW)-ARRAY['topic_id','extractor_metadata','updated_at'])=(to_jsonb(OLD)-ARRAY['topic_id','extractor_metadata','updated_at'])
+     AND (coalesce(NEW.extractor_metadata,'{}'::jsonb)-ARRAY['topic_assignment','topic_assignment_history'])=(coalesce(OLD.extractor_metadata,'{}'::jsonb)-ARRAY['topic_assignment','topic_assignment_history'])
+     AND NOT EXISTS(SELECT 1 FROM public.lesson_materials WHERE material_id=OLD.id)
+     AND NOT EXISTS(SELECT 1 FROM public.materials WHERE revision_parent_id=OLD.id) THEN
+     RETURN NEW;
    ELSIF ((OLD.status IN ('published','archived')) OR OLD.revision_state IN ('review','approved','published','deprecated','archived')) AND
      public.content_revision_fingerprint(to_jsonb(NEW)) IS DISTINCT FROM public.content_revision_fingerprint(to_jsonb(OLD)) THEN
      RAISE EXCEPTION 'Reviewed or published revision is immutable';
+   END IF;
+   IF current_user=writer AND (NEW.revision_state IS DISTINCT FROM OLD.revision_state OR NEW.revision_events IS DISTINCT FROM OLD.revision_events OR NEW.status IS DISTINCT FROM OLD.status OR NEW.is_public IS DISTINCT FROM OLD.is_public) THEN
+     old_state:=coalesce(OLD.revision_state,CASE WHEN OLD.status='published' AND OLD.is_public THEN 'published' WHEN OLD.status='archived' THEN 'archived' ELSE 'draft' END);
+     next_state:=coalesce(NEW.revision_state,CASE WHEN NEW.status='published' AND NEW.is_public THEN 'published' WHEN NEW.status='archived' THEN 'archived' ELSE 'draft' END);
+     event:=NEW.revision_events->-1;
+     IF NEW.revision_state IS NULL OR jsonb_array_length(NEW.revision_events)<>jsonb_array_length(OLD.revision_events)+1
+       OR (NEW.revision_events-(jsonb_array_length(NEW.revision_events)-1)) IS DISTINCT FROM OLD.revision_events
+       OR event->>'from' IS DISTINCT FROM old_state OR event->>'to' IS DISTINCT FROM next_state
+       OR auth.uid() IS NULL OR event->>'actor' IS DISTINCT FROM auth.uid()::text
+       OR event->>'fingerprint' IS DISTINCT FROM public.content_revision_fingerprint(to_jsonb(NEW))
+     THEN RAISE EXCEPTION 'Editorial decision required for revision lifecycle'; END IF;
    END IF;
  END IF;
  RETURN NEW;
@@ -316,7 +340,7 @@ ALTER TABLE public.tasks ADD COLUMN revision_state text,
 CREATE UNIQUE INDEX tasks_one_published_revision ON public.tasks((coalesce(revision_root_id,id))) WHERE is_published;
 CREATE OR REPLACE FUNCTION public.tasks_revision_identity_guard()
 RETURNS trigger LANGUAGE plpgsql SET search_path='' AS $guard$
-DECLARE writer name; protected boolean;
+DECLARE writer name; protected boolean; old_state text; next_state text; event jsonb;
 BEGIN
  SELECT pg_catalog.pg_get_userbyid(proowner) INTO writer FROM pg_catalog.pg_proc
  WHERE oid='public.content_revision_transition(text,uuid,text,text,text,text)'::regprocedure;
@@ -341,9 +365,21 @@ BEGIN
  IF protected OR NEW.revision_state IS NOT NULL OR NEW.revision_events IS DISTINCT FROM OLD.revision_events THEN
    IF current_user IS DISTINCT FROM writer THEN
      IF (to_jsonb(NEW)-'updated_at') IS DISTINCT FROM (to_jsonb(OLD)-'updated_at') THEN RAISE EXCEPTION 'Use the content revision writer'; END IF;
+
    ELSIF ((OLD.is_published) OR OLD.revision_state IN ('review','approved','published','deprecated','archived')) AND
      public.content_revision_fingerprint(to_jsonb(NEW)) IS DISTINCT FROM public.content_revision_fingerprint(to_jsonb(OLD)) THEN
      RAISE EXCEPTION 'Reviewed or published revision is immutable';
+   END IF;
+   IF current_user=writer AND (NEW.revision_state IS DISTINCT FROM OLD.revision_state OR NEW.revision_events IS DISTINCT FROM OLD.revision_events OR NEW.is_published IS DISTINCT FROM OLD.is_published) THEN
+     old_state:=coalesce(OLD.revision_state,CASE WHEN OLD.is_published THEN 'published' ELSE 'draft' END);
+     next_state:=coalesce(NEW.revision_state,CASE WHEN NEW.is_published THEN 'published' ELSE 'draft' END);
+     event:=NEW.revision_events->-1;
+     IF NEW.revision_state IS NULL OR jsonb_array_length(NEW.revision_events)<>jsonb_array_length(OLD.revision_events)+1
+       OR (NEW.revision_events-(jsonb_array_length(NEW.revision_events)-1)) IS DISTINCT FROM OLD.revision_events
+       OR event->>'from' IS DISTINCT FROM old_state OR event->>'to' IS DISTINCT FROM next_state
+       OR auth.uid() IS NULL OR event->>'actor' IS DISTINCT FROM auth.uid()::text
+       OR event->>'fingerprint' IS DISTINCT FROM public.content_revision_fingerprint(to_jsonb(NEW))
+     THEN RAISE EXCEPTION 'Editorial decision required for revision lifecycle'; END IF;
    END IF;
  END IF;
  RETURN NEW;
@@ -392,7 +428,8 @@ BEGIN
  IF p_next IN ('approved','deprecated') AND coalesce(btrim(p_note),'')='' THEN RAISE EXCEPTION 'Explicit rights or withdrawal reason required'; END IF;
  IF p_next='published' THEN
   IF events->-1->>'to' IS DISTINCT FROM 'approved' OR events->-1->>'fingerprint' IS DISTINCT FROM fp OR coalesce(btrim(events->-1->>'note'),'')='' THEN RAISE EXCEPTION 'Current content requires approval'; END IF;
-  IF NOT EXISTS(SELECT 1 FROM public.topics t JOIN public.curriculum_topic_meta c ON c.topic_id=t.id WHERE t.id=(payload->>'topic_id')::uuid AND t.subject_id=(payload->>'subject_id')::uuid AND c.review_status='approved') THEN RAISE EXCEPTION 'Approved curriculum topic required'; END IF;
+  IF NOT EXISTS(SELECT 1 FROM public.topics t JOIN public.curriculum_topic_meta c ON c.topic_id=t.id WHERE t.subject_id=(payload->>'subject_id')::uuid AND c.review_status='approved'
+    AND (t.id=(payload->>'topic_id')::uuid OR (p_kind='material' AND EXISTS(SELECT 1 FROM public.material_topic_links l WHERE l.material_id IN (p_id,parent_id) AND l.topic_id=t.id AND l.link_source='explicit_admin')))) THEN RAISE EXCEPTION 'Approved curriculum topic required'; END IF;
   IF payload->>'program_id' IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.subject_programs p WHERE p.id=(payload->>'program_id')::uuid AND p.subject_id=(payload->>'subject_id')::uuid) THEN RAISE EXCEPTION 'Program mismatch'; END IF;
   IF p_kind='task' AND (coalesce(btrim(payload->>'prompt'),'')='' OR coalesce(btrim(payload->>'answer_type'),'')='' OR payload->'correct_answer' IS NULL OR payload->'correct_answer'='null'::jsonb OR payload->'correct_answer'='""'::jsonb OR payload->'correct_answer'='[]'::jsonb OR payload->'correct_answer'='{}'::jsonb) THEN RAISE EXCEPTION 'Validated task and answer key required'; END IF;
   IF p_kind='material' AND coalesce(btrim(payload->>'content_text'),'')='' AND coalesce(btrim(payload->>'file_url'),'')='' AND coalesce(btrim(payload->>'video_url'),'')='' AND coalesce(btrim(payload->>'source_url'),'')='' THEN RAISE EXCEPTION 'Resource content required'; END IF;
