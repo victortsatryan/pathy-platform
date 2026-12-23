@@ -195,7 +195,7 @@ export const getLessonDetail = createServerFn({ method: "POST" })
     const [matsRes, tasksRes, resultRes, attemptsRes] = await Promise.all([
       history.from("lesson_materials")
         .select("id, order_index, is_required, materials(id, title, description, material_type, source_name, source_url, video_url, difficulty, estimated_time_minutes, content_text, status, is_public, revision_state, revision_events)")
-        .eq("lesson_id", data.lesson_id)
+        .eq("lesson_id", data.lesson_id).eq("user_id",lessonRes.data.user_id)
         .order("order_index"),
       history.from("lesson_tasks")
         .select("id, order_index, points, is_required, tasks(id, title, prompt, task_type, difficulty, options, is_published, revision_state, revision_events)")
