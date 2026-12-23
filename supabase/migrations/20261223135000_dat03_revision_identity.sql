@@ -61,72 +61,7 @@ BEGIN
     IF m->>f !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN RETURN false; END IF;
   END LOOP;
   IF m->>'subtopic' IS NOT NULL AND (jsonb_typeof(m->'subtopic') <> 'string' OR m->>'subtopic' !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' OR lower(m->>'subtopic') = lower(m->>'topic')) THEN RETURN false; END IF;
-  IF m->>'version' !~ '^(1|[1-9][0-9]{0,8}[.](0|[1-9][0-9]{0,8})) OR m->>'status' NOT IN ('draft','review','approved','published','deprecated') THEN RETURN false; END IF;
-  FOREACH f IN ARRAY ARRAY['question','intuition','rule','why','self_check'] LOOP
-    IF jsonb_typeof(k->f) IS DISTINCT FROM 'string' OR btrim(k->>f) = '' THEN RETURN false; END IF;
-  END LOOP;
-  IF (k - ARRAY['question','intuition','rule','why','self_check']) <> '{}'::jsonb THEN RETURN false; END IF;
-  IF jsonb_typeof(p#>'{typical_mistakes,mistakes}') IS DISTINCT FROM 'array' THEN RETURN false; END IF;
-  IF jsonb_array_length(p#>'{typical_mistakes,mistakes}') < 1 THEN RETURN false; END IF;
-  FOR e IN SELECT value FROM jsonb_array_elements(p#>'{typical_mistakes,mistakes}') LOOP
-    IF jsonb_typeof(e) IS DISTINCT FROM 'object' THEN RETURN false; END IF;
-    FOREACH f IN ARRAY ARRAY['id','description','reason','how_to_avoid'] LOOP
-      IF jsonb_typeof(e->f) IS DISTINCT FROM 'string' OR btrim(e->>f) = '' THEN RETURN false; END IF;
-    END LOOP;
-    IF (e - ARRAY['id','description','reason','how_to_avoid']) <> '{}'::jsonb OR e->>'id' !~ '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$' OR e->>'id' = ANY(mistakes) THEN RETURN false; END IF;
-    mistakes := array_append(mistakes,e->>'id');
-  END LOOP;
-  FOREACH g IN ARRAY ARRAY['correct','incorrect','counter_examples'] LOOP
-    IF jsonb_typeof(p->'examples'->g) IS DISTINCT FROM 'array' THEN RETURN false; END IF;
-    IF jsonb_array_length(p->'examples'->g) < (CASE WHEN g='correct' THEN 2 ELSE 1 END) THEN RETURN false; END IF;
-    FOR e IN SELECT value FROM jsonb_array_elements(p->'examples'->g) LOOP
-      IF jsonb_typeof(e) IS DISTINCT FROM 'object' THEN RETURN false; END IF;
-      FOREACH f IN ARRAY ARRAY['id','statement','explanation'] LOOP
-        IF jsonb_typeof(e->f) IS DISTINCT FROM 'string' OR btrim(e->>f) = '' THEN RETURN false; END IF;
-      END LOOP;
-      IF e->>'id' !~ '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$' OR e->>'id' = ANY(ids) THEN RETURN false; END IF;
-      ids := array_append(ids,e->>'id');
-      IF g='incorrect' THEN
-        IF (e - ARRAY['id','statement','explanation','correction','mistake_id']) <> '{}'::jsonb OR
-           jsonb_typeof(e->'correction') IS DISTINCT FROM 'string' OR btrim(e->>'correction') = '' OR
-           jsonb_typeof(e->'mistake_id') IS DISTINCT FROM 'string' OR NOT (e->>'mistake_id' = ANY(mistakes)) THEN RETURN false; END IF;
-      ELSIF (e - ARRAY['id','statement','explanation']) <> '{}'::jsonb THEN RETURN false;
-      END IF;
-    END LOOP;
-  END LOOP;
-  FOREACH g IN ARRAY ARRAY['prerequisites','related','next'] LOOP
-    IF jsonb_typeof(p->'relations'->g) IS DISTINCT FROM 'array' THEN RETURN false; END IF;
-    FOR e IN SELECT value FROM jsonb_array_elements(p->'relations'->g) LOOP
-      IF jsonb_typeof(e) IS DISTINCT FROM 'string' THEN RETURN false; END IF;
-      f := e#>>'{}';
-      IF f !~ '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$' OR f = ANY(relations) OR f=m->>'id' OR f=m->>'topic' OR f=m->>'learning_objective' OR f=coalesce(m->>'subtopic','') THEN RETURN false; END IF;
-      relations := array_append(relations,f);
-    END LOOP;
-  END LOOP;
-  IF ((p->'examples') - ARRAY['correct','incorrect','counter_examples']) <> '{}'::jsonb OR
-     ((p->'typical_mistakes') - 'mistakes') <> '{}'::jsonb OR
-     ((p->'relations') - ARRAY['prerequisites','related','next']) <> '{}'::jsonb THEN RETURN false; END IF;
-  IF jsonb_array_length(p->'references')<1 THEN RETURN false; END IF;
-  FOR e IN SELECT value FROM jsonb_array_elements(p->'references') LOOP
-    IF jsonb_typeof(e) IS DISTINCT FROM 'object' OR (e - ARRAY['type','title','edition','year','url']) <> '{}'::jsonb THEN RETURN false; END IF;
-    FOREACH f IN ARRAY ARRAY['type','title'] LOOP
-      IF jsonb_typeof(e->f) IS DISTINCT FROM 'string' OR btrim(e->>f)='' THEN RETURN false; END IF;
-    END LOOP;
-    IF e->>'year' IS NOT NULL AND (jsonb_typeof(e->'year') <> 'number' OR e->>'year' !~ '^[1-9][0-9]*$') THEN RETURN false; END IF;
-    IF e->>'url' IS NOT NULL AND (jsonb_typeof(e->'url') <> 'string' OR e->>'url' !~ '^[a-zA-Z][a-zA-Z0-9+.-]*:') THEN RETURN false; END IF;
-    IF e->>'edition' IS NOT NULL AND jsonb_typeof(e->'edition') <> 'string' THEN RETURN false; END IF;
-  END LOOP;
-  FOREACH f IN ARRAY ARRAY['created_at','updated_at'] LOOP
-    IF m ? f AND jsonb_typeof(m->f) IS DISTINCT FROM 'string' THEN RETURN false; END IF;
-  END LOOP;
-  IF m->>'grade' IS NOT NULL AND jsonb_typeof(m->'grade') <> 'string' THEN RETURN false; END IF;
-  RETURN true;
-END;
-$$;
-REVOKE ALL ON FUNCTION public.pcs_v2_valid(jsonb) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.pcs_v2_valid(jsonb) TO authenticated, service_role;
-
- OR m->>'status' NOT IN ('draft','review','approved','published','deprecated') THEN RETURN false; END IF;
+  IF m->>'version' !~ '^(1|[1-9][0-9]{0,8}[.](0|[1-9][0-9]{0,8}))$' OR m->>'status' NOT IN ('draft','review','approved','published','deprecated') THEN RETURN false; END IF;
   FOREACH f IN ARRAY ARRAY['question','intuition','rule','why','self_check'] LOOP
     IF jsonb_typeof(k->f) IS DISTINCT FROM 'string' OR btrim(k->>f) = '' THEN RETURN false; END IF;
   END LOOP;
