@@ -300,7 +300,7 @@ export const refreshExtractorJob = createServerFn({ method: "POST" }).middleware
     // without explicit review. Match only materials from the original job.
     const originals = fresh.revision > 1
       ? await sb.from("materials").select("id,extractor_metadata")
-          .eq("extractor_metadata->>job_id", fresh.parent_job_id!).limit(5000)
+          .eq("extractor_metadata->>job_id", fresh.parent_job_id!).is("revision_root_id", null).limit(5000)
       : null;
     if (originals?.error) throw new Error(originals.error.message);
     const rootMaterialByUnit = new Map<string, string>();
@@ -469,7 +469,7 @@ export const publishExtractorJob = createServerFn({ method: "POST" }).middleware
       const legacyId = typeof raw?.source?.legacy_unit_id === "string" ? raw.source.legacy_unit_id : u.unit_id;
       const legacyOriginal = raw?.source?.intake_mode === "manual_audit" ? raw.source.original_audit_unit : raw;
       const legacy = await sb.from("materials").select("id,extractor_metadata,subject_id")
-        .eq("extractor_metadata->>unit_id", legacyId).limit(100);
+        .eq("extractor_metadata->>unit_id", legacyId).is("revision_root_id", null).limit(100);
       if (legacy.error) throw new Error(legacy.error.message);
       if ((legacy.data ?? []).length >= 100) throw new Error("Слишком много совпадений unit_id; нужна ручная проверка");
       const sameSource = (legacy.data ?? []).filter((m) => {
