@@ -20,7 +20,36 @@ function LoCard() {
 
   if (isLoading) return <div className="text-sm text-muted-foreground">Загрузка…</div>;
   if (!data) return <div className="text-sm">Не найдено</div>;
-  const { lo, examples, patterns, sources, diagnostic } = data;
+  const { lo, knowledge, examples, patterns, sources, diagnostic } = data;
+
+  if (knowledge) return (
+    <Card>
+      <CardHeader><CardTitle>{knowledge.knowledge.question}</CardTitle>
+        <p className="text-sm text-muted-foreground">{knowledge.metadata.id} · PCS 2.0 · {knowledge.metadata.status} · v{knowledge.metadata.version}</p>
+      </CardHeader>
+      <CardContent className="space-y-5 text-sm">
+        {([["Объяснение", knowledge.knowledge.intuition], ["Правило", knowledge.knowledge.rule], ["Почему", knowledge.knowledge.why], ["Самопроверка", knowledge.knowledge.self_check]] as const).map(([label, value]) => (
+          <section key={label}><h3 className="font-medium">{label}</h3><p className="whitespace-pre-wrap">{value}</p></section>
+        ))}
+        {([["Правильные примеры", knowledge.examples.correct], ["Ошибочные примеры", knowledge.examples.incorrect], ["Контрпримеры", knowledge.examples.counter_examples]] as const).map(([label, items]) => (
+          <section key={label}><h3 className="font-medium">{label}</h3>
+            {items.map(e => <div key={e.id} className="mt-2 border rounded p-2"><b>{e.statement}</b><p>{e.explanation}</p></div>)}
+          </section>
+        ))}
+        <section><h3 className="font-medium">Типичные ошибки</h3>
+          {knowledge.typical_mistakes.mistakes.map(m => <div key={m.id} className="mt-2"><b>{m.description}</b><p>{m.reason}</p><p>{m.how_to_avoid}</p></div>)}
+        </section>
+        <section><h3 className="font-medium">Связи</h3>
+          <p>Предпосылки: {knowledge.relations.prerequisites.join(", ") || "—"}</p>
+          <p>Связанные: {knowledge.relations.related.join(", ") || "—"}</p>
+          <p>Следующие: {knowledge.relations.next.join(", ") || "—"}</p>
+        </section>
+        <section><h3 className="font-medium">Источники</h3>
+          {knowledge.references.map((r, i) => <p key={i}>{r.title}{r.year ? " · " + r.year : ""}{r.url ? " · " + r.url : ""}</p>)}
+        </section>
+      </CardContent>
+    </Card>
+  );
 
   return (
     <div className="space-y-6">
