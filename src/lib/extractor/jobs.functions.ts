@@ -455,7 +455,7 @@ export const publishExtractorJob = createServerFn({ method: "POST" }).middleware
       const eff = effectivePublication(u, row.review_choice as any, row.reviewed_text, decisions[u.unit_id]);
       if (!eff.publish) { await mark("skipped"); r.skipped++; continue; }
       const key = stableUnitKey(job.file_sha256, u.unit_id);
-      const prior = await sb.from("materials").select("id,extractor_metadata,subject_id").eq("extractor_metadata->>unit_key", key).maybeSingle();
+      const prior = await sb.from("materials").select("id,extractor_metadata,subject_id").eq("extractor_metadata->>unit_key", key).is("revision_root_id", null).maybeSingle();
       if (prior.error) throw new Error(prior.error.message);
       if (prior.data) {
         const metadata = prior.data.extractor_metadata as Record<string, any> | null;
@@ -502,7 +502,7 @@ export const publishExtractorJob = createServerFn({ method: "POST" }).middleware
       }).select("id").single();
       if (mat.error) {
         if (mat.error.code === "23505") {
-          const existing = await sb.from("materials").select("id,extractor_metadata,subject_id").eq("extractor_metadata->>unit_key", key).maybeSingle();
+          const existing = await sb.from("materials").select("id,extractor_metadata,subject_id").eq("extractor_metadata->>unit_key", key).is("revision_root_id", null).maybeSingle();
           if (!existing.error && existing.data) {
             const metadata = existing.data.extractor_metadata as Record<string, any> | null;
             if (existing.data.subject_id !== data.subject_id || canonicalJson(metadata?.original_unit) !== canonicalJson(raw)) throw new Error("Конфликт одновременно импортированной единицы");
@@ -596,9 +596,15 @@ export const publishApprovedExtractorCorrections = createServerFn({ method: "POS
       const key = stableUnitKey(job.file_sha256, row.unit_id);
       const lookup = await sb.from("materials")
         .select("id,content_text,subject_id,status,is_public,extractor_metadata")
-        .eq("extractor_metadata->>unit_key", key).maybeSingle();
+        .eq("extractor_metadata->>unit_key", key).is("revision_root_id", null).maybeSingle();
       if (lookup.error) throw new Error(lookup.error.message);
-      const mat = lookup.data;
+      const rootMaterial = lookup.data;
+      const current = rootMaterial ? await sb.from("materials")
+        .select("id,content_text,subject_id,status,is_public,extractor_metadata")
+        .or("id.eq."+rootMaterial.id+",revision_root_id.eq."+rootMaterial.id)
+        .eq("status","published").eq("is_public",true).maybeSingle() : null;
+      if (current?.error) throw new Error(current.error.message);
+      const mat = current?.data;
       const meta = mat?.extractor_metadata as Record<string, any> | null;
       if (!mat || mat.status !== "published" || !mat.is_public
           || mat.subject_id !== root.subject_id
@@ -619,22 +625,41 @@ export const publishApprovedExtractorCorrections = createServerFn({ method: "POS
         // Idempotent retry after a successful previous material update.
         existing++;
       } else {
-        const at = new Date().toISOString();
+        const at = p.reviewedAt;
         const auditEntry = {
           job_id: job.id, source_revision: job.revision, worker_rule_version: job.worker_rule_version,
           unit_id: p.unitId, previous_text: p.oldText, previous_text_sha256: sha256Text(p.oldText),
           approved_text_sha256: sha256Text(p.text), human_reviewer: p.reviewer,
-          reviewed_at: p.reviewedAt, applied_by: context.userId, applied_at: at,
+          reviewed_at: p.reviewedAt, applied_by: context.userId, review_evidence_at: at,
           machine_patch_count: p.machinePatchCount, grading_authorized: false,
         };
         const nextMeta = appendCorrectionHistory(p.previousMetadata, auditEntry);
-        const updated = await sb.from("materials")
-          .update({ content_text: p.text, extractor_metadata: nextMeta as Json, updated_at: at })
-          .eq("id", p.materialId).eq("content_text", p.oldText)
-          .eq("status", "published").eq("is_public", true)
-          .select("id").maybeSingle();
-        if (updated.error) throw new Error(updated.error.message);
-        if (!updated.data) throw new Error("Материал изменился параллельно — публикация остановлена");
+        // The persisted human approval and source rights gate above authorize
+        // the same editorial lifecycle, not an in-place rewrite.
+        const note = "OCR correction: " + job.id + " / " + p.unitId +
+          "; reviewed by " + p.reviewer + " at " + p.reviewedAt +
+          "; source SHA " + job.file_sha256 + "; rights: " + root.rights_basis;
+        const rpc = sb as any;
+        const staged = await rpc.rpc("content_stage_revision", {
+          p_kind:"material",p_identity:p.materialId,p_patch:{content_text:p.text,extractor_metadata:nextMeta},
+          p_reason:"Approved OCR correction "+job.id+"/"+p.unitId,p_bump:"minor",p_expected_text:p.oldText,
+        });
+        if (staged.error) throw new Error(staged.error.message);
+        const revision = staged.data;
+        if (!revision?.id || !revision.fingerprint) throw new Error("Не удалось создать редакцию");
+        let state = revision.state as string;
+        for (const next of ["review","approved","published"]) {
+          const before = next === "review" ? "draft" : next === "approved" ? "review" : "approved";
+          if (state !== before) continue;
+          const moved = await rpc.rpc("content_revision_transition", {
+            p_kind:"material",p_id:revision.id,p_expected_state:before,p_fingerprint:revision.fingerprint,
+            p_next:next,p_note:next === "approved" ? note : null,
+          });
+          if (moved.error) throw new Error(moved.error.message);
+          state = moved.data.state;
+        }
+        if (state !== "published") throw new Error("Редакция не опубликована");
+        p.materialId = revision.id;
         applied++;
       }
       const mark = await supabaseAdmin.from("extractor_job_units")
