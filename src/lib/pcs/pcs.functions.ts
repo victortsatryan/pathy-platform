@@ -316,7 +316,7 @@ export const pcsEditorialTransition = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({
     id: z.string().uuid(), expected: pcsKnowledgeSchema,
-    next: z.enum(["draft", "review", "approved", "published", "deprecated"]),
+    next: z.enum(["draft", "review", "approved", "published", "deprecated", "archived"]),
     note: z.string().max(4000).optional(),
   }).parse(i))
   .handler(async ({ context, data }) => {
