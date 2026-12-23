@@ -236,7 +236,6 @@ BEGIN
           'note','Superseded by '||v.revision_label,'successor_id',v.id)),updated_at=now() WHERE id=prior.id;
     END IF;
   END IF;
-  IF p_next='deprecated' AND coalesce(btrim(p_note),'')='' THEN RAISE EXCEPTION 'Withdrawal reason required'; END IF;
   IF p_next='deprecated' AND EXISTS (
     SELECT 1 FROM public.learning_objectives r WHERE r.pcs_version='2.0' AND r.status='published'
     AND ((r.source_json#>'{relations,prerequisites}') ? v.pcs_key OR (r.source_json#>'{relations,related}') ? v.pcs_key OR (r.source_json#>'{relations,next}') ? v.pcs_key)
@@ -449,7 +448,7 @@ BEGIN
   SELECT id INTO root_id FROM public.tasks WHERE task_key=p_identity AND revision_root_id IS NULL;
   allowed:=ARRAY['prompt','answer_type','options','correct_answer','explanation','difficulty','exam_section','tags','source_url','task_type','title','source_name','estimated_time_minutes','exam_task_number'];
  END IF;
- IF (p_patch-allowed)<>'{}'::jsonb THEN RAISE EXCEPTION 'Patch may change only content fields'; END IF;
+ IF (p_patch-allowed-ARRAY['subject_id','program_id','topic_id','learning_objective_id'])<>'{}'::jsonb THEN RAISE EXCEPTION 'Patch may change only content fields'; END IF;
  IF root_id IS NULL THEN RETURN jsonb_build_object('status','missing'); END IF;
  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('pathy-content-revision:'||p_kind||':'||root_id,0));
  IF p_kind='material' THEN
@@ -463,6 +462,10 @@ BEGIN
  END IF;
  IF current_payload IS NULL OR state NOT IN ('draft','published') THEN RAISE EXCEPTION 'No editable or active revision'; END IF;
  IF p_expected_text IS NOT NULL AND current_payload->>'content_text' IS DISTINCT FROM p_expected_text THEN RAISE EXCEPTION 'Source material changed; reload before staging'; END IF;
+ FOREACH f IN ARRAY ARRAY['subject_id','program_id','topic_id','learning_objective_id'] LOOP
+  IF p_patch ? f AND p_patch->f IS DISTINCT FROM current_payload->f THEN RAISE EXCEPTION 'Curriculum binding changes require the existing catalog editor'; END IF;
+ END LOOP;
+ p_patch:=p_patch-ARRAY['subject_id','program_id','topic_id','learning_objective_id'];
  candidate:=current_payload||p_patch;
  -- Normalize SQL types before comparing; keys and identifiers stay intact.
  IF p_kind='material' THEN v_mat:=jsonb_populate_record(NULL::public.materials,candidate); candidate:=to_jsonb(v_mat);
