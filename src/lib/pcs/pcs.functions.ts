@@ -311,6 +311,24 @@ export const pcsGetLearningObjective = createServerFn({ method: "GET" })
     return { lo, knowledge: parsedKnowledge?.success ? parsedKnowledge.data : null, examples: examples ?? [], patterns: patterns ?? [], sources: sources ?? [], diagnostic: diag };
   });
 
+// Explicit editorial action on the exact reviewed document, separate from intake.
+export const pcsEditorialTransition = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({
+    id: z.string().uuid(), expected: pcsKnowledgeSchema,
+    next: z.enum(["draft", "review", "approved", "published", "deprecated"]),
+    note: z.string().max(4000).optional(),
+  }).parse(i))
+  .handler(async ({ context, data }) => {
+    const sb = context.supabase as any;
+    await assertAdmin(sb, context.userId);
+    const { data: result, error } = await sb.rpc("pcs_editorial_transition", {
+      p_id: data.id, p_expected: data.expected, p_next: data.next, p_note: data.note ?? null,
+    });
+    if (error) throw new Error(error.message);
+    return result as { id: string; status: string };
+  });
+
 export const pcsListLearningObjectives = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
