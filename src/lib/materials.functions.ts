@@ -3,6 +3,8 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { canReadMaterial, readIsAdmin } from "@/lib/access-control";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { assignedRevisionVisible } from "@/lib/assigned-revision.server";
 import { getLinkedMaterialIds, materialTopicOrFilter } from "@/lib/extractor/topic-linking";
 
 const listSchema = z.object({
@@ -154,7 +156,29 @@ export const getMaterialDetail = createServerFn({ method: "POST" })
       .eq("id", data.material_id)
       .maybeSingle();
     if (error) throw new Error(error.message);
-    if (!row) return { material: null };
+    if (!row) {
+      // Historical material is not in the public catalogue. Only an RLS-visible
+      // exact lesson assignment and its owner/linked teacher may open it.
+      const links = await context.supabase.from("lesson_materials").select("lesson_id,user_id")
+        .eq("material_id",data.material_id).limit(1);
+      if (links.error) throw new Error(links.error.message);
+      const link=links.data?.[0];
+      if (!link) return {material:null};
+      const owned = await context.supabase.from("lessons").select("user_id")
+        .eq("id",link.lesson_id).maybeSingle();
+      if (owned.error || !owned.data || owned.data.user_id!==link.user_id) return {material:null};
+      if (owned.data.user_id!==context.userId) {
+        const permission=await (context.supabase as any).rpc("can_teacher_view_lesson",{_lesson_id:link.lesson_id});
+        if (permission.error || permission.data!==true) return {material:null};
+      }
+      const historical = await (supabaseAdmin as any).from("materials")
+        .select("id,title,description,material_type,content_text,source_name,source_url,video_url,file_url,image_url,difficulty,estimated_time_minutes,topic_id,subject_id,status,is_public,revision_state,revision_events,subjects(name),topics:topics!materials_topic_id_fkey(title)")
+        .eq("id",data.material_id).maybeSingle();
+      if (historical.error) throw new Error(historical.error.message);
+      if (!assignedRevisionVisible(historical.data,"material")) return {material:null};
+      const {status:_status,is_public:_public,revision_state:_state,revision_events:_events,...material}=historical.data;
+      return {material};
+    }
     const isAdmin =
       row.created_by !== context.userId && !(row.status === "published" && row.is_public)
         ? await readIsAdmin(context.supabase, context.userId)
