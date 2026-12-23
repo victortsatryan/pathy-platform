@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { isAnswerCorrect } from "@/lib/answer-check";
+import { assignedRevisionVisible, publicAssignedRevision } from "@/lib/assigned-revision.server";
 import { canReadLessonDetails } from "@/lib/access-control";
 import { LESSON_THEORY_MATERIAL_TYPES, getLinkedMaterialIds, materialTopicOrFilter } from "@/lib/extractor/topic-linking";
 import { isTaskAssignedToLesson } from "@/lib/lesson-security";
@@ -188,13 +189,16 @@ export const getLessonDetail = createServerFn({ method: "POST" })
       hasActiveTeacherLink,
     })) throw new Error("Forbidden");
 
+    // Owner/active linked teacher was checked above. Resolve only this lesson's
+    // immutable assignments through the service client, with a field allowlist.
+    const history = supabaseAdmin as any;
     const [matsRes, tasksRes, resultRes, attemptsRes] = await Promise.all([
-      sb.from("lesson_materials")
-        .select("id, order_index, is_required, materials(id, title, description, material_type, source_name, source_url, video_url, difficulty, estimated_time_minutes, content_text)")
+      history.from("lesson_materials")
+        .select("id, order_index, is_required, materials(id, title, description, material_type, source_name, source_url, video_url, difficulty, estimated_time_minutes, content_text, status, is_public, revision_state, revision_events)")
         .eq("lesson_id", data.lesson_id)
         .order("order_index"),
-      sb.from("lesson_tasks")
-        .select("id, order_index, points, is_required, tasks(id, title, prompt, task_type, difficulty, options)")
+      history.from("lesson_tasks")
+        .select("id, order_index, points, is_required, tasks(id, title, prompt, task_type, difficulty, options, is_published, revision_state, revision_events)")
         .eq("lesson_id", data.lesson_id)
         .order("order_index"),
       sb.from("lesson_results").select("*").eq("lesson_id", data.lesson_id).maybeSingle(),
@@ -205,9 +209,12 @@ export const getLessonDetail = createServerFn({ method: "POST" })
       if (result.error) throw new Error(result.error.message);
     }
 
+    const materials = (matsRes.data ?? []).map((row: any) => ({ ...row, materials: publicAssignedRevision(row.materials,"material") }));
+    const tasks = (tasksRes.data ?? []).map((row: any) => ({ ...row, tasks: publicAssignedRevision(row.tasks,"task") }));
+    const visibleTaskIds = new Set(tasks.flatMap((row: any) => row.tasks ? [row.tasks.id] : []));
     const revealableTaskIds = [...new Set(
       (attemptsRes.data ?? [])
-        .filter((attempt: any) => attempt.validated_by_server && attempt.task_id)
+        .filter((attempt: any) => attempt.validated_by_server && visibleTaskIds.has(attempt.task_id))
         .map((attempt: any) => attempt.task_id as string),
     )];
     const answerRows = revealableTaskIds.length > 0
@@ -278,8 +285,8 @@ export const getLessonDetail = createServerFn({ method: "POST" })
 
     return {
       lesson: lessonRes.data,
-      materials: matsRes.data ?? [],
-      tasks: tasksRes.data ?? [],
+      materials,
+      tasks,
       result: resultRes.data,
       attempts,
       mastery,
@@ -321,6 +328,15 @@ export const submitLessonTaskAttempt = createServerFn({ method: "POST" })
 
     if (data.student_answer.trim() === "") throw new Error("Введите ответ");
 
+    // Never reveal the key of a withdrawn/archived revision, even on retry.
+    // The lesson membership check above is mandatory before this lookup.
+    const taskRes = await (supabaseAdmin as any)
+      .from("tasks")
+      .select("id, prompt, correct_answer, answer_type, subject_id, topic_id, learning_objective_id, is_published, revision_state, revision_events")
+      .eq("id", lessonTask.task_id).single();
+    if (taskRes.error) throw new Error(taskRes.error.message);
+    if (!assignedRevisionVisible(taskRes.data,"task")) throw new Error("Редакция задания больше недоступна.");
+
     // An answer is final: repeated submits (double click, navigation) return the stored result.
     const { data: existing, error: existingError } = await (supabaseAdmin as any)
       .from("task_attempts")
@@ -337,14 +353,6 @@ export const submitLessonTaskAttempt = createServerFn({ method: "POST" })
 
     if (lessonRes.data.status === "completed") throw new Error("Занятие уже завершено.");
 
-    const taskRes = await (supabaseAdmin as any)
-      .from("tasks")
-      .select("correct_answer, answer_type, subject_id, topic_id, learning_objective_id")
-      .eq("id", lessonTask.task_id)
-      .eq("is_published", true)
-      .single();
-    if (taskRes.error) throw new Error(taskRes.error.message);
-
     const key = taskRes.data.correct_answer;
     if (key == null || (typeof key === "string" && key.trim() === "") || (Array.isArray(key) && key.length === 0)) {
       throw new Error("У задания нет ключа ответа.");
@@ -359,6 +367,7 @@ export const submitLessonTaskAttempt = createServerFn({ method: "POST" })
       lesson_id: data.lesson_id,
       task_id: data.task_id,
       task_key: data.task_id,
+      prompt_snapshot: taskRes.data.prompt,
       subject_id: taskRes.data.subject_id,
       topic_id: taskRes.data.topic_id,
       learning_objective_id: taskRes.data.learning_objective_id,
