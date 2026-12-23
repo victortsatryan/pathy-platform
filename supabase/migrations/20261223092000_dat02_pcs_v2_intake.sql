@@ -72,9 +72,9 @@ BEGIN
       relations := array_append(relations,f);
     END LOOP;
   END LOOP;
-  IF (p->'examples' - ARRAY['correct','incorrect','counter_examples']) <> '{}'::jsonb OR
-     (p->'typical_mistakes' - 'mistakes') <> '{}'::jsonb OR
-     (p->'relations' - ARRAY['prerequisites','related','next']) <> '{}'::jsonb THEN RETURN false; END IF;
+  IF ((p->'examples') - ARRAY['correct','incorrect','counter_examples']) <> '{}'::jsonb OR
+     ((p->'typical_mistakes') - 'mistakes') <> '{}'::jsonb OR
+     ((p->'relations') - ARRAY['prerequisites','related','next']) <> '{}'::jsonb THEN RETURN false; END IF;
   IF jsonb_array_length(p->'references')<1 THEN RETURN false; END IF;
   FOR e IN SELECT value FROM jsonb_array_elements(p->'references') LOOP
     IF jsonb_typeof(e) IS DISTINCT FROM 'object' OR (e - ARRAY['type','title','edition','year','url']) <> '{}'::jsonb THEN RETURN false; END IF;
