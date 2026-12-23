@@ -64,7 +64,7 @@ function client(privileged=false) {
    }));}
    rows=rows.slice(0,cap);
    if(table==='lesson_materials') rows=await Promise.all(rows.map(async(r:any)=>({...r,materials:(await state.db.query('SELECT * FROM materials WHERE id=$1',[r.material_id])).rows[0]})));
-   if(table==='lesson_tasks') rows=await Promise.all(rows.map(async(r:any)=>{const t=(await state.db.query('SELECT id,title,prompt,task_type,difficulty,options FROM tasks WHERE id=$1',[r.task_id])).rows[0];return {...r,tasks:t}}));
+   if(table==='lesson_tasks') rows=await Promise.all(rows.map(async(r:any)=>{const t=(await state.db.query('SELECT id,title,prompt,task_type,difficulty,options,is_published FROM tasks WHERE id=$1',[r.task_id])).rows[0];return {...r,tasks:t}}));
    if(table==='tasks'&&!privileged) rows=rows.map(({correct_answer,explanation,...safe}:any)=>safe);
    if(table==='task_attempts'&&!privileged) rows=rows.map(({correct_answer,...safe}:any)=>safe);
    if(table==='task_attempts'&&privileged&&fields.includes('tasks(explanation)')) rows=rows.map((r:any)=>({...r,tasks:{explanation:null}}));
@@ -90,7 +90,7 @@ async function setup() {
  CREATE UNIQUE INDEX ON lessons(learning_path_item_id) WHERE learning_path_item_id IS NOT NULL;
  CREATE TABLE lesson_materials(id uuid default gen_random_uuid(),lesson_id uuid,material_id uuid,order_index int,is_required boolean,user_id uuid);
  CREATE TABLE lesson_tasks(id uuid default gen_random_uuid(),lesson_id uuid,task_id uuid,order_index int,points int,is_required boolean,user_id uuid);
- CREATE TABLE task_attempts(id uuid primary key,user_id uuid,student_profile_id uuid,lesson_id uuid,task_id uuid,task_key text,subject_id uuid,topic_id uuid,learning_objective_id uuid,student_answer jsonb,correct_answer jsonb,is_correct boolean,points_awarded int,max_points int,checked_by text,mistake_type text,validated_by_server boolean);
+ CREATE TABLE task_attempts(id uuid primary key,user_id uuid,student_profile_id uuid,lesson_id uuid,task_id uuid,task_key text,prompt_snapshot text,subject_id uuid,topic_id uuid,learning_objective_id uuid,student_answer jsonb,correct_answer jsonb,is_correct boolean,points_awarded int,max_points int,checked_by text,mistake_type text,validated_by_server boolean);
  CREATE UNIQUE INDEX ON task_attempts(user_id,lesson_id,task_id) WHERE lesson_id IS NOT NULL AND task_id IS NOT NULL AND validated_by_server;
  CREATE TABLE lesson_results(id uuid,lesson_id uuid);
  CREATE TABLE student_topic_progress(student_profile_id uuid,topic_id uuid,mastery_score int,status text,mistakes_count int);
