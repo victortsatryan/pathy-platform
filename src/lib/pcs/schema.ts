@@ -117,7 +117,9 @@ export type PcsDiagnosticPayload = z.infer<typeof pcsDiagnosticSchema>;
 // -------- PCS v2: an atomic knowledge document (not a lesson or task) --------
 const nonBlank = z.string().refine((s) => s.trim().length > 0, "Required text");
 const stableId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/);
-const versionNumber = z.string().regex(/^[1-9][0-9]{0,8}$/);
+// Existing PCS v1 JSON remains byte-compatible; all successors use major.minor.
+export const normalizeRevisionLabel = (value: string): string => value === "1" ? "1.0" : value;
+const versionNumber = z.string().regex(/^(?:1|[1-9][0-9]{0,8}\.(?:0|[1-9][0-9]{0,8}))$/);
 const example = z.object({ id: stableId, statement: nonBlank, explanation: nonBlank }).strict();
 const mistake = z.object({
   id: stableId, description: nonBlank, reason: nonBlank, how_to_avoid: nonBlank,
@@ -183,7 +185,7 @@ export type PcsKnowledgePayload = z.infer<typeof pcsKnowledgeSchema>;
 export function validatePcsKnowledgeIntake(json: unknown) {
   return pcsKnowledgeSchema.superRefine((p, ctx) => {
     if (p.metadata.status !== "draft") ctx.addIssue({ code: "custom", path: ["metadata", "status"], message: "Import only accepts draft PCS v2; use editorial publication" });
-    if (p.metadata.version !== "1") ctx.addIssue({ code: "custom", path: ["metadata", "version"], message: "Initial draft version must be 1; version history belongs to the editorial writer" });
+    if (normalizeRevisionLabel(p.metadata.version) !== "1.0") ctx.addIssue({ code: "custom", path: ["metadata", "version"], message: "Initial draft version must be 1.0; version history belongs to the editorial writer" });
   }).safeParse(json);
 }
 
