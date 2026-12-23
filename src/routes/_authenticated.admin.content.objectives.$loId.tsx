@@ -1,8 +1,9 @@
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 
-import { pcsGetLearningObjective } from "@/lib/pcs/pcs.functions";
+import { pcsGetLearningObjective, pcsEditorialTransition } from "@/lib/pcs/pcs.functions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -13,9 +14,19 @@ export const Route = createFileRoute("/_authenticated/admin/content/objectives/$
 function LoCard() {
   const { loId } = Route.useParams();
   const fn = useServerFn(pcsGetLearningObjective);
-  const { data, isLoading } = useQuery({
+  const [note, setNote] = useState("");
+  const editorial = useServerFn(pcsEditorialTransition);
+  const { data, isLoading, refetch } = useQuery({
     queryKey: ["pcs-lo", loId],
     queryFn: () => fn({ data: { id: loId } }),
+  });
+
+  const change = useMutation({
+    mutationFn: (next: "draft" | "review" | "approved" | "published" | "deprecated") => {
+      if (!data?.knowledge) throw new Error("PCS не найден");
+      return editorial({ data: { id: loId, expected: data.knowledge, next, note } });
+    },
+    onSuccess: async () => { setNote(""); await refetch(); },
   });
 
   if (isLoading) return <div className="text-sm text-muted-foreground">Загрузка…</div>;
@@ -43,6 +54,28 @@ function LoCard() {
           <p>Предпосылки: {knowledge.relations.prerequisites.join(", ") || "—"}</p>
           <p>Связанные: {knowledge.relations.related.join(", ") || "—"}</p>
           <p>Следующие: {knowledge.relations.next.join(", ") || "—"}</p>
+        </section>
+        <section className="space-y-3 border-t pt-4">
+          <h3 className="font-medium">Редакционная проверка</h3>
+          {knowledge.metadata.status === "review" && <>
+            <label htmlFor="pcs-rights">Подтвердите проверку текста, примеров и основание использования</label>
+            <textarea id="pcs-rights" className="w-full rounded border p-2" value={note} onChange={e => setNote(e.target.value)} maxLength={4000} placeholder="Авторский материал или конкретное разрешение; результат проверки" />
+          </>}
+          {knowledge.metadata.status === "approved" && <p>Публикация возможна только после разрешения всех связей PCS.</p>}
+          <div className="flex flex-wrap gap-2">
+            {knowledge.metadata.status === "draft" && <button className="rounded border px-3 py-2" disabled={change.isPending} onClick={() => change.mutate("review")}>На проверку</button>}
+            {knowledge.metadata.status === "review" && <>
+              <button className="rounded border px-3 py-2" disabled={change.isPending} onClick={() => change.mutate("draft")}>Вернуть в черновик</button>
+              <button className="rounded border px-3 py-2" disabled={change.isPending || !note.trim()} onClick={() => change.mutate("approved")}>Утвердить</button>
+            </>}
+            {knowledge.metadata.status === "approved" && <button className="rounded border px-3 py-2" disabled={change.isPending} onClick={() => change.mutate("published")}>Опубликовать</button>}
+            {knowledge.metadata.status === "published" && <button className="rounded border px-3 py-2" disabled={change.isPending} onClick={() => change.mutate("deprecated")}>Снять с публикации</button>}
+          </div>
+          {change.isError && <p role="alert" className="text-destructive">{change.error.message}</p>}
+          {Array.isArray(lo.pcs_editorial) && lo.pcs_editorial.length > 0 && <details>
+            <summary>История редакционных решений</summary>
+            {lo.pcs_editorial.map((event: any, i: number) => <p key={i}>{event.from} → {event.to} · {event.at}{event.note ? " · " + event.note : ""}</p>)}
+          </details>}
         </section>
         <section><h3 className="font-medium">Источники</h3>
           {knowledge.references.map((r, i) => <p key={i}>{r.title}{r.year ? " · " + r.year : ""}{r.url ? " · " + r.url : ""}</p>)}
