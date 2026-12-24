@@ -16,7 +16,7 @@ $visible$;
 -- than claiming to recover the original historical membership.
 CREATE FUNCTION public.pin_diagnostic_revisions(p_user_id uuid,p_test_id uuid,p_profile_id uuid,p_student_subject_id uuid DEFAULT NULL,p_session_id uuid DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $pin$
-DECLARE s public.diagnostic_sessions%ROWTYPE; d public.diagnostic_tests%ROWTYPE; items jsonb; baseline text; expected_count int;
+DECLARE s public.diagnostic_sessions%ROWTYPE; d public.diagnostic_tests%ROWTYPE; items jsonb; baseline text; expected_count int; root uuid;
 BEGIN
  IF p_user_id IS NULL OR p_test_id IS NULL THEN RAISE EXCEPTION 'Forbidden'; END IF;
  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('pathy-diagnostic:'||p_user_id||':'||p_test_id,0));
@@ -29,15 +29,19 @@ BEGIN
  IF s.id IS NOT NULL AND s.revision_manifest IS NOT NULL THEN RETURN jsonb_build_object('id',s.id,'manifest',s.revision_manifest); END IF;
  IF s.id IS NOT NULL AND s.status<>'in_progress' THEN RETURN jsonb_build_object('id',s.id,'manifest',NULL); END IF;
  IF s.id IS NOT NULL AND (EXISTS(SELECT 1 FROM public.diagnostic_answers WHERE diagnostic_session_id=s.id) OR EXISTS(SELECT 1 FROM public.diagnostic_topic_results WHERE diagnostic_session_id=s.id)) THEN RAISE EXCEPTION 'Legacy partial diagnostic requires review'; END IF;
- SELECT * INTO d FROM public.diagnostic_tests WHERE id=p_test_id AND is_public FOR SHARE;
+ SELECT * INTO d FROM public.diagnostic_tests WHERE id=p_test_id AND is_public FOR UPDATE;
  IF NOT FOUND OR NOT EXISTS(SELECT 1 FROM public.student_profiles WHERE id=p_profile_id AND user_id=p_user_id) OR (s.id IS NOT NULL AND s.student_profile_id IS DISTINCT FROM p_profile_id) THEN RAISE EXCEPTION 'Diagnostic unavailable'; END IF;
  IF p_student_subject_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.student_subjects WHERE id=p_student_subject_id AND student_profile_id=p_profile_id AND subject_id=d.subject_id) THEN RAISE EXCEPTION 'Invalid student subject'; END IF;
  PERFORM 1 FROM public.diagnostic_test_tasks WHERE diagnostic_test_id=d.id ORDER BY task_id FOR SHARE;
  SELECT count(*) INTO expected_count FROM public.diagnostic_test_tasks WHERE diagnostic_test_id=d.id;
  IF s.id IS NULL THEN
   baseline:='at_start';
-  -- Lock all revisions of the roots currently in the test before resolving.
-  PERFORM 1 FROM public.tasks t WHERE coalesce(t.revision_root_id,t.id) IN (SELECT coalesce(o.revision_root_id,o.id) FROM public.diagnostic_test_tasks dt JOIN public.tasks o ON o.id=dt.task_id WHERE dt.diagnostic_test_id=d.id) ORDER BY t.id FOR SHARE;
+  -- Lock roots in a deterministic order using the same lock as the editorial
+  -- writer. Do not take predecessor/successor row locks in opposite order.
+  FOR root IN SELECT DISTINCT coalesce(o.revision_root_id,o.id) FROM public.diagnostic_test_tasks dt JOIN public.tasks o ON o.id=dt.task_id WHERE dt.diagnostic_test_id=d.id ORDER BY 1 LOOP
+    PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('pathy-content-revision:task:'||root,0));
+  END LOOP;
+  PERFORM 1 FROM public.tasks t WHERE t.is_published AND coalesce(t.revision_root_id,t.id) IN (SELECT coalesce(o.revision_root_id,o.id) FROM public.diagnostic_test_tasks dt JOIN public.tasks o ON o.id=dt.task_id WHERE dt.diagnostic_test_id=d.id) ORDER BY t.id FOR SHARE;
   SELECT jsonb_agg(jsonb_build_object('task_id',t.id,'points',dt.points,'order_index',dt.order_index) ORDER BY dt.order_index,dt.id)
    INTO items FROM public.diagnostic_test_tasks dt JOIN public.tasks o ON o.id=dt.task_id
    JOIN public.tasks t ON coalesce(t.revision_root_id,t.id)=coalesce(o.revision_root_id,o.id) AND t.is_published
