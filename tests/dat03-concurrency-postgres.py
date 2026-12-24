@@ -83,5 +83,36 @@ with tempfile.TemporaryDirectory(prefix="pathy-dat03-",dir="/tmp") as tmp:
         assert query(f"SELECT correct_answer #>> '{{}}' FROM public.tasks WHERE id='{task}';")=="old answer"
         assert value(pin)["manifest"]["items"][0]["task_id"]==task
         print("PASS concurrent stage/publish retry creates one successor, retains original key and pinned session")
+        # Race a new diagnostic start against the next publication, with a
+        # different profile so it cannot reuse the earlier pinned session.
+        second_student="10000000-0000-4000-8000-000000000030"
+        second_profile="10000000-0000-4000-8000-000000000031"
+        query(f"INSERT INTO public.student_profiles VALUES ('{second_profile}','{second_student}');")
+        third=value(as_admin+"SELECT public.content_stage_revision('task','synthetic-task','{\"prompt\":\"Revision three\",\"correct_answer\":\"third answer\"}'::jsonb,'Third revision')")
+        def advance(before,nxt,note=None):
+            return as_admin+f"SELECT public.content_revision_transition('task','{third['id']}','{before}','{third['fingerprint']}','{nxt}',{quote(note) if note else 'NULL'})"
+        value(advance("draft","review"))
+        value(advance("review","approved","Synthetic permission"))
+        start=f"SELECT public.pin_diagnostic_revisions('{second_student}','{test}','{second_profile}')"
+        with cf.ThreadPoolExecutor(max_workers=4) as ex:
+            futures=[ex.submit(value,"BEGIN; "+sql+"; SELECT pg_sleep(0.25); COMMIT;") for sql in [advance("approved","published"),start,start,advance("approved","published")]]
+            out=[f.result() for f in futures]
+        sessions=[r for r in out if "manifest" in r]
+        assert sessions[0]["id"]==sessions[1]["id"]
+        assert sessions[0]["manifest"]==sessions[1]["manifest"]
+        assert sessions[0]["manifest"]["items"][0]["task_id"] in (new,third["id"])
+        assert query("SELECT count(*) FROM public.tasks WHERE is_published;")=="1"
+        print("PASS concurrent publication and fresh diagnostic pin use one committed revision")
+        material="10000000-0000-4000-8000-000000000010"
+        a,b=race(as_admin+f"SELECT public.content_stage_revision('material','{material}','{{\"content_text\":\"Revised text\"}}'::jsonb,'Concurrent material revision')")
+        assert a["id"]==b["id"]
+        def material_move(before,nxt,note=None):
+            return as_admin+f"SELECT public.content_revision_transition('material','{a['id']}','{before}','{a['fingerprint']}','{nxt}',{quote(note) if note else 'NULL'})"
+        value(material_move("draft","review"))
+        value(material_move("review","approved","Synthetic permission"))
+        race(material_move("approved","published"))
+        assert query("SELECT count(*) FROM public.materials WHERE status='published' AND is_public;")=="1"
+        assert query(f"SELECT content_text FROM public.materials WHERE id='{material}';")=="Original text"
+        print("PASS concurrent material publication preserves original text and one active version")
     finally:
         subprocess.run([str(binpath/"pg_ctl"),"-D",str(data),"-m","immediate","-w","stop"],check=True,stdout=subprocess.DEVNULL)

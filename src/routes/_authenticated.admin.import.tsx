@@ -11,6 +11,7 @@ import { isDevOpenAccess } from "@/lib/admin-access";
 import { useAuth } from "@/hooks/use-auth";
 import { ExtractorBookImportPanel } from "@/components/oge/extractor-book-import-panel";
 import { PcsImportPanel } from "@/components/oge/pcs-import-panel";
+import { isPcsImportFile } from "@/lib/pcs/schema";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -208,7 +209,7 @@ function ImportPage() {
             setExtractorFile(parsed);
             return;
           }
-          if (parsed && typeof parsed === "object" && "schema_version" in parsed && "pcs_version" in parsed) {
+          if (isPcsImportFile(parsed)) {
             setRows([]);
             setFormat("json");
             setPcsFile(parsed);

@@ -74,9 +74,23 @@ it("only requests active links before computing teacher analytics", async () => 
   expect(state.privilegedFrom).not.toHaveBeenCalled();
 });
 
-it("does not privilege-hydrate a paused student's profile in the teacher list", async () => {
-  const result = await (listMyTeacherStudents as any)({ context });
-  expect(result.students).toEqual([]);
-  expect(state.queried).toContain("teacher_student_links.status=active");
+it("keeps a paused link in the teacher list without privilege-hydrating the profile", async () => {
+  const paused = { id: "link-1", status: "paused", started_at: "2026-12-01", student_profile_id: "sp-1", student_profiles: null };
+  const base = client();
+  const supabase = {
+    from(table: string) {
+      const q: any = base.from(table);
+      if (table === "teacher_student_links") {
+        q.then = (resolve: (value: unknown) => unknown) => resolve({ data: [paused], error: null });
+      }
+      return q;
+    },
+  };
+  const result = await (listMyTeacherStudents as any)({ context: { userId: "teacher", supabase } });
+  expect(result.students).toHaveLength(1);
+  expect(result.students[0]).toMatchObject({ link_id: "link-1", status: "paused", student: null, needs_attention: false });
+  // The row is listed so the status can be switched back, but nothing about
+  // the student is read while the link is not active.
+  expect(state.queried.some((q) => q.startsWith("student_topic_progress"))).toBe(false);
   expect(state.privilegedFrom).not.toHaveBeenCalled();
 });

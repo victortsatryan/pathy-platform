@@ -137,8 +137,12 @@ function StudentsPage() {
           <ul className="pathy-teacher-students">
             {filtered.map((student) => {
               const profileId = student.student?.id ?? student.student_profile_id;
+              const linkInactive = student.status === "paused" || student.status === "archived" || student.status === "completed";
               const displayName =
                 student.student?.display_name?.trim() ||
+                (linkInactive && !student.student
+                  ? "Ученик · связь с " + (student.started_at ? new Date(student.started_at).toLocaleDateString("ru") : "неизвестной даты")
+                  : null) ||
                 (student.student?.grade ? "Ученик · " + student.student.grade + " класс" : "Имя не указано");
               const hasMeasurements = Boolean(student.last_active);
               return (
@@ -148,7 +152,7 @@ function StudentsPage() {
                       {displayName.slice(0, 1).toLocaleUpperCase("ru")}
                     </span>
                     <div className="min-w-0">
-                      {profileId ? (
+                      {profileId && !linkInactive ? (
                         <Link to="/teacher/students/$studentId" params={{ studentId: profileId }} className="pathy-teacher-students__name">
                           {displayName} <ArrowRight size={15} aria-hidden />
                         </Link>
@@ -156,7 +160,9 @@ function StudentsPage() {
                         <span className="pathy-teacher-students__name">{displayName}</span>
                       )}
                       <p className="pathy-teacher-students__meta">
-                        {hasMeasurements
+                        {linkInactive
+                          ? (STATUS_LABEL[student.status ?? ""] ?? "Связь неактивна") + " — данные ученика скрыты, пока связь не активна"
+                          : hasMeasurements
                           ? "Освоение тем: " + student.avg_mastery + "% · тем для внимания: " + student.weak_count
                           : "Недостаточно данных об освоении тем"}
                         {student.last_active ? " · обновлено " + new Date(student.last_active).toLocaleDateString("ru") : ""}

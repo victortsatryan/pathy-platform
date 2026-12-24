@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
-import { detectPcsKind, pcsKnowledgeSchema, validatePcsKnowledgeIntake, pcsSchema } from "../src/lib/pcs/schema";
+import { isPcsImportFile, detectPcsKind, pcsKnowledgeSchema, validatePcsKnowledgeIntake, pcsSchema } from "../src/lib/pcs/schema";
 
 // Entirely synthetic, public-safe fixture. The real curriculum and answers
 // are in the private pipeline; this verifies the same six-section contract.
@@ -163,5 +163,22 @@ describe("PCS v2 SQL migration and existing RPC", () => {
     await db.exec("RESET ROLE; SET ROLE anon");
     await expect(call(fixture())).rejects.toThrow();
     await db.exec("RESET ROLE");
+  });
+});
+
+describe("admin import page recognises PCS files", () => {
+  it("opens the PCS panel for a valid v2 knowledge file, which has no version keys", () => {
+    const file = fixture();
+    expect("schema_version" in file).toBe(false);
+    expect(validatePcsKnowledgeIntake(file).success).toBe(true);
+    expect(isPcsImportFile(file)).toBe(true);
+  });
+  it("still opens the PCS panel for a legacy PCS file", () => {
+    expect(isPcsImportFile({ schema_version: "1.0", pcs_version: "1.0" })).toBe(true);
+  });
+  it("leaves plain material lists to the generic import", () => {
+    expect(isPcsImportFile([{ title: "x" }])).toBe(false);
+    expect(isPcsImportFile({ materials: [{ title: "x" }] })).toBe(false);
+    expect(isPcsImportFile(null)).toBe(false);
   });
 });
