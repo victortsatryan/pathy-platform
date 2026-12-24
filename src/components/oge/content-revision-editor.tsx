@@ -30,7 +30,7 @@ export function ContentRevisionEditor({ kind, id }: { kind: "material" | "task";
   const q = useQuery({
     queryKey: ["admin-content-revision", kind, id],
     queryFn: () => read({ data: { kind, id } }),
-    gcTime: 0, retry: false, refetchOnWindowFocus: false,
+    gcTime: 0, retry: false, staleTime: Infinity, refetchOnWindowFocus: false, refetchOnReconnect: false,
   });
   const row = q.data;
   const refresh = async () => {
