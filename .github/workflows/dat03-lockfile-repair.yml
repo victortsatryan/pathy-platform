@@ -1,0 +1,36 @@
+name: DAT-03 temporary lockfile repair
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/dat03-lockfile-repair.yml'
+permissions:
+  contents: read
+jobs:
+  regenerate:
+    if: github.head_ref == 'feat/dat03-revisions-20261223' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Regenerate lock for existing manifest without running scripts
+        run: npm install --package-lock-only --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+      - name: Emit only public registry lockfile in numbered JSON chunks
+        run: |
+          node <<'NODE'
+          const fs = require('fs'), crypto=require('crypto');
+          const data=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
+          for(const p of Object.values(data.packages||{})){
+            if(p.resolved && !/^https:\/\/registry\.npmjs\.org\//.test(p.resolved)) throw new Error('Unexpected registry in generated lockfile');
+          }
+          const buf=Buffer.from(JSON.stringify(data));
+          const encoded=buf.toString('base64');
+          console.log('LOCK_SIZE '+encoded.length);
+          console.log('LOCK_SHA256 '+crypto.createHash('sha256').update(buf).digest('hex'));
+          for(let i=0;i<encoded.length;i+=3000) console.log('LOCK_PART '+String(i/3000).padStart(5,'0')+' '+encoded.slice(i,i+3000));
+          NODE
