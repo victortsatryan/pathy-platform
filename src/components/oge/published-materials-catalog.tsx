@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getPublishedContentCatalog, getTopicCatalogEditor, linkMaterialToApprovedTopic } from "@/lib/content-catalog.functions";
 import { Button } from "@/components/ui/button";
+import { ContentRevisionEditor, EditorialTaskSearch } from "./content-revision-editor";
 import { Input } from "@/components/ui/input";
 import { requirePublishedCatalog, requireTopicCatalog } from "@/lib/query/published-catalog-contract";
 
@@ -13,6 +14,7 @@ export function PublishedMaterialsCatalog({ isAdmin = false }: { isAdmin?: boole
   const linkTopic = useServerFn(linkMaterialToApprovedTopic);
   const queryClient = useQueryClient();
   const [includeDrafts, setIncludeDrafts] = useState(false);
+  const [selectedRevision, setSelectedRevision] = useState("");
   const [source, setSource] = useState("");
   const [chosenTopics, setChosenTopics] = useState<Record<string, string>>({});
   const [linkError, setLinkError] = useState("");
@@ -102,6 +104,8 @@ export function PublishedMaterialsCatalog({ isAdmin = false }: { isAdmin?: boole
                 {m.status !== "published" || !m.is_public ? <span className="text-xs text-muted-foreground">Черновик не появится в уроке до отдельной проверки и публикации</span> : null}
               </div>
             )}
+            {isAdmin && <Button variant="outline" size="sm" onClick={() => setSelectedRevision(v => v === m.id ? "" : m.id)}>Редакция материала</Button>}
+            {isAdmin && selectedRevision === m.id && <ContentRevisionEditor key={m.id} kind="material" id={m.id} />}
             {isAdmin && m.origin === "Python Extractor" && !m.topic_id && (
               <p className="text-xs text-muted-foreground">
                 Нужна тематическая привязка. <Link to="/admin/content/upload" className="underline">Открыть загрузки источников</Link>
@@ -113,6 +117,7 @@ export function PublishedMaterialsCatalog({ isAdmin = false }: { isAdmin?: boole
           <p className="p-4 text-sm text-muted-foreground">По выбранным фильтрам материалов нет.</p>
         )}
       </div>
+      {isAdmin && <EditorialTaskSearch topics={topics} />}
       {count !== null && !q.isError && !resultIsInvalid && count > 0 && (
         <div className="flex items-center gap-2">
           <Button variant="outline" disabled={offset === 0 || q.isFetching} onClick={() => setOffset(Math.max(0, offset - 50))}>Назад</Button>

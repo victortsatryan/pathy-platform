@@ -185,3 +185,109 @@ export const linkMaterialToApprovedTopic = createServerFn({ method: "POST" })
     if (inserted.error) throw new Error(inserted.error.message);
     return { existing: false, visible_in_lessons: material.data.status === "published" && material.data.is_public };
   });
+
+
+// DAT-03: these handlers are an adapter to the existing editorial writer.
+// Task keys are protected by column grants; only a verified administrator may
+// use the trusted reader. All transitions retain the real caller's JWT.
+const revisionKind = z.enum(["material", "task"]);
+const revisionState = z.enum(["draft", "review", "approved", "published", "deprecated", "archived"]);
+type RevisionState = z.infer<typeof revisionState>;
+async function requireRevisionAdmin(context: { supabase: any; userId: string }) {
+  const role = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+  if (role.error || role.data !== true) throw new Error("Редакция материалов и заданий доступна только администратору");
+}
+function currentRevisionState(row: any, kind: "material" | "task"): RevisionState {
+  return revisionState.parse(row.revision_state ?? (kind === "task"
+    ? (row.is_published ? "published" : "draft")
+    : (row.status === "published" && row.is_public ? "published" : row.status === "archived" ? "archived" : "draft")));
+}
+export const findEditorialTasks = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: unknown) => z.object({
+    key: z.string().trim().max(128).regex(/^[a-zA-Z0-9_.:-]*$/).default(""),
+    topic_id: z.string().uuid().nullable().optional(),
+    objective_id: z.string().uuid().nullable().optional(),
+  }).refine(v => Boolean(v.key || v.topic_id || v.objective_id), "Укажите ключ, тему или учебную цель").parse(v))
+  .handler(async ({ context, data }) => {
+    await requireRevisionAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    let q = (supabaseAdmin as any).from("tasks")
+      .select("id,task_key,title,topic_id,learning_objective_id,is_published,revision_state")
+      .order("task_key").limit(50);
+    if (data.key) q = q.ilike("task_key", data.key.replace(/_/g, "\\_") + "%");
+    if (data.topic_id) q = q.eq("topic_id", data.topic_id);
+    if (data.objective_id) q = q.eq("learning_objective_id", data.objective_id);
+    const result = await q;
+    if (result.error) throw new Error(result.error.message);
+    return { tasks: (result.data ?? []).map((row: any) => ({
+      id: row.id as string, key: row.task_key as string, title: row.title as string | null,
+      state: currentRevisionState(row, "task"),
+    })) as { id: string; key: string; title: string | null; state: RevisionState }[] };
+  });
+
+export const getEditorialRevision = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: unknown) => z.object({ kind: revisionKind, id: z.string().uuid() }).parse(v))
+  .handler(async ({ context, data }) => {
+    await requireRevisionAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const reader = supabaseAdmin as any;
+    const result = await reader.from(data.kind === "material" ? "materials" : "tasks")
+      .select("*").eq("id", data.id).maybeSingle();
+    if (result.error || !result.data) throw new Error(result.error?.message ?? "Редакция не найдена");
+    const row = result.data;
+    // The DB owns the fingerprint algorithm. Do not recalculate it on submit:
+    // the reviewed fingerprint must be the one the writer verifies under lock.
+    const fp = await reader.rpc("content_revision_fingerprint", { p: row });
+    if (fp.error || typeof fp.data !== "string" || !/^[a-f0-9]{32}$/.test(fp.data))
+      throw new Error("Не удалось получить контрольную сумму редакции");
+    return {
+      id: row.id as string, kind: data.kind, state: currentRevisionState(row, data.kind),
+      fingerprint: fp.data as string, version: row.revision_label as string | null,
+      title: (row.title ?? row.task_key ?? "") as string,
+      taskKey: (data.kind === "task" ? row.task_key : null) as string | null,
+      text: (data.kind === "task" ? row.prompt : row.content_text) as string | null,
+      answerType: (data.kind === "task" ? row.answer_type : null) as string | null,
+      options: data.kind === "task" && row.options != null ? (typeof row.options === "string" ? row.options : JSON.stringify(row.options)) : null,
+      answer: data.kind === "task" && row.correct_answer != null ? (typeof row.correct_answer === "string" ? row.correct_answer : JSON.stringify(row.correct_answer)) : null,
+      explanation: (data.kind === "task" ? row.explanation : null) as string | null,
+      source: row.source_name as string | null, sourceUrl: row.source_url as string | null,
+      license: (data.kind === "material" ? row.license_type : null) as string | null,
+      licenseNote: (data.kind === "material" ? row.license_note : null) as string | null,
+      events: (Array.isArray(row.revision_events) ? row.revision_events : []) as {
+        from: string; to: string; at: string; actor?: string; note?: string | null;
+      }[],
+    };
+  });
+
+export const transitionEditorialRevision = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: unknown) => z.object({
+    kind: revisionKind, id: z.string().uuid(), expected: revisionState,
+    fingerprint: z.string().regex(/^[a-f0-9]{32}$/), next: revisionState,
+    rights: z.string().trim().max(3800).default(""), keyReviewed: z.boolean().default(false),
+  }).parse(v))
+  .handler(async ({ context, data }) => {
+    await requireRevisionAdmin(context);
+    const allowed: Partial<Record<RevisionState, RevisionState[]>> = {
+      draft: ["review"], review: ["draft", "approved"], approved: ["published"],
+      published: ["deprecated"], deprecated: ["archived"],
+    };
+    if (!allowed[data.expected]?.includes(data.next)) throw new Error("Недопустимый редакционный переход");
+    const rights = data.rights?.trim() ?? "";
+    if (["approved", "deprecated"].includes(data.next) && !rights)
+      throw new Error("Укажите основание прав или причину снятия с публикации");
+    if (data.kind === "task" && data.next === "approved" && data.keyReviewed !== true)
+      throw new Error("Подтвердите проверку ключа ответа");
+    const note = data.next === "approved" && data.kind === "task"
+      ? rights + "\nКлюч ответа проверен редактором." : rights || null;
+    const result = await (context.supabase as any).rpc("content_revision_transition", {
+      p_kind: data.kind, p_id: data.id, p_expected_state: data.expected,
+      p_fingerprint: data.fingerprint, p_next: data.next, p_note: note,
+    });
+    if (result.error) throw new Error(result.error.message);
+    if (result.data?.id !== data.id || result.data?.state !== data.next || result.data?.fingerprint !== data.fingerprint)
+      throw new Error("Не удалось подтвердить редакционный переход");
+    return { id: data.id, state: data.next };
+  });
