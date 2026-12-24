@@ -189,6 +189,17 @@ export function validatePcsKnowledgeIntake(json: unknown) {
 
 // -------- Any variant --------
 
+/** True when an uploaded JSON file belongs to the PCS import panel: a legacy
+ * PCS file (schema_version + pcs_version) or a PCS v2 knowledge document,
+ * whose strict contract has no version keys at the top level. */
+export function isPcsImportFile(json: unknown): boolean {
+  if (!json || typeof json !== "object" || Array.isArray(json)) return false;
+  const o = json as Record<string, unknown>;
+  const isSection = (v: unknown) => !!v && typeof v === "object" && !Array.isArray(v);
+  return ("schema_version" in o && "pcs_version" in o)
+    || (isSection(o["metadata"]) && isSection(o["knowledge"]));
+}
+
 export function detectPcsKind(json: unknown): "diagnostic_test" | "learning_objective" | "knowledge" {
   if (json && typeof json === "object" && ("metadata" in json || "knowledge" in json)) return "knowledge";
   if (json && typeof json === "object" && (json as any).kind === "diagnostic_test") {

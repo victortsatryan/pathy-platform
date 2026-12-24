@@ -321,22 +321,23 @@ export const listMyTeacherStudents = createServerFn({ method: "GET" })
       .from("teacher_student_links")
       .select("id, status, started_at, ended_at, student_profile_id, student_profiles:student_profile_id(id, display_name, grade, learning_goal, target_exam)")
       .eq("teacher_profile_id", tp.id)
-      .eq("status", "active")
       .order("created_at", { ascending: false });
     if (error) throw error;
 
+    // Paused/archived links stay in the list so the teacher can switch them
+    // back; their progress is not requested.
     const studentIds = (links ?? [])
+      .filter((l: any) => l.status === "active")
       .map((l: any) => l.student_profile_id)
       .filter((id: unknown): id is string => typeof id === "string" && id.length > 0);
-    if (studentIds.length === 0) return { teacher: tp, students: [] };
-
-    // Do not bypass RLS to hydrate paused/archived student profiles.
-    // Only current active links are included in this list.
-
-    const { data: progress } = await sb
-      .from("student_topic_progress")
-      .select("student_profile_id, mastery_score, status, updated_at")
-      .in("student_profile_id", studentIds);
+    // Do not bypass RLS to hydrate paused/archived student profiles: for a
+    // non-active link the embedded profile is null and stays null.
+    const { data: progress } = studentIds.length === 0
+      ? { data: [] }
+      : await sb
+          .from("student_topic_progress")
+          .select("student_profile_id, mastery_score, status, updated_at")
+          .in("student_profile_id", studentIds);
 
     const map = new Map<string, { avg: number; weak: number; lastActive: string | null; count: number }>();
     for (const p of progress ?? []) {
@@ -360,11 +361,11 @@ export const listMyTeacherStudents = createServerFn({ method: "GET" })
         avg_mastery: s && s.count ? Math.round(s.avg / s.count) : 0,
         weak_count: s?.weak ?? 0,
         last_active: s?.lastActive ?? null,
-        needs_attention:
+        needs_attention: l.status === "active" && Boolean(
           (s && s.count && s.avg / s.count < 40) ||
           (s?.weak ?? 0) >= 3 ||
           !s?.lastActive ||
-          (s?.lastActive && new Date(s.lastActive).getTime() < Date.now() - 7 * 86400_000),
+          (s?.lastActive && new Date(s.lastActive).getTime() < Date.now() - 7 * 86400_000)),
       };
     });
     return { teacher: tp, students };

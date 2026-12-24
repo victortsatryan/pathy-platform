@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { choosePrimaryLearningPath } from "@/lib/learning-path-kind";
 
 const REVIEW_AFTER_DAYS = 14;
 
@@ -468,14 +469,12 @@ export const getActivityStats = createServerFn({ method: "GET" })
     if (!profile)
       return { path: null, scheduled: 0, completed: 0, skipped: 0, regularity: 0 };
 
-    const [{ data: path }, { data: items }, { data: lessons }] = await Promise.all([
+    const [{ data: paths }, { data: items }, { data: lessons }] = await Promise.all([
       sb
         .from("learning_paths")
-        .select("id, title, status, created_at")
+        .select("id, title, status, created_at, generated_by, description")
         .eq("student_profile_id", profile.id)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
+        .order("created_at", { ascending: false }),
       sb
         .from("learning_path_items")
         .select("id, status")
@@ -486,6 +485,12 @@ export const getActivityStats = createServerFn({ method: "GET" })
         .eq("student_profile_id", profile.id),
     ]);
 
+    // A standalone topic lesson never replaces the student's main route.
+    const primary = choosePrimaryLearningPath(paths ?? []);
+    const path = primary
+      ? { id: primary.id, title: primary.title, status: primary.status, created_at: primary.created_at }
+      : null;
+
     const ls = (lessons ?? []) as Array<{ status: string }>;
     const scheduled = ls.length;
     const completed = ls.filter((l) => l.status === "completed").length;
@@ -495,7 +500,7 @@ export const getActivityStats = createServerFn({ method: "GET" })
 
     const its = items ?? [];
     return {
-      path: path ?? null,
+      path,
       path_total: its.length,
       path_done: its.filter((i) => i.status === "completed").length,
       path_remaining: its.filter((i) => i.status !== "completed").length,

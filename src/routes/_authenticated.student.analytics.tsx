@@ -53,7 +53,7 @@ const activityQO = queryOptions({
 
 export const Route = createFileRoute("/_authenticated/student/analytics")({
   errorComponent: ({ error }) => (
-    <div role="alert" className="pf-block">Ошибка загрузки аналитики: {error.message}</div>
+    <div role="alert" className="pf-block">Ошибка загрузки аналитики: {error instanceof Error ? error.message : ""}</div>
   ),
   notFoundComponent: () => <div className="pf-block">Аналитика не найдена.</div>,
   component: StudentAnalytics,

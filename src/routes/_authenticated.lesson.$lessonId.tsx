@@ -1,4 +1,4 @@
-import { createFileRoute, Link, notFound, redirect, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, redirect, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 
@@ -41,8 +41,15 @@ export const Route = createFileRoute("/_authenticated/lesson/$lessonId")({
   component: LessonPage,
 });
 
+type LessonLoaderData = NonNullable<ReturnType<typeof Route.useLoaderData>>;
+
 function LessonPage() {
   const detail = Route.useLoaderData();
+  if (!detail) return null;
+  return <LessonContent detail={detail} />;
+}
+
+function LessonContent({ detail }: { detail: LessonLoaderData }) {
   const router = useRouter();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -347,7 +354,8 @@ function LessonPage() {
   );
 }
 
-function LessonError({ error, reset }: { error: Error; reset: () => void }) {
+function LessonError({ error: thrown, reset }: ErrorComponentProps) {
+  const error = thrown instanceof Error ? thrown : new Error(String(thrown));
   const router = useRouter();
 
   return (
