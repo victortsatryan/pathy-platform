@@ -1,0 +1,27 @@
+name: DAT-03 isolated PostgreSQL concurrency
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/*dat03*'
+      - 'tests/dat03-concurrency-postgres.py'
+      - 'tests/extractor-dat03-history.test.ts'
+      - '.github/workflows/dat03-postgres-concurrency.yml'
+permissions:
+  contents: read
+jobs:
+  revision-race:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Ensure local PostgreSQL binaries
+        run: |
+          if ! compgen -G '/usr/lib/postgresql/*/bin/initdb' > /dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y postgresql
+          fi
+      - name: Exercise real concurrent transactions on a disposable socket
+        run: python3 tests/dat03-concurrency-postgres.py
