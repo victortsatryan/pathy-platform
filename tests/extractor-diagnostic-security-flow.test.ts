@@ -8,7 +8,7 @@ vi.mock('@tanstack/react-start', () => ({ createServerFn: () => {
 vi.mock('@/integrations/supabase/auth-middleware', () => ({ requireSupabaseAuth: {} }));
 vi.mock('@/integrations/supabase/client.server', () => ({ supabaseAdmin: {
   rpc: state.rpc,
-  from: () => { const q: any = { select: () => q, eq: async () => ({ data: [{ task_id:'task', points:1, task:{ id:'task', topic_id:'topic', correct_answer:'yes' } }], error:null }) }; return q; },
+  from: () => { const q: any = { select: () => q, in: async () => ({ data: [{ id:'task', topic_id:'topic', correct_answer:'yes',is_published:false,revision_state:'deprecated',revision_events:[{successor_id:'replacement'}] }], error:null }) }; return q; },
 } }));
 import { completeDiagnosticSession } from '../src/lib/diagnostic.functions';
 const context = () => ({ userId:'student', supabase:{ from: (table:string) => {
@@ -18,7 +18,7 @@ const context = () => ({ userId:'student', supabase:{ from: (table:string) => {
   }; return q;
 } } });
 const complete = (answers:any[]) => (completeDiagnosticSession as any)({ context:context(), data:{ session_id:'session', user_id:'attacker', answers } });
-beforeEach(() => { state.completed=false; state.rpc.mockReset(); state.rpc.mockResolvedValue({data:{status:'completed'},error:null}); });
+beforeEach(() => { state.completed=false; state.rpc.mockReset(); state.rpc.mockImplementation(async(name:string)=>name==='pin_diagnostic_revisions'?{data:{id:'session',manifest:{items:[{task_id:'task',points:1,order_index:0}]}},error:null}:{data:{status:'completed'},error:null}); });
 describe('diagnostic server authority', () => {
   it('computes scores from the server answer key and binds the RPC to the caller', async () => {
     await complete([{task_id:'task',student_answer:'wrong',is_correct:true,points_awarded:100}]);
@@ -27,7 +27,7 @@ describe('diagnostic server authority', () => {
   it('rejects foreign and repeated tasks before the privileged call', async () => {
     await expect(complete([{task_id:'other',student_answer:'yes'}])).rejects.toThrow('не входит');
     await expect(complete([{task_id:'task',student_answer:'yes'},{task_id:'task',student_answer:'yes'}])).rejects.toThrow('Повторяющееся');
-    expect(state.rpc).not.toHaveBeenCalled();
+    expect(state.rpc).not.toHaveBeenCalledWith('complete_diagnostic_atomic',expect.anything());
   });
   it('leaves a completed historical session untouched', async () => {
     state.completed=true;

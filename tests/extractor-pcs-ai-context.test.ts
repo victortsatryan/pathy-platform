@@ -44,7 +44,7 @@ describe("published PCS knowledge retrieval", () => {
     const db = mockClient([row(), row({status:"draft"}), row({is_public:false}), row({objective_type:"skill"}), row({pcs_version:null}), wrong, invalid, row({pcs_key:"other"})]);
     const result = await findPublishedPcsKnowledge(db, "alternating root");
     expect(result).toHaveLength(1);
-    expect(result[0]).toMatchObject({ id:"SYN-K-001", version:"1", rule:"Synthetic alternating root rule" });
+    expect(result[0]).toMatchObject({ id:"SYN-K-001", version:"1.0", rule:"Synthetic alternating root rule" });
     expect(result[0]).not.toHaveProperty("source_json");
     expect(result[0]).not.toHaveProperty("pcs_editorial");
     expect(db.from).toHaveBeenCalledWith("learning_objectives");

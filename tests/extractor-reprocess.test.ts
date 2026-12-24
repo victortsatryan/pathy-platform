@@ -41,7 +41,31 @@ function memoryDb(admin = true) {
   let writes = 0;
   let beforeInsert: ((rows: Row[]) => void) | null = null;
   const sb = {
-    rpc: vi.fn(async () => ({ data: admin, error: null })),
+    rpc: vi.fn(async (name: string, args?: Row) => {
+      if (name === "has_role") return { data: admin, error: null };
+      if (!admin || !args) throw new Error("Unexpected unauthorized revision RPC");
+      if (name === "content_stage_revision") {
+        const previous = tables.materials.find(r => r.id === args.p_identity && r.status === "published");
+        if (!previous || previous.content_text !== args.p_expected_text) return {data:null,error:{message:"stale source"}};
+        const candidate = { ...structuredClone(previous), ...structuredClone(args.p_patch), id:"mat-revision-2", revision_root_id:previous.revision_root_id ?? previous.id, revision_parent_id:previous.id, status:"draft",is_public:false,revision_state:"draft" };
+        tables.materials.push(candidate); writes++;
+        return { data:{id:candidate.id,state:"draft",status:"staged",fingerprint:"synthetic-fingerprint"},error:null };
+      }
+      if (name === "content_revision_transition") {
+        const row=tables.materials.find(r=>r.id===args.p_id);
+        if (!row || row.revision_state!==args.p_expected_state || args.p_fingerprint!=="synthetic-fingerprint") return {data:null,error:{message:"stale editorial state"}};
+        if (args.p_next==="approved" && !args.p_note?.includes("rights: public_domain")) return {data:null,error:{message:"rights missing"}};
+        row.revision_state=args.p_next;
+        if(args.p_next==="published"){
+          const previous=tables.materials.find(r=>r.id===row.revision_parent_id)!;
+          previous.status="archived"; previous.is_public=false; previous.revision_state="deprecated";
+          row.status="published";row.is_public=true;
+        }
+        writes++;
+        return {data:{id:row.id,state:row.revision_state,fingerprint:"synthetic-fingerprint"},error:null};
+      }
+      throw new Error("Unexpected RPC "+name);
+    }),
     storage: { from: () => ({
       info: vi.fn(async (p: string) => (p === path ? { data: { size: 5250121 }, error: null } : { data: null, error: { message: "not found" } })),
       createSignedUrl: vi.fn(async (p: string) => ({ data: { signedUrl: `https://storage.invalid/${p}?token=signed` }, error: null })),
@@ -53,6 +77,8 @@ function memoryDb(admin = true) {
       const q: any = {
         select: (_f?: string, opts?: Row) => { count = opts?.count === "exact"; return q; },
         eq: (k: string, v: unknown) => { filters.push((r) => (k.includes("->>") ? r.extractor_metadata?.[k.split("->>")[1]] : r[k]) === v); return q; },
+        is: (k: string, v: unknown) => { filters.push(r => (r[k] ?? null) === v); return q; },
+        or: (expression: string) => { const parts=expression.split(",").map(part=>part.split(".eq.")); filters.push(r=>parts.some(([k,v])=>r[k]===v)); return q; },
         in: (k: string, vs: unknown[]) => { filters.push((r) => vs.includes(r[k])); return q; },
         order: (key: string, o?: { ascending?: boolean }) => { order = { key, asc: o?.ascending !== false }; return q; },
         limit: (n: number) => { limit = n; return q; },
@@ -223,9 +249,13 @@ describe("admin revision update of existing published materials", () => {
     const result = await invoke(publishApprovedExtractorCorrections, db,
       { id: rev.id, unit_ids: ["u1"], confirmed: true });
     expect(result).toEqual({ applied: 1, existing: 0, total: 1 });
-    const m = db.tables.materials[0];
-    expect(m.id).toBe("mat1");
-    expect(m.content_text).toBe("проверенный текст");
+    expect(db.tables.materials).toHaveLength(2);
+    expect(db.tables.materials[0]).toMatchObject({id:"mat1",content_text:"original OCR",status:"archived",is_public:false});
+    const m = db.tables.materials[1];
+    expect(m).toMatchObject({id:"mat-revision-2",revision_parent_id:"mat1",content_text:"проверенный текст",status:"published",is_public:true});
+    expect(db.sb.rpc).toHaveBeenCalledWith("content_stage_revision",expect.objectContaining({p_identity:"mat1",p_expected_text:"original OCR"}));
+    expect(db.sb.rpc).toHaveBeenCalledWith("content_revision_transition",expect.objectContaining({p_id:m.id,p_next:"approved",p_note:expect.stringContaining("rights: public_domain")}));
+    expect(unit.material_id).toBe(m.id);
     expect(m.extractor_metadata.correction_history).toHaveLength(1);
     expect(m.extractor_metadata.correction_history[0]).toMatchObject({
       previous_text: "original OCR", source_revision: 2, job_id: rev.id, unit_id: "u1",
@@ -238,6 +268,7 @@ describe("admin revision update of existing published materials", () => {
     const retry = await invoke(publishApprovedExtractorCorrections, db,
       { id: rev.id, unit_ids: ["u1"], confirmed: true });
     expect(retry).toEqual({ applied: 0, existing: 1, total: 1 });
+    expect(db.tables.materials).toHaveLength(2);
     expect(m.extractor_metadata.correction_history).toHaveLength(1);
   });
 

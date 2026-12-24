@@ -316,7 +316,7 @@ export const pcsEditorialTransition = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({
     id: z.string().uuid(), expected: pcsKnowledgeSchema,
-    next: z.enum(["draft", "review", "approved", "published", "deprecated"]),
+    next: z.enum(["draft", "review", "approved", "published", "deprecated", "archived"]),
     note: z.string().max(4000).optional(),
   }).parse(i))
   .handler(async ({ context, data }) => {
@@ -327,6 +327,24 @@ export const pcsEditorialTransition = createServerFn({ method: "POST" })
     });
     if (error) throw new Error(error.message);
     return result as { id: string; status: string };
+  });
+
+// Editorial successor creation is separate from file intake and from publishing.
+export const pcsCreateRevision = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({
+    previousId: z.string().uuid(), expected: pcsKnowledgeSchema, payload: pcsKnowledgeSchema,
+    bump: z.enum(["major", "minor"]), reason: z.string().trim().min(1).max(4000),
+  }).parse(i))
+  .handler(async ({ context, data }) => {
+    const sb = context.supabase as any;
+    await assertAdmin(sb, context.userId);
+    const { data: result, error } = await sb.rpc("pcs_create_revision", {
+      p_previous: data.previousId, p_expected: data.expected, p_payload: data.payload,
+      p_bump: data.bump, p_reason: data.reason,
+    });
+    if (error) throw new Error(error.message);
+    return result as { id: string; version: string; status: "created" | "skipped" };
   });
 
 export const pcsListLearningObjectives = createServerFn({ method: "GET" })

@@ -41,6 +41,7 @@ function memoryDatabase(admin = true) {
       const q: any = {
         select: (_fields?: string, opts?: Row) => { count = opts?.count === "exact"; return q; },
         eq: (key: string, value: unknown) => { filters.push(r => (key.startsWith("extractor_metadata->>") ? r.extractor_metadata?.[key.split("->>")[1]] : r[key]) === value); return q; },
+        is: (key: string, value: unknown) => { filters.push(r => (r[key] ?? null) === value); return q; },
         order: () => q, limit: (n: number) => { limit = n; return q; },
         range: (start: number, end: number) => { offset = start; limit = end - start + 1; return q; },
         single: () => { single = true; return q; }, maybeSingle: () => { single = true; return q; },

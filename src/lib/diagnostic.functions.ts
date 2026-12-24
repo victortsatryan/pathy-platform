@@ -5,6 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { RELEASE_SUBJECT_IDS } from "@/lib/release-scope";
 import { isAnswerCorrect } from "@/lib/answer-check";
+import { assignedRevisionVisible } from "@/lib/assigned-revision.server";
 
 // ---------------- Helpers ----------------
 
@@ -43,6 +44,27 @@ function mistakeTypeFor(subjectSlug: string | undefined): string {
     default:
       return "other";
   }
+}
+
+
+// The only privileged read here uses IDs from a server-pinned manifest after
+// ownership was established by the caller. No keys are returned to a browser.
+async function readPinnedDiagnosticTasks(session: any, userId: string) {
+  const admin = supabaseAdmin as any;
+  const { data: pin, error } = await admin.rpc("pin_diagnostic_revisions", {
+    p_user_id:userId, p_test_id:session.diagnostic_test_id, p_profile_id:session.student_profile_id,
+    p_session_id:session.id,
+  });
+  if (error) throw new Error(error.message);
+  const items = pin?.manifest?.items as {task_id:string;points:number;order_index:number}[] | undefined;
+  if (!items?.length) throw new Error("Состав диагностики недоступен.");
+  const ids = items.map(item=>item.task_id);
+  const {data:rows,error:readError}=await admin.from("tasks")
+    .select("id,prompt,answer_type,options,exam_task_number,topic_id,correct_answer,is_published,revision_state,revision_events,topic:topics(id,title)")
+    .in("id",ids);
+  if (readError) throw new Error(readError.message);
+  const byId=new Map<string,any>((rows??[]).map((row:any)=>[row.id,row]));
+  return items.map(item=>({ ...item, task:byId.get(item.task_id) }));
 }
 
 // ---------------- Catalog ----------------
@@ -123,7 +145,7 @@ export const startDiagnosticSession = createServerFn({ method: "POST" })
     const { data: test, error: tErr } = await sb
       .from("diagnostic_tests")
       .select("id, subject_id, program_id, diagnostic_type")
-      .eq("id", data.diagnostic_test_id)
+      .eq("id", data.diagnostic_test_id).eq("is_public",true).in("subject_id",RELEASE_SUBJECT_IDS)
       .single();
     if (tErr) throw tErr;
 
@@ -137,36 +159,13 @@ export const startDiagnosticSession = createServerFn({ method: "POST" })
       .maybeSingle();
     if (ss) studentSubjectId = ss.id;
 
-    // Reuse open in-progress session if any
-    const { data: open } = await sb
-      .from("diagnostic_sessions")
-      .select("id")
-      .eq("user_id", context.userId)
-      .eq("diagnostic_test_id", test.id)
-      .eq("status", "in_progress")
-      .maybeSingle();
-
-    let sessionId = open?.id as string | undefined;
-    if (!sessionId) {
-      const { data: created, error: cErr } = await (supabaseAdmin as any)
-        .from("diagnostic_sessions")
-        .insert({
-          user_id: context.userId,
-          student_profile_id: profile.id,
-          student_subject_id: studentSubjectId,
-          diagnostic_test_id: test.id,
-          subject_id: test.subject_id,
-          program_id: test.program_id,
-          diagnostic_type: test.diagnostic_type,
-          status: "in_progress",
-        })
-        .select("id")
-        .single();
-      if (cErr) throw cErr;
-      sessionId = created.id;
-    }
-
-    return { session_id: sessionId };
+    // Creation and revision pinning happen in the same locked transaction.
+    const { data: pinned, error: pinError } = await (supabaseAdmin as any).rpc("pin_diagnostic_revisions", {
+      p_user_id:context.userId,p_test_id:test.id,p_profile_id:profile.id,p_student_subject_id:studentSubjectId,
+    });
+    if (pinError) throw new Error(pinError.message);
+    if (!pinned?.id) throw new Error("Не удалось открыть диагностику.");
+    return { session_id:pinned.id };
   });
 
 export const getDiagnosticSession = createServerFn({ method: "POST" })
@@ -179,20 +178,21 @@ export const getDiagnosticSession = createServerFn({ method: "POST" })
     const { data: session, error: sErr } = await sb
       .from("diagnostic_sessions")
       .select(
-        "id, status, diagnostic_type, score, max_score, score_percent, summary, ai_summary, completed_at, subject:subjects(id, slug, name), diagnostic_test:diagnostic_tests(id, title, description, duration_minutes)",
+        "id, status, diagnostic_test_id, student_profile_id, diagnostic_type, score, max_score, score_percent, summary, ai_summary, completed_at, subject:subjects(id, slug, name), diagnostic_test:diagnostic_tests(id, title, description, duration_minutes)",
       )
       .eq("id", data.session_id)
       .eq("user_id", context.userId)
       .single();
     if (sErr) throw sErr;
 
-    const { data: items } = await sb
-      .from("diagnostic_test_tasks")
-      .select(
-        "order_index, points, task:tasks(id, prompt, answer_type, options, exam_task_number, topic_id, topic:topics(id, title))",
-      )
-      .eq("diagnostic_test_id", (session as any).diagnostic_test?.id)
-      .order("order_index");
+    // Completed sessions are displayed from their saved results, not today's
+    // test membership. Never pin an invented historical manifest.
+    const pinned = session.status === "completed" ? [] : await readPinnedDiagnosticTasks(session,context.userId);
+    const items = pinned.map(({task,order_index,points})=>{
+      if (!assignedRevisionVisible(task,"task")) throw new Error("Редакция задания недоступна.");
+      return {order_index,points,task:{id:task.id,prompt:task.prompt,answer_type:task.answer_type,options:task.options,
+        exam_task_number:task.exam_task_number,topic_id:task.topic_id,topic:task.topic}};
+    });
 
     const { data: answers } = await sb
       .from("diagnostic_answers")
@@ -251,16 +251,11 @@ export const completeDiagnosticSession = createServerFn({ method: "POST" })
     const subjectSlug = session.subject?.slug as string | undefined;
     const baseMistake = mistakeTypeFor(subjectSlug);
 
-    // Load test tasks (for points) and task details
-    const { data: testTasks, error: testTasksError } = await (supabaseAdmin as any)
-      .from("diagnostic_test_tasks")
-      .select("task_id, points, task:tasks(id, topic_id, correct_answer, answer_type, exam_task_number)")
-      .eq("diagnostic_test_id", session.diagnostic_test_id);
-    if (testTasksError) throw testTasksError;
-
-    const tasksMap = new Map<string, any>();
-    for (const tt of (testTasks ?? []) as any[]) {
-      tasksMap.set(tt.task_id, { ...tt.task, max_points: tt.points });
+    const testTasks = await readPinnedDiagnosticTasks(session,context.userId);
+    const tasksMap = new Map<string,any>();
+    for (const tt of testTasks) {
+      if (!assignedRevisionVisible(tt.task,"task")) throw new Error("Редакция задания недоступна.");
+      tasksMap.set(tt.task_id,{...tt.task,max_points:tt.points});
     }
 
     // Validate: at least one non-empty answer
@@ -286,9 +281,12 @@ export const completeDiagnosticSession = createServerFn({ method: "POST" })
     if (new Set(data.answers.map((a) => a.task_id)).size !== data.answers.length) {
       throw new Error("Повторяющееся задание в диагностике.");
     }
-    for (const ans of data.answers) {
-      const task = tasksMap.get(ans.task_id);
-      if (!task) throw new Error("Задание не входит в диагностику.");
+    for (const ans of data.answers) if (!tasksMap.has(ans.task_id)) throw new Error("Задание не входит в диагностику.");
+    const submitted = new Map(data.answers.map(a=>[a.task_id,a.student_answer]));
+    // Unanswered pinned tasks count toward the denominator, even if the
+    // caller omitted them. The full set is verified by the atomic RPC.
+    for (const [taskId,task] of tasksMap) {
+      const ans = {task_id:taskId,student_answer:submitted.get(taskId) ?? null};
       const maxP = Number(task.max_points ?? 1);
       const isCorrect = checkAnswer(task, ans.student_answer);
       const points = isCorrect === true ? maxP : 0;
@@ -358,11 +356,15 @@ export const getDiagnosticResults = createServerFn({ method: "POST" })
       .eq("diagnostic_session_id", data.session_id);
     if (answersError) throw answersError;
 
+    const snapshots = await (supabaseAdmin as any).from("diagnostic_answers")
+      .select("task_id,answer_key_snapshot").eq("diagnostic_session_id",data.session_id);
+    if (snapshots.error) throw snapshots.error;
+    const keysById = new Map<string,any>((snapshots.data??[]).map((r:any)=>[r.task_id,r.answer_key_snapshot]));
     const answerTaskIds = [...new Set((answers ?? []).map((answer: any) => answer.task_id as string))];
     const { data: tasks, error: tasksError } = answerTaskIds.length > 0
       ? await (supabaseAdmin as any)
           .from("tasks")
-          .select("id, prompt, exam_task_number, correct_answer, topics(id, title)")
+          .select("id, prompt, exam_task_number, is_published, revision_state, revision_events, topics(id, title)")
           .in("id", answerTaskIds)
       : { data: [], error: null };
     if (tasksError) throw tasksError;
@@ -370,7 +372,9 @@ export const getDiagnosticResults = createServerFn({ method: "POST" })
 
     const taskResults = ((answers ?? []) as any[])
       .map((a) => {
-        const task = tasksById.get(a.task_id);
+        const raw = tasksById.get(a.task_id);
+        const task = assignedRevisionVisible(raw,"task") ? raw : null;
+        const key = task ? keysById.get(a.task_id) : null;
         return {
         task_id: a.task_id as string,
         exam_task_number: (task?.exam_task_number ?? null) as number | null,
@@ -379,10 +383,10 @@ export const getDiagnosticResults = createServerFn({ method: "POST" })
         student_answer: (a.student_answer ?? null) as string | null,
         correct_answer:
           typeof a.student_answer === "string" && a.student_answer.trim() !== ""
-            ? typeof task?.correct_answer === "string"
-              ? (task.correct_answer as string)
-              : task?.correct_answer != null
-                ? JSON.stringify(task.correct_answer)
+            ? typeof key === "string"
+              ? key
+              : key != null
+                ? JSON.stringify(key)
                 : null
             : null,
         is_correct: (a.is_correct ?? null) as boolean | null,
